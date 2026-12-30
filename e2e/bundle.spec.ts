@@ -211,7 +211,7 @@ const ONLINE_FIRST: Record<string, RegExp> = {
   codelang: /^code(Highlight|Languages)$/, // bez nich blok kodu jest zwykłym tekstem
   meaningIndex: /^(suggestions|InboxDuplicates)$/, // dodatki przez `lazyOptional`
   PlansView: /^(dxf-parse|summary)$/, // części widoku Planów
-  "chart-style": /^YearCharts$/, // wykresy roku w Grafiku
+  "chart-style": /^YearPlots$/, // wykresy roku w Grafiku
 };
 
 test("offline: paczka z precache ma w precache także swoje statyczne importy @smoke", () => {

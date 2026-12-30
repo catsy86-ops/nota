@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReminderQuickAddDialog } from "@/components/calendar/ReminderQuickAddDialog";
+import { useShiftOf } from "@/components/calendar/useShiftOf";
 import type { Note } from "@/hooks/useNotes";
 import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
 
@@ -18,6 +19,7 @@ interface NewReminderButtonProps {
  */
 export default function NewReminderButton({ notes, onCreateNote, onAttachReminder }: NewReminderButtonProps) {
   const [open, setOpen] = useState(false);
+  const shiftOf = useShiftOf();
   // Dzień liczony przy każdym otwarciu, żeby po północy nie zostawał wczorajszy.
   const [day, setDay] = useState(() => new Date());
 
@@ -40,6 +42,7 @@ export default function NewReminderButton({ notes, onCreateNote, onAttachReminde
           notes={notes}
           onCreateNote={onCreateNote}
           onAttachReminder={onAttachReminder}
+          shiftOf={shiftOf}
         />
       )}
     </>

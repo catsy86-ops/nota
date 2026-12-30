@@ -36,7 +36,7 @@ afterEach(() => {
 describe("„Wchodzę” ustawia bieżącą budowę", () => {
   it("„Zacznij dzień”: następny wpis idzie na wybraną budowę, a branża za nią", () => {
     const onOpenChange = vi.fn();
-    render(<StartDaySheet open onOpenChange={onOpenChange} sites={siteDirectoryOf(getStudy())} onOpenCard={vi.fn()} />);
+    render(<StartDaySheet open onOpenChange={onOpenChange} sites={siteDirectoryOf(getStudy())} onOpenCard={vi.fn()} onNewSite={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Lipowa 5/ }));
     expect(getStudy().site).toBe("Polna 2");
     fireEvent.click(screen.getByTestId("start-day-enter"));

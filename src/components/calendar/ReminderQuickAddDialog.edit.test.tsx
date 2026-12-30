@@ -150,7 +150,7 @@ describe("ReminderQuickAddDialog — edycja terminu", () => {
 
   it("pokazuje zapisaną godzinę i zapisuje zmianę dnia na tej samej notatce", () => {
     const { onAttachReminder } = otworz({ edit: edycja(), notes });
-    expect(screen.getByRole("dialog", { name: "Termin przypomnienia" })).toHaveAccessibleDescription("Dentysta");
+    expect(screen.getByRole("dialog", { name: "Zmień termin" })).toHaveAccessibleDescription("Dentysta");
     expect(screen.getByLabelText("Godzina przypomnienia")).toHaveValue("15:00");
     fireEvent.change(screen.getByLabelText("Dzień przypomnienia"), { target: { value: "2030-06-07" } });
     fireEvent.click(screen.getByRole("button", { name: "Zapisz termin" }));

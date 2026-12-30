@@ -119,7 +119,8 @@ export default defineConfig(() => ({
           // przy pierwszej sesji online, potem leżą w `static-assets` (offline zostaje po pierwszym połączeniu).
           // Rolldown nazywa ten chunk od przypadkowego modułu w środku (dawniej „BarChart-*”, od 2026-12 „chart-style-*”);
           // `bundle.spec` sprawdza po zawartości, że wykresy nie wróciły do precache pod inną nazwą.
-          "**/chart-style-*.js",
+          // `YearPlots` to same wykresy roku: bez tamtej paczki i tak nie działają (2026-12-30).
+          "**/{chart-style,YearPlots}-*.js",
           // Skan kodu QR do parowania (jsQR ~130 KB): parowanie i tak wymaga sieci, więc offline nic nie daje (2026-10-28, P3.2).
           "**/{jsQR,QrScanDialog}-*.js",
           // Synchronizacja WebRTC (y-webrtc ~110 KB): łączy urządzenia, więc i tak działa tylko z siecią;

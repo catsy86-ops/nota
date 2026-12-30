@@ -24,7 +24,7 @@ interface YearSummaryDialogProps {
   onOpenMonth?: (monthKey: string) => void;
 }
 
-const YearCharts = lazy(() => import("./YearCharts").then((m) => ({ default: m.YearCharts })));
+const YearPlots = lazy(() => import("./YearPlots").then((m) => ({ default: m.YearPlots })));
 const DAYS: [string, string, string] = ["dzień", "dni", "dni"];
 
 /** Liczba dni albo „—” dla zera — rzędy tabeli czytają się szybciej bez zer. */
@@ -78,7 +78,7 @@ function YearBody({ data, initialYear, onOpenChange, onOpenMonth }: { data: Shif
       <LeaveMeter balance={balance} />
 
       <Suspense fallback={<div className="h-44" aria-hidden />}>
-        <YearCharts rows={rows} />
+        <YearPlots rows={rows} />
       </Suspense>
       <YearHeatmap year={year} dayMinutes={dayMinutes} />
 

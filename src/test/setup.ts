@@ -5,15 +5,17 @@ import { afterAll } from "vitest";
 // Timer, który przeżyje ostatni test w pliku, odpala po zdjęciu jsdom: „window is not defined” i czerwone CI mimo
 // zielonych testów (sonner usuwa dymek 200 ms po zamknięciu, także po odmontowaniu). Po pliku nic już nie czeka.
 const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
-globalThis.setTimeout = new Proxy(globalThis.setTimeout, {
+const tracked = <T extends typeof setTimeout | typeof setInterval>(timer: T): T => new Proxy(timer, {
   apply(target, self, args) {
     const id = Reflect.apply(target, self, args) as ReturnType<typeof setTimeout>;
     pendingTimers.add(id);
     return id;
   },
 });
+globalThis.setTimeout = tracked(globalThis.setTimeout);
+globalThis.setInterval = tracked(globalThis.setInterval);
 afterAll(() => {
-  pendingTimers.forEach((id) => clearTimeout(id));
+  pendingTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
   pendingTimers.clear();
 });
 

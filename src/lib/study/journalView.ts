@@ -112,6 +112,21 @@ function kindMatches(e: JournalEntry, k: KindFilter | null): boolean {
   return e.kind === k;
 }
 
+/** Tekst wpisu do szukania, bez nazwy tematu; liczony raz na wpis, a nie przy każdej literze. */
+const searchText = new WeakMap<JournalEntry, string>();
+
+function entrySearchText(e: JournalEntry): string {
+  let hay = searchText.get(e);
+  if (hay === undefined) {
+    // Kształtki i próba szczelności też są w wyszukiwaniu (§9 D1): „kolano”, „9 bar” znajdą wpis.
+    searchText.set(e, hay = fold([
+      e.text, e.solution ?? "", e.site, KIND_LABEL[e.kind],
+      e.fittings?.length ? fittingsLine(e.fittings) : "", e.pipes?.length ? pipesLine(e.pipes) : "", e.test ? testLine(e.test, e.testSystem) : "",
+    ].join(" ")));
+  }
+  return hay;
+}
+
 /**
  * Wpisy pasujące do filtra. Szukanie bez ogonków i wielkości liter, każde słowo musi się znaleźć
  * w tekście, rozwiązaniu problemu, budowie, nazwie tematu albo rodzaju wpisu.
@@ -132,11 +147,7 @@ export function filterJournal<E extends JournalEntry>(
     if (f.room !== null && e.room !== f.room && (e.point === undefined || roomOf.get(e.point) !== f.room)) return false;
     if (f.photos && e.images.length === 0) return false;
     if (words.length === 0) return true;
-    // Kształtki i próba szczelności też są w wyszukiwaniu (§9 D1): „kolano”, „9 bar” znajdą wpis.
-    const hay = fold([
-      e.text, e.solution ?? "", e.site, e.topic ? topicTitle(e.topic) ?? "" : "", KIND_LABEL[e.kind],
-      e.fittings?.length ? fittingsLine(e.fittings) : "", e.pipes?.length ? pipesLine(e.pipes) : "", e.test ? testLine(e.test, e.testSystem) : "",
-    ].join(" "));
+    const hay = `${entrySearchText(e)} ${e.topic ? fold(topicTitle(e.topic) ?? "") : ""}`;
     return words.every((w) => hay.includes(w));
   });
 }

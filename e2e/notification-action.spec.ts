@@ -18,6 +18,10 @@ async function seedReminder(page: Page, title: string) {
 // Przycisk „Gotowe” w powiadomieniu przy zamkniętej aplikacji: worker otwiera `/notatka/<id>?akcja=done`.
 test("akcja z powiadomienia przy zamkniętej aplikacji odhacza przypomnienie raz", async ({ page }) => {
   await seedReminder(page, "Odebrać rury z hurtowni");
+  await page.goto("/");
+  await expect(page.getByText("Odebrać rury z hurtowni")).toBeVisible();
+  // Znacznik zostawia service worker przy stuknięciu w powiadomienie.
+  await page.evaluate(async () => { await (await caches.open("notki-push")).put("/__action-mark", new Response(JSON.stringify({ key: "done:r1", at: Date.now() }))); });
   await page.goto("/notatka/r1?akcja=done");
 
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Przypomnienie odhaczone" })).toBeVisible();
@@ -31,6 +35,17 @@ test("akcja z powiadomienia przy zamkniętej aplikacji odhacza przypomnienie raz
 
   await page.goto("/przypomnienia");
   await expect(page.getByText("Odebrać rury z hurtowni")).toHaveCount(0);
+});
+
+test("ten sam adres z obcej strony niczego nie odhacza, dopóki nie potwierdzisz", async ({ page }) => {
+  await seedReminder(page, "Odebrać rury z hurtowni");
+  await page.goto("/notatka/r1?akcja=done");
+  const ask = page.locator("[data-sonner-toast]").filter({ hasText: "Odhaczyć termin „Odebrać rury z hurtowni”?" });
+  await expect(ask).toBeVisible();
+  await expect(page).not.toHaveURL(/akcja=/);
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Przypomnienie odhaczone" })).toHaveCount(0);
+  await ask.getByRole("button", { name: "Odhacz" }).click();
+  await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Przypomnienie odhaczone" })).toBeVisible();
 });
 
 // A5: odpowiedź wpisana w polu powiadomienia alarmu (APK) przychodzi do strony zdarzeniem okna — tu wysyłamy je ręcznie.

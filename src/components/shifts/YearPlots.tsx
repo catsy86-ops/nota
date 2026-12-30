@@ -25,7 +25,7 @@ const EXTRA_SERIES: ChartSeries[] = [
  * Noc kreskowana, norma przerywana — serie odróżnia też kształt (W5.2); liczby są w tabeli roku pod wykresami.
  * Bez animacji przy redukcji ruchu.
  */
-export function YearCharts({ rows }: { rows: YearChartRow[] }) {
+export function YearPlots({ rows }: { rows: YearChartRow[] }) {
   const reduce = prefersReducedMotion();
   const hatchId = `night-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (

@@ -21,7 +21,7 @@ test("w edycji terminu pole „Dzień” przenosi go na inny dzień", async ({ p
   await expect(chip).toBeVisible();
 
   await chip.click();
-  const dialog = page.getByRole("dialog", { name: "Termin przypomnienia" });
+  const dialog = page.getByRole("dialog", { name: "Zmień termin" });
   await expect(dialog).toBeVisible();
 
   const tomorrow = new Date();

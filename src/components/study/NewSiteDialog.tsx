@@ -148,7 +148,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
             <div className="space-y-1.5" data-testid="new-site-trade">
               <p className="text-sm font-medium leading-none">Branża</p>
               <TradeChoice label="Branża" options={enabledTrades.includes(trade) ? enabledTrades : [...enabledTrades, trade]} value={trade}
-                // Szablon z innej branży przestaje pasować, więc wybór branży go zdejmuje.
+                // Wzorzec z innej branży przestaje pasować, więc wybór branży go zdejmuje.
                 onChange={(t) => { setPicked(t); if (t !== trade) setForm((f) => ({ ...f, templateSiteId: "" })); }} />
             </div>
           )}
@@ -157,7 +157,7 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
               <Label htmlFor="new-site-template">Jak poprzednia budowa</Label>
               <Select id="new-site-template" value={form.templateSiteId} onChange={(e) => pickTemplate(e.target.value)}
                 className="w-full">
-                <option value="">bez szablonu</option>
+                <option value="">bez wzorca</option>
                 {patterns.length > 0 && (
                   <optgroup label="Wzorce">
                     {patterns.map((p) => <option key={p.id} value={`${PATTERN_PREFIX}${p.id}`}>{p.name}</option>)}

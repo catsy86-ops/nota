@@ -12,7 +12,7 @@ test("przy zamkniętej aplikacji „Koniec zmiany” zapisuje koniec zmiany i cz
 
   await page.goto("/grafik");
   // Znacznik zostawia service worker przy stuknięciu w powiadomienie.
-  await page.evaluate(async () => { await (await caches.open("notki-push")).put("/__shift-action", new Response(JSON.stringify({ dayKey: "2026-11-06", at: Date.now() }))); });
+  await page.evaluate(async () => { await (await caches.open("notki-push")).put("/__action-mark", new Response(JSON.stringify({ key: "2026-11-06", at: Date.now() }))); });
   await page.goto("/grafik?akcja=shift-done&dzien=2026-11-06");
   await expect(page.getByText(/Zakończono zmianę/)).toBeVisible();
   await expect(page).not.toHaveURL(/akcja=/);

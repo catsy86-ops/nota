@@ -124,6 +124,8 @@ describe("sw-notifications: kliknięcie (S1.10)", () => {
   it("akcja z notatką dokleja ?akcja= do oczyszczonego adresu", async () => {
     const w = loadWorker();
     expect(await w.click({ url: "//zly.host", noteId: "abc" }, "done")).toEqual(["/?akcja=done"]);
+    // Znacznik mówi stronie, że adres pochodzi z powiadomienia (`src/lib/actionMark.ts`).
+    expect(await (await (await w.caches.open()).match("/__action-mark"))!.json()).toMatchObject({ key: "done:abc" });
   });
 });
 

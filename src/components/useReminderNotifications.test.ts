@@ -148,11 +148,14 @@ describe("useReminderNotifications — akcja z powiadomienia na zimnym starcie",
   });
 
   it("„Gotowe” z adresu (?akcja=done) odhacza termin i nie pokazuje dymku z nieaktualnej listy notatek", async () => {
+    const mark = new Response(JSON.stringify({ key: "done:n1", at: Date.now() }));
+    vi.stubGlobal("caches", { open: async () => ({ match: async () => mark, delete: async () => true }) });
     window.history.replaceState(null, "", "/notatka/n1?akcja=done");
     const { useReminderNotifications } = await import("./useReminderNotifications");
     const fired = vi.fn();
     renderHook(() => useReminderNotifications([note({ reminder: Date.now() - 60_000 })], fired));
-    expect(fired).toHaveBeenCalledWith("n1", null);
+    await vi.waitFor(() => expect(fired).toHaveBeenCalledWith("n1", null));
+    vi.unstubAllGlobals();
     expect(toastMock.custom).not.toHaveBeenCalled();
     expect(toastMock.dismiss).toHaveBeenCalledWith("reminder-due-n1");
     expect(window.location.search).toBe("");

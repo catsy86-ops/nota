@@ -25,18 +25,19 @@ const LOCATE_TIMEOUT_MS = 8000;
  * (domyślnie teraz, do poprawki) i plan na dziś z karty. „Wchodzę” zapisuje wejście tak jak dymek
  * z `SiteArrivalPrompt`. Położenie jest czytane raz, po otwarciu arkusza (stuknięcie użytkownika).
  */
-export function StartDaySheet({ open, onOpenChange, sites, onOpenCard }: {
+export function StartDaySheet({ open, onOpenChange, sites, onOpenCard, onNewSite }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   sites: readonly SiteInfo[];
   onOpenCard: (siteId: string) => void;
+  onNewSite: () => void;
 }) {
   useTrackUse("zacznij-dzien", open);
   if (!open) return <Dialog open={false} onOpenChange={onOpenChange} />;
-  return <StartDayBody onOpenChange={onOpenChange} sites={sites} onOpenCard={onOpenCard} />;
+  return <StartDayBody onOpenChange={onOpenChange} sites={sites} onOpenCard={onOpenCard} onNewSite={onNewSite} />;
 }
 
-function StartDayBody({ onOpenChange, sites, onOpenCard }: Omit<Parameters<typeof StartDaySheet>[0], "open">) {
+function StartDayBody({ onOpenChange, sites, onOpenCard, onNewSite }: Omit<Parameters<typeof StartDaySheet>[0], "open">) {
   const entryCheck = useEntryCheck();
   const [now] = useState(() => Date.now());
   const today = dayKey(new Date(now));
@@ -84,7 +85,10 @@ function StartDayBody({ onOpenChange, sites, onOpenCard }: Omit<Parameters<typeo
         </div>
         <div className="space-y-4 px-5 py-4">
           {candidates.length === 0 ? (
-            <p className="text-sm text-muted-foreground" data-testid="start-day-empty">Nie masz jeszcze żadnej budowy. Dodaj ją w Dzienniku, a tu pojawi się do wyboru.</p>
+            <div className="space-y-3" data-testid="start-day-empty">
+              <p className="text-sm text-muted-foreground">Nie masz jeszcze żadnej budowy. Dodaj ją, a tu pojawi się do wyboru.</p>
+              <Button type="button" onClick={onNewSite} className="pressable w-full coarse:h-11">Dodaj budowę</Button>
+            </div>
           ) : (
             <>
               <div role="group" aria-label="Budowa" className="space-y-1.5" data-testid="start-day-sites">

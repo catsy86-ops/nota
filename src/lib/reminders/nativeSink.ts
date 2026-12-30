@@ -112,14 +112,18 @@ async function onAction(e: ActionPerformed): Promise<void> {
   if (action === "shift-done" && typeof extra.shiftDay === "string") {
     if (sw) post({ type: "shift-action", action, dayKey: extra.shiftDay });
     else {
-      await (await import("@/lib/shifts/shiftActionMark")).putShiftActionMark(extra.shiftDay);
+      await (await import("@/lib/actionMark")).putActionMark(extra.shiftDay);
       window.location.assign(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(extra.shiftDay)}`);
     }
     return;
   }
   if (action && typeof extra.noteId === "string") {
     if (sw) post({ type: "notification-action", action, noteId: extra.noteId, key });
-    else window.location.assign(`${url}${url.includes("?") ? "&" : "?"}akcja=${encodeURIComponent(action)}`);
+    else {
+      const { noteActionKey, putActionMark } = await import("@/lib/actionMark");
+      await putActionMark(noteActionKey(action, extra.noteId));
+      window.location.assign(`${url}${url.includes("?") ? "&" : "?"}akcja=${encodeURIComponent(action)}`);
+    }
     return;
   }
   if (sw) post({ type: "open-url", url });

@@ -26,6 +26,11 @@ export function isInstalledApp(): boolean {
   return isPackagedApp() || (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches);
 }
 
+/** Aplikację otworzył link na innej stronie (gdy ta strona się przedstawiła). */
+export function cameFromOtherSite(referrer: string = document.referrer): boolean {
+  return referrer !== "" && !referrer.startsWith(`${window.location.origin}/`);
+}
+
 function isHiddenPath(path: string, hidden: readonly string[]): boolean {
   const q = path.indexOf("?");
   const route = q < 0 ? parseViewRoute(path, "") : parseViewRoute(path.slice(0, q), path.slice(q));

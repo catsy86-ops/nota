@@ -20,6 +20,7 @@ import { parseNaturalDate } from "@/lib/parseNaturalDate";
 import { loadFired, saveFired, reconcileFired } from "@/lib/firedReminders";
 import { showSystemNotification } from "@/lib/systemNotification";
 import { pushKey } from "@/lib/push/shown";
+import { noteActionKey, takeActionMark } from "@/lib/actionMark";
 import { parsePendingAction, withoutActionParam } from "@/lib/notificationAction";
 import { leadKey, leadPhrase, loadFiredLeads, planLeadReminders, saveFiredLeads } from "@/lib/reminderLead";
 import { useLatestRef } from "@/hooks/useLatestRef";
@@ -187,8 +188,21 @@ export function useReminderNotifications(
     if (!note) return;
     pendingActionRef.current = null;
     history.replaceState(history.state, "", window.location.pathname + withoutActionParam(window.location.search) + window.location.hash);
-    applyActionRef.current(note, pending.action);
-  }, [notes]);
+    // Dymek o tym terminie nie ma wyskoczyć, zanim znacznik odpowie.
+    if (note.reminder) handledRef.current.set(note.id, note.reminder);
+    void takeActionMark(noteActionKey(pending.action, note.id)).then((trusted) => {
+      const run = () => {
+        const live = notesRef.current.find((n) => n.id === note.id);
+        if (live) applyActionRef.current(live, pending.action);
+      };
+      if (trusted) { run(); return; }
+      // Adres mógł przyjść z linku na obcej stronie: bez znacznika od workera pytamy, zamiast zmieniać termin.
+      handledRef.current.delete(note.id);
+      const name = note.locked ? "z notatki prywatnej" : `„${note.title.trim().slice(0, 60) || "Bez tytułu"}”`;
+      const done = pending.action === "done";
+      toast(done ? `Odhaczyć termin ${name}?` : `Odłożyć termin ${name}?`, { duration: 20_000, action: { label: done ? "Odhacz" : "Odłóż", onClick: run } });
+    });
+  }, [notes, notesRef]);
 
   useEffect(() => {
     if (!ready) return;

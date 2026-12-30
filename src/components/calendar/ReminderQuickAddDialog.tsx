@@ -291,7 +291,7 @@ export function ReminderQuickAddDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Bell className="size-4 text-primary-ink" />
-            {isEdit ? "Termin przypomnienia" : "Nowy termin"}
+            {isEdit ? "Zmień termin" : "Nowy termin"}
           </DialogTitle>
           <DialogDescription className="first-letter:uppercase">
             {isEdit

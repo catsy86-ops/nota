@@ -33,6 +33,7 @@ import { trackUse } from "@/lib/study/usage";
 import { measureSpan, startPerfProbe } from "@/lib/perf";
 import { prefetchPdfWhenIdle } from "@/lib/study/pdfOffline";
 import { flushSync } from "react-dom";
+import { cameFromOtherSite, isInstalledApp } from "@/lib/startView";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { hiddenViewsStore, useHiddenViews, isViewShown } from "@/lib/hiddenViews";
@@ -406,7 +407,8 @@ function StudyScreen() {
     if (!hasEntry && !hasPhoto && !sectionReq) return;
     if (hasEntry || hasPhoto) {
       params.delete(JOURNAL_ENTRY_PARAM);
-      if (params.get(JOURNAL_VOICE_PARAM) === "1") requestVoiceOnOpen();
+      // Mikrofon sam rusza tylko ze skrótu zainstalowanej aplikacji; link z obcej strony otwiera arkusz bez nasłuchu.
+      if (params.get(JOURNAL_VOICE_PARAM) === "1" && isInstalledApp() && !cameFromOtherSite()) requestVoiceOnOpen();
       params.delete(JOURNAL_PHOTO_PARAM);
       params.delete(JOURNAL_VOICE_PARAM);
       openJournalSheet();

@@ -81,7 +81,7 @@ export function HandoverDialog({ site, rooms, scope, onScope, lang, onLang, untr
           <div className="min-w-0">
             <p className="ui-label">Podpis klienta</p>
             <p className="break-words text-sm text-muted-foreground">
-              {other ? <>Ten zakres nie jest podpisany. {signerLabel(other)} podpisał(a) {dateDmy(other.at)}: {signedRooms(other.scope, rooms)}.</> : !sig ? "Jeszcze niepodpisany" : <>{signerLabel(sig)}, {dateDmy(sig.at)}{stale && <span className="block text-warning-ink">{STALE_SIGNATURE}</span>}</>}
+              {other ? <>Ten zakres nie jest podpisany. Jest podpis na inny: {signerLabel(other)}, {dateDmy(other.at)}, {signedRooms(other.scope, rooms)}.</> : !sig ? "Jeszcze niepodpisany" : <>{signerLabel(sig)}, {dateDmy(sig.at)}{stale && <span className="block text-warning-ink">{STALE_SIGNATURE}</span>}</>}
             </p>
           </div>
           <Button type="button" variant="outline" onClick={onSign} className="shrink-0 coarse:h-11" data-testid="site-signature-open">

@@ -560,7 +560,7 @@ W1.5 — commit po tym wpisie (2026-11-19).
 ### Gdzie jest
 
 - `src/index.css` (`@layer base`, `:root`): `--chart-1` (= `--primary`), `--chart-2` (= `--accent`), `--chart-grid` (= `--border`), `--chart-axis` (= `--muted-foreground`), `--positive` / `--negative` (= `--success` / `--destructive`). Reguły `.year-chart-*` (bez `.year-chart-night` od W5.2 — noc ma wzór kreskowania) i `.recharts-cartesian-axis-tick-value`.
-- `src/components/StatsDialog.tsx` (słupki aktywności), `src/components/study/PressureChart.tsx` (osie, podpisy, linia, punkty), `src/components/shifts/YearCharts.tsx` (przez klasy `.year-chart-*`).
+- `src/components/StatsDialog.tsx` (słupki aktywności), `src/components/study/PressureChart.tsx` (osie, podpisy, linia, punkty), `src/components/shifts/YearPlots.tsx` (przez klasy `.year-chart-*`).
 
 ### Jak działa
 
@@ -1126,7 +1126,7 @@ W5.3 — commit po tym wpisie (2026-11-20).
 
 - `src/components/ui/chart-frame.tsx`: `ChartFrame` (props `title`, `value`, `range`, `series`, `plotClassName`, `table`), typy `ChartSeries` i `SeriesShape` (`bar` | `hatch` | `line` | `dash`), `HatchPattern` — wzór SVG do `<defs>` wykresu.
 - `src/components/ui/chart-style.ts`: `CHART_TOOLTIP_STYLE` (dymek w tokenach) i `CHART_TICK` (podpisy osi 11 px). Osobny plik, bo plik komponentu eksportuje tylko komponenty (fast refresh).
-- `src/components/shifts/YearCharts.tsx`: „Godziny i norma” (suma godzin roku) i „Nadgodziny i noc” (suma nadgodzin), noc kreskowana przez `fill="url(#…)"` z `useId`.
+- `src/components/shifts/YearPlots.tsx`: „Godziny i norma” (suma godzin roku) i „Nadgodziny i noc” (suma nadgodzin), noc kreskowana przez `fill="url(#…)"` z `useId`.
 - `src/components/StatsDialog.tsx`: „Aktywność”, suma z 14 dni, zakres „ostatnie 14 dni” i tabela dni.
 
 ### Jak działa

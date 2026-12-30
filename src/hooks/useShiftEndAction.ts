@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useLatestRef } from "@/hooks/useLatestRef";
 import { shiftOccurrenceOn, useShifts, useShiftsReady } from "@/lib/shifts";
 import { finishShiftNow } from "@/lib/shifts/finishNow";
-import { takeShiftActionMark } from "@/lib/shifts/shiftActionMark";
+import { takeActionMark } from "@/lib/actionMark";
 
 /**
  * „Koniec zmiany” z powiadomienia o końcu zmiany (G4.1). Przy otwartej aplikacji przychodzi wiadomość
@@ -30,7 +30,7 @@ export function useShiftEndAction() {
     const dayKey = url.searchParams.get("dzien");
     if (url.searchParams.get("akcja") !== "shift-done" || !dayKey) return;
     // Adres mógł przyjść z linku na obcej stronie: bez znacznika od workera pytamy, zamiast zapisywać.
-    void takeShiftActionMark(dayKey).then((trusted) => {
+    void takeActionMark(dayKey).then((trusted) => {
       const run = () => { if (readyRef.current) finishRef.current(dayKey); else queued.current.push(dayKey); };
       if (trusted) run();
       else toast("Zapisać koniec zmiany teraz?", { duration: 20_000, action: { label: "Zapisz", onClick: run } });

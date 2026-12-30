@@ -58,7 +58,7 @@ export function prefetchViewsWhenIdle(): void {
     }
     void preloadTodayCards();
     // Wykresy (recharts) nie są w precache — dociągamy je tu, żeby „Rok” w Grafiku działał offline po pierwszej sesji online.
-    void import("@/components/shifts/YearCharts").catch(() => {});
+    void import("@/components/shifts/YearPlots").catch(() => {});
     // Pomiar reakcji i układu do raportu diagnostycznego — osobno od paczki startowej.
     void import("@/lib/perf").then((m) => m.startPerfProbe()).catch(() => {});
   };

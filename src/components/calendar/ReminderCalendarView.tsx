@@ -22,8 +22,9 @@ import { expandOccurrences, groupByDay, dayKey } from "@/lib/reminderOccurrences
 import { ruleOf } from "@/lib/reminderRepeat";
 import type { CreateReminder, SetReminder } from "@/lib/reminderWriters";
 import { toast } from "sonner";
-import { dayType, setDayEntry, shiftLabel, useShifts, type ShiftType } from "@/lib/shifts";
+import { setDayEntry, shiftLabel, useShifts } from "@/lib/shifts";
 import { useStudyDayMarks } from "./useStudyDayMarks";
+import { useShiftOf } from "./useShiftOf";
 import { DayDialog } from "@/components/shifts/DayDialog";
 import { MonthGrid } from "./MonthGrid";
 import { MonthAgenda } from "./MonthAgenda";
@@ -155,16 +156,7 @@ export function ReminderCalendarView({ notes, onCreateNote, onSetReminder, onOpe
 
   // Zmiany z Grafiku w komórkach i w panelu dnia — jeden widok „co mam tego dnia”.
   const shifts = useShifts();
-  // Typy dni liczone raz na zmianę danych: `dayType` tworzy nowy obiekt, a `memo(DayCell)` porównuje referencje.
-  const shiftOf = useMemo(() => {
-    const types = new Map(shifts.types.map((t) => [t.id, t]));
-    const resolved = new Map<string, ShiftType>();
-    for (const [key, entry] of Object.entries(shifts.days)) {
-      const base = types.get(entry.type);
-      if (base) resolved.set(key, dayType(base, entry));
-    }
-    return (key: string) => resolved.get(key);
-  }, [shifts]);
+  const shiftOf = useShiftOf();
 
   // Praca w komórkach: wizyty serwisowe i dostawy (K2), tylko odczyt.
   const studyMarks = useStudyDayMarks();

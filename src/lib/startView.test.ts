@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { applyStartView, launchPath, resumePath, startViewStore, type LaunchInput } from "./startView";
+import { cameFromOtherSite, applyStartView, launchPath, resumePath, startViewStore, type LaunchInput } from "./startView";
 
 const H = 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
@@ -83,4 +83,11 @@ describe("applyStartView: nowa karta z linku w aplikacji", () => {
   it("karta otwarta z linku w aplikacji (ten sam origin) zostaje na Notatkach", () => {
     expect(run("https://notki.test/praca")).not.toHaveBeenCalled();
   });
+});
+
+it("link z obcej strony poznajemy po jej adresie; pusty i własny to nie obcy", () => {
+  expect(cameFromOtherSite("https://zly.example/x")).toBe(true);
+  expect(cameFromOtherSite(`${window.location.origin}.zly.example/`)).toBe(true);
+  expect(cameFromOtherSite("")).toBe(false);
+  expect(cameFromOtherSite(`${window.location.origin}/praca`)).toBe(false);
 });

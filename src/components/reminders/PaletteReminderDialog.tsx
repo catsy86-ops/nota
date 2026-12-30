@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ReminderQuickAddDialog } from "@/components/calendar/ReminderQuickAddDialog";
+import { useShiftOf } from "@/components/calendar/useShiftOf";
 import { useNotesContext } from "@/hooks/NotesProvider";
 import { reminderFields } from "@/lib/reminderActions";
 import { ruleOf } from "@/lib/reminderRepeat";
@@ -15,6 +16,7 @@ import { reminderWriters } from "@/lib/reminderWriters";
 export function PaletteReminderDialog({ noteId, onClose }: { noteId: string | null; onClose: () => void }) {
   const { notes, archivedNotes, addNote, updateNote, trashNote } = useNotesContext();
   const [today] = useState(() => new Date());
+  const shiftOf = useShiftOf();
   const all = [...notes, ...archivedNotes];
   const note = noteId === null ? undefined : all.find((n) => n.id === noteId);
   const { createReminderNote, attachReminder } = reminderWriters(addNote, updateNote, getViewPrefs().defaultNoteColor);
@@ -34,6 +36,7 @@ export function PaletteReminderDialog({ noteId, onClose }: { noteId: string | nu
       onOpenChange={(open) => { if (!open) onClose(); }}
       day={new Date(at)}
       notes={all}
+      shiftOf={shiftOf}
       edit={note ? {
         noteId: note.id, at, repeat: ruleOf(note), isSeries: note.reminder !== null && ruleOf(note).kind !== "none",
         allDay: note.reminderAllDay === true, base: note.reminderBase, until: note.reminderRepeatUntil, lead: note.reminderLead,

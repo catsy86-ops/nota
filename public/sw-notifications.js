@@ -49,10 +49,10 @@ async function snoozeLabel() {
   } catch (e) { return "Odłóż 10 min"; }
 }
 
-// Jednorazowy znacznik „Koniec zmiany” (`src/lib/shifts/shiftActionMark.ts` — te same nazwy).
-async function markShiftAction(dayKey) {
+// Jednorazowy znacznik akcji z powiadomienia (`src/lib/actionMark.ts` — te same nazwy).
+async function markAction(key) {
   try {
-    await (await caches.open(PUSH_CACHE)).put("/__shift-action", new Response(JSON.stringify({ dayKey, at: Date.now() }), { headers: { "Content-Type": "application/json" } }));
+    await (await caches.open(PUSH_CACHE)).put("/__action-mark", new Response(JSON.stringify({ key, at: Date.now() }), { headers: { "Content-Type": "application/json" } }));
   } catch (e) { /* bez Cache Storage — strona zapyta */ }
 }
 
@@ -187,7 +187,7 @@ self.addEventListener("notificationclick", (event) => {
           return client.focus();
         }
         // Znacznik mówi stronie, że adres pochodzi z powiadomienia, a nie z linku na obcej stronie.
-        if (self.clients.openWindow) return markShiftAction(dayKey).then(() => self.clients.openWindow(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(dayKey)}`));
+        if (self.clients.openWindow) return markAction(dayKey).then(() => self.clients.openWindow(`/grafik?akcja=shift-done&dzien=${encodeURIComponent(dayKey)}`));
       }),
     ]));
     return;
@@ -207,8 +207,9 @@ self.addEventListener("notificationclick", (event) => {
       }
       // Bez otwartej karty akcja nie może zmienić dokumentu w workerze — aplikacja otwiera się
       // z `?akcja=…` i wykonuje ją po wczytaniu notatek (`useReminderNotifications`).
-      const target = action && action !== "open" && data.noteId ? `${url}${url.includes("?") ? "&" : "?"}akcja=${encodeURIComponent(action)}` : url;
-      if (self.clients.openWindow) return self.clients.openWindow(target);
+      if (!self.clients.openWindow) return;
+      if (!action || action === "open" || !data.noteId) return self.clients.openWindow(url);
+      return markAction(`${action}:${data.noteId}`).then(() => self.clients.openWindow(`${url}${url.includes("?") ? "&" : "?"}akcja=${encodeURIComponent(action)}`));
     }),
   ]));
 });

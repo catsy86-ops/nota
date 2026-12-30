@@ -619,7 +619,7 @@ export function StudyJournal({ onPractice, cardRequest = 0, onLeaveCard }: { /**
         onOpen={(id) => { toggler("jobs")(false); setCard(id); }}
         onNew={() => { toggler("jobs")(false); dlg.openNewSite(true); }} />
       <JournalReportDialog open={dlg.report.open} onOpenChange={dlg.setReportOpen} journal={journal} sites={dir} initialSite={dlg.report.site ?? filter.site} initialRequest={dlg.report.request} />
-      <StartDaySheet open={is.startDay} onOpenChange={toggler("startDay")} sites={dir} onOpenCard={setCard} />
+      <StartDaySheet open={is.startDay} onOpenChange={toggler("startDay")} sites={dir} onOpenCard={setCard} onNewSite={() => show("newSite")} />
       <EndDaySheet
         open={is.endDay}
         onOpenChange={toggler("endDay")}

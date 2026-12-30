@@ -324,16 +324,31 @@ function overtimeSpansOf(data: ShiftData): OvertimeSpan[] {
 const periodOvertimeOf = (cores: readonly MonthCore[]): number =>
   Math.max(0, cores.reduce((n, m) => n + m.minutes - m.dailyOvertime - m.overtimeNormMinutes, 0));
 
-/** Suma `monthSummary().overtimeMinutes` od stycznia do `toMonth` włącznie: każdy miesiąc liczony raz, bez kwot i odpoczynków. */
-export function yearOvertimeMinutes(data: ShiftData, year: number, toMonth: number): number {
+/**
+ * Miesiące policzone dla tych samych danych: rok przy rocznym okresie rozliczeniowym liczyłby każdy miesiąc 12 razy.
+ * Klucz to obiekt danych — magazyn po każdej zmianie daje nowy, więc pamięć nie bywa nieaktualna.
+ */
+const coresOf = new WeakMap<ShiftData, (abs: number) => MonthCore>();
+
+/** Składniki miesiąca o numerze `rok * 12 + miesiąc`. */
+function monthCores(data: ShiftData): (abs: number) => MonthCore {
+  const known = coresOf.get(data);
+  if (known) return known;
   const otSpans = overtimeSpansOf(data);
   const days = premiumRules(data);
   const cores = new Map<number, MonthCore>();
-  const coreAt = (abs: number): MonthCore => {
+  const at = (abs: number): MonthCore => {
     let c = cores.get(abs);
     if (!c) cores.set(abs, c = monthCore(data, Math.floor(abs / 12), abs % 12, otSpans, days));
     return c;
   };
+  coresOf.set(data, at);
+  return at;
+}
+
+/** Suma `monthSummary().overtimeMinutes` od stycznia do `toMonth` włącznie: każdy miesiąc liczony raz, bez kwot i odpoczynków. */
+export function yearOvertimeMinutes(data: ShiftData, year: number, toMonth: number): number {
+  const coreAt = monthCores(data);
   let minutes = 0;
   for (let m = 0; m <= toMonth; m++) {
     minutes += coreAt(year * 12 + m).dailyOvertime;
@@ -355,17 +370,13 @@ export function yearOvertimeMinutes(data: ShiftData, year: number, toMonth: numb
  * niedzielę lub święto oraz za przekroczenie normy okresu, 50% za pozostałe nadgodziny dobowe.
  */
 export function monthSummary(data: ShiftData, year: number, month: number): MonthSummary {
-  const otSpans = overtimeSpansOf(data);
-  const days = premiumRules(data);
-  const c = monthCore(data, year, month, otSpans, days);
+  const coreAt = monthCores(data);
+  const c = coreAt(year * 12 + month);
   const rate = hourlyRateIn(data, monthPrefix(year, month).slice(0, -1));
   const p = settlementPeriod(year, month, data.settlementMonths, data.settlementStart);
   // Miesiąc liczony od początku okresu — okres może przechodzić przez Nowy Rok.
   const index = (year - p.year) * 12 + month - p.startMonth;
-  const cores = Array.from({ length: p.months }, (_, i) => {
-    const abs = p.year * 12 + p.startMonth + i;
-    return i === index ? c : monthCore(data, Math.floor(abs / 12), abs % 12, otSpans, days);
-  });
+  const cores = Array.from({ length: p.months }, (_, i) => coreAt(p.year * 12 + p.startMonth + i));
   const sum = (f: (m: MonthCore) => number, upTo: number = p.months) => cores.slice(0, upTo).reduce((acc, m) => acc + f(m), 0);
   const periodNorm = sum((m) => m.normMinutes);
   const isLast = index === p.months - 1;
