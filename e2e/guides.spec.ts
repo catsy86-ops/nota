@@ -28,13 +28,14 @@ test("4.1: samouczek pyta, do czego są NOTKI; wybór ustawia działy, pasek i b
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 
   await tour.getByRole("button", { name: "Dalej" }).click();
-  await expect(tour.getByRole("heading", { name: "Gotowe, pisz" })).toBeVisible();
-  await expect(tour.getByText("Stuknij duży + na dole")).toBeVisible();
-  // Cała karta mieści się na ekranie telefonu (390×844) — „Zaczynamy” bez przewijania.
-  await expect(tour.getByRole("button", { name: "Zaczynamy" })).toBeInViewport({ ratio: 0.99 }); // WebKit liczy subpiksele (0,9999)
+  await expect(tour.getByRole("heading", { name: "Gotowe, dodaj budowę" })).toBeVisible();
+  await expect(tour.getByText("Otworzymy Pracę")).toBeVisible();
+  // Cała karta mieści się na ekranie telefonu (390×844) — przycisk bez przewijania.
+  await expect(tour.getByRole("button", { name: "Otwórz Pracę" })).toBeInViewport({ ratio: 0.99 }); // WebKit liczy subpiksele (0,9999)
   await expect(tour.getByTestId("tour-where")).toContainText("Praca");
-  await tour.getByRole("button", { name: "Zaczynamy" }).click();
+  await tour.getByRole("button", { name: "Otwórz Pracę" }).click();
   await expect(tour).toBeHidden();
+  await expect(page.getByTestId("site-home-new")).toBeVisible();
 
   const nav = page.locator("[data-shell-nav]");
   await expect(nav.getByRole("button", { name: "Praca" })).toBeVisible();
@@ -89,15 +90,32 @@ test("4.7: przewodnik Pracy czeka, aż będzie budowa @mobile", async ({ page })
   await expect(page.getByTestId("work-guide")).toHaveCount(0);
 });
 
-test("przewodnik Pracy: sam przy pierwszym wejściu z budową, raz; potem z „?” @mobile", async ({ page }) => {
+test("przewodnik Pracy nie wyskakuje komuś, kto ma już wpis @mobile", async ({ page }) => {
   await page.addInitScript(() => {
-    if (!localStorage.getItem("kaczy.study.v1")) localStorage.setItem("kaczy.study.v1", JSON.stringify({ site: "Lipowa 5", journal: [
+    localStorage.setItem("kaczy.study.v1", JSON.stringify({ site: "Lipowa 5", journal: [
       { id: "a", at: Date.now() - 3_600_000, kind: "ok", topic: null, text: "Pion", site: "Lipowa 5", checked: [], images: [] }] }));
     localStorage.setItem("kaczy.tour.seen.v1", "1");
-    localStorage.setItem("kaczy.study.tab.v1", "journal");
     localStorage.setItem("kaczy.guides.force", "1");
   });
   await page.goto("/praca");
+  await expect(page.getByTestId("study-view")).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1200); // czas: sprawdzamy brak — dłużej niż opóźnienie pokazania przewodnika
+  await expect(page.getByTestId("work-guide")).toHaveCount(0);
+});
+
+test("przewodnik Pracy: sam przy wejściu z budową bez wpisu, raz; potem z „?” @mobile", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    localStorage.setItem("kaczy.study.tab.v1", "site");
+    localStorage.setItem("kaczy.guides.force", "1");
+  });
+  await page.goto("/praca");
+  await page.getByTestId("site-home-new").click();
+  await page.getByLabel("Nazwa budowy").fill("Lipowa 5");
+  await page.getByRole("button", { name: "Utwórz budowę" }).click();
+  await expect(page.getByTestId("site-home-empty")).toHaveCount(0);
+  await page.waitForTimeout(500); // czas: zapis budowy do IndexedDB przed odświeżeniem
+  await page.reload();
   const guide = page.getByTestId("work-guide");
   await expect(guide.getByRole("heading", { name: "Wpis z budowy" })).toBeVisible();
   for (let i = 0; i < 4; i++) await guide.getByRole("button", { name: "Dalej" }).click();
@@ -181,4 +199,20 @@ test("podpowiedzi Pracy: koniec dnia, przytrzymanie wpisu, segmenty karty @mobil
 
   await page.reload();
   await expect(page.getByTestId("end-day-hint")).toHaveCount(0);
+});
+
+test("karta budowy otwarta z „Budowa” po zamknięciu wraca na „Budowa” @mobile", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("kaczy.tour.seen.v1", "1");
+    localStorage.setItem("kaczy.study.tab.v1", "site");
+  });
+  await page.goto("/praca");
+  await page.getByTestId("site-home-new").click();
+  await page.getByLabel("Nazwa budowy").fill("Lipowa 5");
+  await page.getByRole("button", { name: "Utwórz budowę" }).click();
+  await page.getByRole("button", { name: /^Karta budowy:/ }).click();
+  await expect(page.getByRole("dialog", { name: /Lipowa 5/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Budowa" })).toHaveAttribute("aria-selected", "true");
 });

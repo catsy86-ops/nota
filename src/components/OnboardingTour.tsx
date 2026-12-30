@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { IOS_INSTALL_STEP, TOUR_SEEN_KEY, TOUR_STEPS } from "@/lib/guides";
+import { IOS_INSTALL_STEP, TOUR_SEEN_KEY, TOUR_STEPS, WORK_READY_STEP } from "@/lib/guides";
 import { GuideDialog } from "@/components/guide/GuideDialog";
 import { IosInstallSteps } from "@/components/InstallHelpDialog";
 import { SIGNALS } from "@/lib/storage/names";
@@ -32,7 +32,7 @@ const TRADE_CHOICES: readonly TradeChoice[] = [...TRADE_IDS, "both"];
  * Odpowiedź działa od razu i zapisuje się w zwykłych ustawieniach działów, paska i branż (`lib/purpose.ts`), więc
  * „Pomiń” niczego nie psuje. Na iPhonie w Safari przy pierwszym uruchomieniu wcześniej jest karta o dodaniu do ekranu.
  */
-export function OnboardingTour() {
+export function OnboardingTour({ onOpenWork }: { /** Koniec pierwszego samouczka z odpowiedzią „Praca na budowie”. */ onOpenWork?: () => void }) {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [firstRun, setFirstRun] = useState(false);
@@ -42,7 +42,9 @@ export function OnboardingTour() {
   const trades = useTradePrefs();
   const purpose = purposeOf(hidden);
   const native = isPackagedApp();
-  const steps = firstRun && isIos && !isInstalled && !native ? [IOS_INSTALL_STEP, ...TOUR_STEPS] : TOUR_STEPS;
+  const toWork = firstRun && purpose === "work";
+  const base = toWork ? TOUR_STEPS.map((s) => (s.id === "ready" ? WORK_READY_STEP : s)) : TOUR_STEPS;
+  const steps = firstRun && isIos && !isInstalled && !native ? [IOS_INSTALL_STEP, ...base] : base;
   const id = steps[step]?.id;
 
   useEffect(() => {
@@ -151,10 +153,10 @@ export function OnboardingTour() {
       steps={steps}
       step={step}
       onStep={setStep}
-      onClose={close}
+      onClose={(finished) => { close(); if (finished && toWork) onOpenWork?.(); }}
       extra={install || choose || ready || undefined}
       compact={id !== "ready"}
-      doneLabel="Zaczynamy"
+      doneLabel={toWork ? "Otwórz Pracę" : "Zaczynamy"}
       testId="onboarding-tour"
     />
   );

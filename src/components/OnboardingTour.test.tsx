@@ -49,6 +49,20 @@ describe("samouczek: do czego użyjesz NOTEK (4.1)", () => {
     expect(tradePrefsStore.get()).toEqual({ on: ["hydraulik", "elektryk"], def: "elektryk" });
   });
 
+  it.each([["Otwórz Pracę", 1], ["Pomiń", 0]])("pierwsze uruchomienie z odpowiedzią „Praca”: „%s” otwiera Pracę %i raz", (button, times) => {
+    localStorage.removeItem(TOUR_SEEN_KEY);
+    vi.useFakeTimers();
+    try {
+      const onOpenWork = vi.fn();
+      render(<OnboardingTour onOpenWork={onOpenWork} />);
+      act(() => { vi.advanceTimersByTime(800); });
+      fireEvent.click(screen.getByRole("radio", { name: /^Praca na budowie/ }));
+      if (times) fireEvent.click(screen.getByRole("button", { name: "Dalej" }));
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      expect(onOpenWork).toHaveBeenCalledTimes(times);
+    } finally { vi.useRealTimers(); localStorage.removeItem(TOUR_SEEN_KEY); }
+  });
+
   it("„Pomiń” zostawia wszystkie działy; własny układ działów nie zaznacza żadnej odpowiedzi", () => {
     hiddenViewsStore.set(["debts"]);
     open();

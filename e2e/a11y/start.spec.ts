@@ -60,7 +60,7 @@ for (const size of SIZES) {
 
         await tour.getByRole("button", { name: "Dalej" }).click();
         await expect(tour.getByTestId("tour-where")).toContainText("Praca");
-        await expectClean(page, tour, "Gotowe, pisz");
+        await expectClean(page, tour, "Gotowe, dodaj budowę");
       });
     }
   });

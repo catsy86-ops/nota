@@ -9,7 +9,7 @@ const loadExport = async () => {
   return { exportFullBackup, settleBackup, describeSkippedAttachments, BACKUP_OVERSIZE_NOTE };
 };
 import { AUTO_BACKUP_LOCK, withLockIfFree } from "@/lib/tabLock";
-import { isBackupDue, markBackup, daysSinceBackup, getLastBackup, oldestCreatedAt, FILE_BACKUP_DAYS } from "@/lib/backupReminder";
+import { isBackupDue, markBackup, daysSinceBackup, getLastBackup, oldestCreatedAt, FILE_BACKUP_DAYS, BACKUP_TOAST } from "@/lib/backupReminder";
 import { hasBackupFile, readLastFileWrite } from "@/lib/backupFileHandle";
 import { countContent, hasOtherContent, looksLost, oldestWorkAt } from "@/lib/contentCount";
 import { yjsStore } from "@/lib/yjsStore";
@@ -105,7 +105,7 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
           if (!isBackupDue(latest.current.prefs.autoExportDays, oldest())) return;
           const what = count === 0 ? "Pobierz plik z danymi z Pracy." : `Pobierz plik z ${count} ${count === 1 ? "notatką" : "notatkami"}.`;
           toast("Czas na kopię", {
-            id: "auto-backup",
+            id: BACKUP_TOAST,
             description: last
               ? `Minęło ${latest.current.prefs.autoExportDays} dni od ostatniego. ${what}`
               : `Nie masz jeszcze kopii zapasowej. ${what}`,
@@ -170,6 +170,7 @@ export function useBackupReminders(prefs: BackupReminderPrefs, notes: Note[], ar
         ? "Nie masz jeszcze żadnej kopii zapasowej."
         : `Ostatnia kopia: ${days === 0 ? "dziś" : `${days} dni temu`}.`;
       toast("💾 Czas na kopię", {
+        id: BACKUP_TOAST,
         description: desc,
         duration: 12000,
         action: {

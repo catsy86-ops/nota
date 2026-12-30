@@ -34,6 +34,12 @@ export const TOUR_STEPS: readonly GuideStep[] = [
   },
 ];
 
+/** Ostatnia karta po „Praca na budowie” przy pierwszym uruchomieniu: samouczek kończy się w Pracy, nie w pustych Notatkach. */
+export const WORK_READY_STEP: GuideStep = {
+  id: "ready", art: "site", title: "Gotowe, dodaj budowę",
+  desc: "Otworzymy Pracę. Dodaj tam pierwszą budowę albo obejrzyj przykładową. Wszystko zapisuje się samo.",
+};
+
 /** iPhone w Safari (krok 4.2): karta przed pytaniem, bo aplikacja z ekranu początkowego ma osobną pamięć. */
 export const IOS_INSTALL_STEP: GuideStep = {
   id: "install", art: "install", title: "Najpierw dodaj do ekranu",

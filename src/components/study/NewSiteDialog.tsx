@@ -111,10 +111,11 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
     if (pattern) applySitePattern(id, pattern);
     if (template?.rate) setSiteRate(id, template.rate);
     if (job) setJobMeta(id, { scope: form.scope.trim() || undefined });
-    if (job) proposeClient(id, { investor: base.investor, phone: form.phone.trim(), address: form.address.trim() });
+    // Najwyżej jeden dymek: pytanie o klienta zastępuje potwierdzenie, a założone zlecenie i tak widać na ekranie.
+    const asked = job && proposeClient(id, { investor: base.investor, phone: form.phone.trim(), address: form.address.trim() }).kind === "unmatched";
     reset();
     // P0.5: ten sam czasownik co na przycisku („Utwórz budowę” → „Utworzono budowę”).
-    toast.success(job ? `Utworzono zlecenie „${trimmed}”` : `Utworzono budowę „${trimmed}”`);
+    if (!asked) toast.success(job ? `Utworzono zlecenie „${trimmed}”` : `Utworzono budowę „${trimmed}”`);
     onCreated(id);
     onOpenChange(false);
   }
@@ -128,12 +129,13 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
             {job ? "Klient i co zrobić. Wycenę i termin dopiszesz na karcie." : "Wystarczy nazwa. Adres, inwestora i resztę dopiszesz na karcie."}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-1 rounded-field border border-border p-0.5" role="group" aria-label="Rodzaj">
-          {([[false, "Budowa szefa"], [true, "Zlecenie własne"]] as const).map(([v, label]) => (
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Rodzaj">
+          {([[false, "Budowa szefa", "Dziennik, godziny, raport"], [true, "Zlecenie własne", "Klient, wycena, faktura"]] as const).map(([v, label, desc]) => (
             <button key={label} type="button" aria-pressed={job === v} onClick={() => setJob(v)}
-              className={cn("pressable rounded-[calc(var(--r-field)-2px)] px-2 py-1.5 text-sm coarse:min-h-11",
-                job === v ? "bg-primary/12 font-medium text-foreground" : "text-muted-foreground hover:text-foreground")}>
-              {label}
+              className={cn("pressable flex flex-col justify-start rounded-field border px-3 py-2 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                job === v ? "border-primary bg-primary/10" : "border-input hover:bg-muted/50")}>
+              <span className="ui-label block">{label}</span>
+              <span className="block text-xs text-muted-foreground">{desc}</span>
             </button>
           ))}
         </div>

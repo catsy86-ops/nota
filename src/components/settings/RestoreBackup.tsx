@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { BACKUP_TOAST } from "@/lib/backupReminder";
 import { Input } from "@/components/ui/input";
 import { Database } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,6 +20,9 @@ import { restoreSections, useRestoreBackup } from "./useRestoreBackup";
 export function RestoreBackup() {
   const r = useRestoreBackup();
   const [password, setPassword] = useState("");
+  // Prośba o kopię zasłaniała na telefonie „Przywróć kopię”, a tutaj i tak jest obok przycisk do jej zrobienia.
+  const asking = !!r.backup;
+  useEffect(() => { toast.dismiss(BACKUP_TOAST); }, [asking]);
   const { backup, opts, busy, broken, askSaved, syncAsk, progress, abort } = r;
   const sections = backup ? restoreSections(backup) : [];
 

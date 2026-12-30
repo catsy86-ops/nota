@@ -76,6 +76,17 @@ describe("NewSiteDialog: klient z kartoteki (2.1)", () => {
     expect(phone.value).toBe("600 000 000");
   });
 
+  it.each([["Ktoś Nowy", 1, 0], ["", 0, 1]])("po założeniu zlecenia jest jeden dymek (klient „%s”)", (name, asks, confirms) => {
+    toastMock.mockClear();
+    toastMock.success.mockClear();
+    open();
+    fireEvent.change(screen.getByLabelText("Nazwa zlecenia"), { target: { value: "Kran" } });
+    fireEvent.change(screen.getByLabelText("Klient", { exact: true }), { target: { value: name } });
+    fireEvent.click(screen.getByRole("button", { name: "Utwórz zlecenie" }));
+    expect(toastMock).toHaveBeenCalledTimes(asks);
+    expect(toastMock.success).toHaveBeenCalledTimes(confirms);
+  });
+
   it("4.7: pole szablonu tylko, gdy jest z czego kopiować", () => {
     const { rerender } = render(<NewSiteDialog open onOpenChange={() => {}} dir={[]} onCreated={() => {}} />);
     expect(screen.queryByLabelText("Jak poprzednia budowa")).toBeNull();

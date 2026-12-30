@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GUIDE_EVENT, markGuideSeen, shouldAutoShow, WORK_STEPS, type GuideStep } from "@/lib/guides";
 import { getStudy, siteDirectoryOf } from "@/lib/study/store";
+import { isDemoSite } from "@/lib/study/demoSite";
+import { entrySiteId } from "@/lib/study/siteKey";
 import { yjsStore } from "@/lib/yjsStore";
 import { useTradePrefs } from "@/lib/study/tradePrefs";
 import { BASE_TRADE, tradePack } from "@/lib/study/trades/registry";
@@ -24,7 +26,7 @@ function stepsFor(on: readonly TradeId[], def: TradeId): GuideStep[] {
 
 /**
  * Przewodnik po Pracy (5 kart: wpis, karta budowy, punkty, materiał, rozliczenie). Sam z siebie
- * przy pierwszym wejściu do Pracy, w której jest już budowa (4.7: na pustym ekranie karty opisują coś, czego nie widać,
+ * przy pierwszym wejściu do Pracy, w której jest już budowa, a nie ma jeszcze własnego wpisu (4.7: na pustym ekranie karty opisują coś, czego nie widać,
  * a tuż po założeniu budowy zasłaniałyby jej kartę); potem z przycisku „?” w nagłówku Dziennika (`openGuide("work")`).
  */
 export function WorkGuide() {
@@ -40,7 +42,10 @@ export function WorkGuide() {
     let timer: number | undefined;
     let live = true;
     void yjsStore.ready().then(() => {
-      if (live && siteDirectoryOf(getStudy()).length > 0) timer = window.setTimeout(() => setOpen(true), 600);
+      const study = getStudy();
+      // Kto ma już własny wpis, zna drogę; wpisy przykładowej budowy się nie liczą.
+      const started = study.journal.some((e) => !isDemoSite(entrySiteId(e)));
+      if (live && !started && siteDirectoryOf(study).length > 0) timer = window.setTimeout(() => setOpen(true), 600);
     });
     return () => { live = false; window.clearTimeout(timer); };
   }, []);

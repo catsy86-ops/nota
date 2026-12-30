@@ -38,3 +38,6 @@ export function oldestCreatedAt(...lists: { createdAt: number }[][]): number | n
   for (const list of lists) for (const n of list) if (n.createdAt < min) min = n.createdAt;
   return Number.isFinite(min) ? min : null;
 }
+
+/** Dymek „Czas na kopię”: jeden naraz, znika przy przywracaniu kopii. */
+export const BACKUP_TOAST = "auto-backup";

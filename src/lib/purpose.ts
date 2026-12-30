@@ -1,5 +1,6 @@
 import type { View } from "@/lib/types/view";
 import { setBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
+import { setTodayCard } from "@/lib/todayCards";
 import { hiddenViewsStore, isViewShown, type HideableView } from "@/lib/hiddenViews";
 
 /**
@@ -21,9 +22,13 @@ export const purposeOf = (hidden: readonly View[]): Purpose | null =>
 
 /** Ustawia działy i pasek. Ta sama odpowiedź drugi raz nic nie zmienia, więc własny wybór paska zostaje. */
 export function applyPurpose(p: Purpose): void {
-  if (purposeOf(hiddenViewsStore.get()) === p) return;
+  const before = purposeOf(hiddenViewsStore.get());
+  if (before === p) return;
   hiddenViewsStore.set([...SETUP[p].hidden]);
   setBottomSlot(SETUP[p].slot);
+  // „Trening mózgu” nie pasuje do samej pracy na budowie; wraca, gdy odpowiedź się zmieni.
+  if (p === "work") setTodayCard("brainTraining", false);
+  else if (before === "work") setTodayCard("brainTraining", true);
 }
 
 /** Karta „Gotowe”: gdzie są działy, które zostały. Na telefonie na pasku stoi Dziś i jeden wybrany dział. */

@@ -819,7 +819,7 @@ const Index = () => {
         />
       </Suspense>
     )}
-    <IndexHosts openNote={(id) => openNote(id, false, true)} />
+    <IndexHosts openNote={(id) => openNote(id, false, true)} openWork={() => setView("study")} />
     {confirmDialog}
     <VaultHost />
     </DndContext>

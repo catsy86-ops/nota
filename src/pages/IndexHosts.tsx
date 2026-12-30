@@ -62,7 +62,7 @@ export function IndexBackground({ search, restore, unarchive, readerId, notesRef
 }
 
 /** Globalne hosty okien (po dolnych paskach). */
-export function IndexHosts({ openNote }: { openNote: (id: string) => void }) {
+export function IndexHosts({ openNote, openWork }: { openNote: (id: string) => void; openWork: () => void }) {
   return (
     <>
       {/* Poza Suspense: leniwe sąsiedztwo (samouczek) odkładałoby montaż i gubiło kliknięcie „O aplikacji”. */}
@@ -70,7 +70,7 @@ export function IndexHosts({ openNote }: { openNote: (id: string) => void }) {
       <AwayChangesHost onOpenNote={openNote} />
       <VoiceRecoveryHost onOpenNote={openNote} />
       <Suspense fallback={null}>
-        <OnboardingTour />
+        <OnboardingTour onOpenWork={openWork} />
         <AppearanceLinkImport />
       </Suspense>
       <QuickPresetsHost />

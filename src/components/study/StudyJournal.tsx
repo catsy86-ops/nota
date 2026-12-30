@@ -98,7 +98,7 @@ function saveFilter(f: JournalFilter) {
  * Oś czasu: dzień → budowa, ostatnie 30 dni (starsze porcjami za „Pokaż starsze”); z filtrem najnowsze wyniki z całego dziennika, też porcjami.
  * Pisanie w arkuszu nie przerysowuje osi: dziennik słucha tylko „czy jest szkic”, a wiersze są w `memo`.
  */
-export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (topicId: string) => void; /** Rośnie, gdy ktoś prosi o kartę budowy z adresu (`?budowa=`), a Dziennik już jest na ekranie. */ cardRequest?: number }) {
+export function StudyJournal({ onPractice, cardRequest = 0, onLeaveCard }: { /** Koniec karty budowy: `true` = zamknięta, `false` = przejście z niej do wpisów, raportu albo nowego wpisu. */ onLeaveCard?: (closed: boolean) => void; onPractice: (topicId: string) => void; /** Rośnie, gdy ktoś prosi o kartę budowy z adresu (`?budowa=`), a Dziennik już jest na ekranie. */ cardRequest?: number }) {
   const journal = useStudyJournal();
   const studySites = useStudySites();
   const hasDraft = useHasJournalDraft();
@@ -632,9 +632,10 @@ export function StudyJournal({ onPractice, cardRequest = 0 }: { onPractice: (top
       <DayHoursDialog day={dlg.hoursDay?.key ?? null} label={dlg.hoursDay?.label ?? ""} onOpenChange={(o) => { if (!o) setHoursDay(null); }} />
       <SiteCardHost
         ref={cardRef}
-        onShowEntries={(id) => { setCard(null); setFilter({ ...NO_FILTER, site: id }); }}
-        onReport={(id) => { setCard(null); openReport(id); }}
-        onNewEntry={(id) => { setCard(null); openEntryAt(contextSiteName(id, dir)); }}
+        onClosed={() => onLeaveCard?.(true)}
+        onShowEntries={(id) => { onLeaveCard?.(false); setCard(null); setFilter({ ...NO_FILTER, site: id }); }}
+        onReport={(id) => { onLeaveCard?.(false); setCard(null); openReport(id); }}
+        onNewEntry={(id) => { onLeaveCard?.(false); setCard(null); openEntryAt(contextSiteName(id, dir)); }}
       />
       <PhotoGalleryDialog zoom={zoom} onIndex={(index) => setZoom((z) => (z ? { ...z, index } : z))} onClose={() => setZoom(null)} />
     </div>

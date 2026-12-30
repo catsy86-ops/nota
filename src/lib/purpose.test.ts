@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyPurpose, purposeOf, PURPOSES, whereTips } from "./purpose";
 import { hiddenViewsStore } from "./hiddenViews";
+import { todayCardsStore } from "./todayCards";
 import { bottomSlotStore, setBottomSlot } from "./bottomSlot";
 
 beforeEach(() => { hiddenViewsStore.set([]); setBottomSlot("reminders"); });
@@ -19,6 +20,13 @@ describe("do czego użyjesz NOTEK (4.1)", () => {
     applyPurpose("notes");
     expect(hiddenViewsStore.get()).toContain("study");
     expect(bottomSlotStore.get()).toBe("reminders");
+  });
+
+  it("„Trening mózgu” na Dziś znika przy Pracy i wraca po zmianie odpowiedzi", () => {
+    applyPurpose("work");
+    expect(todayCardsStore.get().brainTraining).toBe(false);
+    applyPurpose("all");
+    expect(todayCardsStore.get().brainTraining).toBe(true);
   });
 
   it("ta sama odpowiedź drugi raz nie rusza własnego wyboru paska", () => {

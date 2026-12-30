@@ -331,6 +331,8 @@ test("rozdzielnica: obwody z punktów, RCD, kolejność palcem, wpisywanie po ko
   await page.mouse.down();
   // O jeden wiersz: dalej środek przeciąganego wypadłby już przy trzecim obwodzie.
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2 + (to.y - from.y), { steps: 12 });
+  // Puszczenie dopiero, gdy drugi wiersz ustąpił miejsca: WebKit rysuje listę z opóźnieniem względem zdarzeń myszy.
+  await expect.poll(async () => (await rows.nth(1).boundingBox())!.y).toBeLessThan(to.y - 10);
   await page.mouse.up();
   await expect.poll(names).toEqual([before[1], before[0], before[2], before[3]]);
   for (const scheme of ["light", "dark"] as const) {

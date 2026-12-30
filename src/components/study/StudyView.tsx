@@ -226,6 +226,15 @@ function StudyScreen() {
   // jest na ekranie, na znak `cardRequest` — sama zmiana adresu niczego w nim nie uruchamia.
   const [cardRequest, setCardRequest] = useState(0);
   const openCard = (siteId: string) => { window.history.replaceState(window.history.state, "", siteCardUrl(siteId)); setTab("journal"); setCardRequest((n) => n + 1); };
+  // Karta otwarta z „Budowy” leży w Dzienniku, więc po zamknięciu wraca się na „Budowę”. Wyjście z karty dalej w Dziennik
+  // (wpisy, raport, nowy wpis) zostawia Dziennik.
+  const cardFromHome = useRef(false);
+  const openCardFromHome = (siteId: string) => { openCard(siteId); cardFromHome.current = true; };
+  const leaveCard = (closed: boolean) => {
+    const back = closed && cardFromHome.current;
+    cardFromHome.current = false;
+    if (back) setTab("site");
+  };
   // PR1: „Opisz” w dymku po zdjęciu usterki. Kolejka zdjęć zna tylko nazwę budowy, a jej odbiorca ustawia się raz — stąd ref.
   const openFaults = (siteName: string) => {
     const site = findSiteByName(siteDirectoryOf(getStudy()), siteName);
@@ -466,12 +475,12 @@ function StudyScreen() {
         */}
         <TabsContent value="site" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "site" ? "visible" : "hidden"}>
-            <SiteHome onOpenCard={openCard} onOpenJournal={() => setTab("journal")} tools={<StudyTools />} />
+            <SiteHome onOpenCard={openCardFromHome} onOpenJournal={() => setTab("journal")} tools={<StudyTools />} />
           </Activity>
         </TabsContent>
         <TabsContent value="journal" forceMount className="mt-4 data-[state=inactive]:hidden">
           <Activity mode={group === "journal" ? "visible" : "hidden"}>
-            <TradeContext value={trade}><StudyJournal onPractice={practice} cardRequest={cardRequest} /></TradeContext>
+            <TradeContext value={trade}><StudyJournal onPractice={practice} cardRequest={cardRequest} onLeaveCard={leaveCard} /></TradeContext>
           </Activity>
         </TabsContent>
         <TabsContent value="clients" className="mt-4">
