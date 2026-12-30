@@ -6,18 +6,11 @@ import { cn } from "@/lib/utils";
 import { useTrackUse } from "@/lib/study/usage";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { tradePack } from "@/lib/study/trades/registry";
-import type { CalculatorId } from "@/lib/study/trades/types";
+import { CALCULATOR_NAME } from "@/lib/study/calculatorNames";
 import { useTradePrefs } from "@/lib/study/tradePrefs";
 import { useTrade } from "./tradeContext";
 
 const CalculatorsBody = lazy(() => import("./CalculatorsSheet").then((m) => ({ default: m.CalculatorsBody })));
-
-/** Krótkie nazwy do podpowiedzi przycisku (tu, bo `CalculatorsSheet` dociąga się dopiero po otwarciu). */
-const SHORT_NAME: Record<CalculatorId, string> = {
-  slope: "spadek", "water-test": "próba wodna", volume: "pojemność", expansion: "wydłużenie", pressure: "ciśnienie", threads: "gwinty",
-  "voltage-drop": "spadek napięcia", "cable-size": "przekrój i zabezpieczenie", "cable-length": "długość kabla",
-  "max-loop": "pętla zwarcia", "home-power": "moc mieszkania", "board-modules": "wielkość rozdzielnicy",
-};
 
 /**
  * Kalkulatory na budowę: przycisk obok ściągi wysokości w nagłówku działu i okno. Same kalkulatory
@@ -32,7 +25,7 @@ export function CalculatorsButton({ variant = "pill", className }: { variant?: "
   const trade = useTrade();
   const { on } = useTradePrefs();
   const trades = [trade, ...on.filter((t) => t !== trade)];
-  const names = trades.flatMap((t) => tradePack(t).calculators).map((id) => SHORT_NAME[id]).join(", ");
+  const names = trades.flatMap((t) => tradePack(t).calculators).map((id) => CALCULATOR_NAME[id]).join(", ");
   return (
     <>
       <button

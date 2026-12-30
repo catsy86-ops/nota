@@ -40,7 +40,7 @@ export function StudyStatsDialog({ open, onOpenChange, onPractice }: { open: boo
         <div className="flex items-start justify-between gap-3 pr-8">
           <div>
             <DialogTitle>Statystyki</DialogTitle>
-            <DialogDescription>Trafność z quizu i powtórek, dni nauki i wpisy z budowy.</DialogDescription>
+            <DialogDescription>Wpisy z budowy, a jeśli korzystasz z Nauki, także wyniki quizu.</DialogDescription>
           </div>
           {onPractice && (
             <Button size="sm" onClick={onPractice} className="coarse:h-11 shrink-0">Ćwicz</Button>
@@ -84,6 +84,7 @@ function StatsBody() {
   }, [study, today, lists, jobs, now, pressure]);
   const cardText = useMemo(() => experienceText(s.card, today), [s.card, today]);
   const streak = activeStreak(study);
+  const usesQuiz = s.overall.seen > 0 || (study.exams?.length ?? 0) > 0 || s.grid.flat().some((c) => c.studied);
   const open = openProblems(study.journal);
   const maxMonth = Math.max(1, ...s.months.map((m) => m.count));
   const maxSite = Math.max(1, ...s.sites.map((r) => r.count), ...s.jobSites.map((r) => r.count));
@@ -91,12 +92,49 @@ function StatsBody() {
   return (
     <div className="space-y-6">
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="stats-tiles">
+        <Tile label="Wpisy z budowy" value={String(study.journal.length)} hint={open > 0 ? `otwarte problemy: ${open}` : "bez otwartych problemów"} />
+        {usesQuiz && <>
         <Tile label="Trafność" value={s.overall.percent === null ? "—" : `${s.overall.percent}%`} hint={s.overall.seen > 0 ? `${s.overall.right}/${s.overall.seen} odpowiedzi` : "jeszcze bez rund"} />
         <Tile label="Dni nauki" value={String(s.days30)} hint="w ostatnich 30 dniach" />
         <Tile label="Seria" value={String(streak)} hint={pluralPl(streak, ["dzień z rzędu", "dni z rzędu", "dni z rzędu"])} ring={Math.min(1, streak / STREAK_GOAL)} />
-        <Tile label="Wpisy z budowy" value={String(study.journal.length)} hint={open > 0 ? `otwarte problemy: ${open}` : "bez otwartych problemów"} />
+        </>}
       </dl>
 
+      <Section title="Wpisy z budowy per miesiąc" note="Ostatnie 6 miesięcy.">
+        <div className="flex h-32 items-end gap-2" data-testid="stats-months">
+          {s.months.map((m) => (
+            <div key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${m.month}: ${m.count}`}>
+              <span className="font-mono text-xs tabular-nums text-muted-foreground">{m.count}</span>
+              <span
+                className="w-full max-w-10 rounded-t bg-primary"
+                // Zero to linia bazowa 2 px, nie pusty słupek — widać, że miesiąc jest, tylko bez wpisów.
+                style={{ height: m.count > 0 ? `${Math.max(6, (m.count / maxMonth) * 100)}%` : "2px", opacity: m.count > 0 ? 1 : 0.35 }}
+              />
+              <span className="text-xs text-muted-foreground">{m.label}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {([["Wpisy per budowa", s.sites, "stats-sites"], ["Wpisy per zlecenie własne", s.jobSites, "stats-job-sites"]] as const).map(([title, rows, testId]) => rows.length > 0 && (
+        <Section key={testId} title={title}>
+          <ul className="space-y-2" data-testid={testId}>
+            {rows.map((r) => (
+              <BarRow
+                key={r.site}
+                label={r.site}
+                ratio={r.count / maxSite}
+                value={String(r.count)}
+                detail={r.open > 0 ? `otwarte: ${r.open}` : undefined}
+                title={`${r.site}: ${r.count} ${pluralPl(r.count, ["wpis", "wpisy", "wpisów"])}`}
+              />
+            ))}
+          </ul>
+        </Section>
+      ))}
+
+      {/* U2.13: najpierw budowa; wyniki nauki dopiero, gdy ktoś z niej korzysta. */}
+      {usesQuiz && <>
       <Section title="Egzaminy próbne" note="Ostatnie wyniki, najnowszy na górze. Egzamin nie zmienia powtórek ani serii.">
         {study.exams && study.exams.length > 0 ? (
           <ul className="space-y-2" data-testid="stats-exams">
@@ -167,39 +205,7 @@ function StatsBody() {
           </div>
         </div>
       </Section>
-
-      <Section title="Wpisy z budowy per miesiąc" note="Ostatnie 6 miesięcy.">
-        <div className="flex h-32 items-end gap-2" data-testid="stats-months">
-          {s.months.map((m) => (
-            <div key={m.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${m.month}: ${m.count}`}>
-              <span className="font-mono text-xs tabular-nums text-muted-foreground">{m.count}</span>
-              <span
-                className="w-full max-w-10 rounded-t bg-primary"
-                // Zero to linia bazowa 2 px, nie pusty słupek — widać, że miesiąc jest, tylko bez wpisów.
-                style={{ height: m.count > 0 ? `${Math.max(6, (m.count / maxMonth) * 100)}%` : "2px", opacity: m.count > 0 ? 1 : 0.35 }}
-              />
-              <span className="text-xs text-muted-foreground">{m.label}</span>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {([["Wpisy per budowa", s.sites, "stats-sites"], ["Wpisy per zlecenie własne", s.jobSites, "stats-job-sites"]] as const).map(([title, rows, testId]) => rows.length > 0 && (
-        <Section key={testId} title={title}>
-          <ul className="space-y-2" data-testid={testId}>
-            {rows.map((r) => (
-              <BarRow
-                key={r.site}
-                label={r.site}
-                ratio={r.count / maxSite}
-                value={String(r.count)}
-                detail={r.open > 0 ? `otwarte: ${r.open}` : undefined}
-                title={`${r.site}: ${r.count} ${pluralPl(r.count, ["wpis", "wpisy", "wpisów"])}`}
-              />
-            ))}
-          </ul>
-        </Section>
-      ))}
+      </>}
 
       <Section title="Karta doświadczenia" note="Twoja praca w liczbach — do pokazania albo wysłania.">
         <ExperienceRows card={s.card} />

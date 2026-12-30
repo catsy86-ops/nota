@@ -192,7 +192,9 @@ test("statystyki: trafność per temat, dzień nauki i wpisy po rundzie quizu", 
   await importQuizQuestions(page);
   await page.getByRole("button", { name: "Statystyki" }).click();
   const stats = page.getByTestId("study-stats");
-  await expect(stats.getByText("Rozwiąż rundę quizu — trafność pojawi się tutaj.")).toBeVisible();
+  // U2.13: bez żadnej rundy statystyki mówią tylko o budowie.
+  await expect(stats.getByTestId("stats-months")).toBeVisible();
+  await expect(stats.getByTestId("stats-days")).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Zacznij rundę" }).click();

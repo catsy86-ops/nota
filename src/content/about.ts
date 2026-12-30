@@ -302,6 +302,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "„Przegapione” i prognoza serii na najbliższe 7 dni",
       "Termin wyłapany z treści notatki jako podpowiedź",
       "W aplikacji na Androida alarmy telefonu z przyciskami, także gdy aplikacja jest zamknięta",
+      "Poranne podsumowanie dnia, także bez szczegółów na zablokowanym ekranie",
     ],
   },
   {
@@ -369,7 +370,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Dane i synchronizacja",
     items: [
-      "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia albo plikiem; z własnym serwerem także przez szyfrowany przekaźnik",
+      "Parowanie urządzeń kodem lub skanem, synchronizacja bezpośrednia albo plikiem",
       "Pełna kopia JSON, codzienne kopie na urządzeniu, zapis kopii do wybranego pliku, „Wyślij kopię”",
       "Na Androidzie codzienna kopia do folderu telefonu, z 7 ostatnich dni, zostaje po odinstalowaniu aplikacji",
       "Szyfrowanie kopii hasłem: jednej albo wszystkich, także automatycznych, z kodem awaryjnym",

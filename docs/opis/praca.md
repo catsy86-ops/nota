@@ -40,7 +40,7 @@ Dział Praca to dziennik instalatora wod-kan połączony z nauką materiału G-H
 
 ### Statystyki i karta doświadczenia
 
-- Okno „Statystyki”: trafność ogółem (z liczbą odpowiedzi), dni nauki w 30 dniach, seria, wpisy z budowy, otwarte problemy; trafność per temat (słupki od najsłabszego); najtrudniejsze pytania (do 5); siatka dni nauki z 12 tygodni; wpisy z budowy per miesiąc (6 miesięcy) i per budowa (do 6, reszta „Pozostałe”).
+- Okno „Statystyki” (kolejność od 2026-12-30, U2.13: najpierw budowa, a trafność, dni nauki, seria i egzaminy tylko, gdy ktoś używał quizu): trafność ogółem (z liczbą odpowiedzi), dni nauki w 30 dniach, seria, wpisy z budowy, otwarte problemy; trafność per temat (słupki od najsłabszego); najtrudniejsze pytania (do 5); siatka dni nauki z 12 tygodni; wpisy z budowy per miesiąc (6 miesięcy) i per budowa (do 6, reszta „Pozostałe”).
 - Trafność liczona z kart powtórek, nie z rund. Dni nauki to dni z rundą quizu. Wykresy jednoseryjne, bez biblioteki (recharts dodałby ok. 100 KB do paczki).
 - Karta doświadczenia na dole statystyk: budowy z wpisami, liczba prób szczelności, opanowane tematy, trafność. „Kopiuj” i „Pobierz .md” (`karta-doswiadczenia-RRRR-MM-DD.md`). Liczenie w czystej funkcji (`experience.ts`: `buildExperience`, `experienceText`). Plik nazywa się po dniu lokalnym — pobranie tego samego dnia nadpisze poprzedni.
 
@@ -57,6 +57,7 @@ Dział Praca to dziennik instalatora wod-kan połączony z nauką materiału G-H
   - **Wydłużenie cieplne (H6.4):** materiał (PEX, wielowarstwowa z Al, PP-R, PP-R stabilizowana, miedź), długość [m], różnica temperatur [K] → wydłużenie [mm] = α × L × ΔT. Wybór materiału wpisuje α do pola (`EXPANSION`), ale pole da się zmienić — wartości są typowe z kart producentów (PEX 0,15, z Al 0,025, PP-R 0,15, PP-R Stabi 0,03, miedź 0,017 mm/(m·K)) i **wymagają potwierdzenia** w karcie używanego systemu. Pod wynikiem podpowiedź o kompensacji (ramię elastyczne, kompensator U, punkty stałe wg karty systemu), bez liczenia długości ramienia — wzór i stała zależą od producenta.
   - **Jednostki ciśnienia (H6.3):** wartość i jednostka → pozostałe (bar, MPa, kPa, m H₂O, psi; `convertPressure`, `PRESSURE_KPA`). Z definicji jednostek: 1 bar = 100 kPa, 1 m H₂O = 9,80665 kPa (umowny), 1 psi = 6,894757 kPa.
   - **Gwinty rurowe (H6.3):** tabela cale → DN → średnica zewnętrzna gwintu → zwoje na cal od 1/8″ do 2″ (`PIPE_THREADS`, PN-EN ISO 228-1).
+  - Na górze okna rząd skrótów (`nav` „Skocz do kalkulatora”, U2.12) przewija do kalkulatora i ustawia na nim fokus. Nazwy: `src/lib/study/calculatorNames.ts`, wspólne z podpowiedzią przycisku.
   - Pod każdym kalkulatorem jest źródło liczb: materiał G-HEAT (`content.ts`), norma albo karta producenta. Wartości nie zapisują się. Brak doboru średnic — materiał każe brać je z projektu.
   - **Pułapka:** liczby z H6.3–H6.4 dodane bez potwierdzenia źródeł przez właściciela (polecenie 2026-11-02 „rób bez sprawdzenia”) — do przejrzenia z kartami używanych systemów.
   - Testy: `src/lib/study/calc.test.ts`, `src/lib/study/cheats.test.ts`, `e2e/calculators.spec.ts` (z axe). Commit: `1440d16` (2026-11-02).

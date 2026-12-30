@@ -48,6 +48,16 @@ test("niedziela wieczorem: karta z licznikami i przykładami", async ({ page }) 
   await expect(card(page).locator('[data-review-category="stale"]')).toContainText("Stara pierwsza");
 });
 
+test("telefon: listy zwinięte, dopóki się ich nie otworzy (U2.4)", async ({ page }) => {
+  await start(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const lists = card(page).locator("#weekly-review-lists");
+  await expect(card(page).getByRole("button", { name: "Przejrzyj po kolei" })).toBeVisible();
+  await expect(lists).toBeHidden();
+  await card(page).getByRole("button", { name: "Pokaż listy" }).click();
+  await expect(lists).toBeVisible();
+});
+
 test("poza oknem, przy wyłączeniu i bez zawartości karty nie ma", async ({ page, context }) => {
   await start(page, { at: new Date(2026, 8, 27, 16, 0) });
   await expect(page.locator("main")).toBeVisible();

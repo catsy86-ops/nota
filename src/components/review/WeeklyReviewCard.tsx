@@ -2,7 +2,7 @@ import { dateDMon } from "@/lib/dateFormat";
 import { cardVariant } from "@/components/ui/card";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Archive, BellRing, ExternalLink, FolderInput, Inbox, ListChecks, Pin, PinOff, Sparkles } from "lucide-react";
+import { Archive, BellRing, ChevronDown, ExternalLink, FolderInput, Inbox, ListChecks, Pin, PinOff, Sparkles } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import type { Folder, Note } from "@/hooks/useNotes";
@@ -169,6 +169,8 @@ export function WeeklyReviewCard(a: WeeklyReviewActions) {
 
   const cycle = dueCycleKey(now, state);
   const review = useMemo(() => buildWeeklyReview(a.notes, now), [a.notes, now]);
+  // U2.4: na telefonie listy zwinięte — zaległe terminy i tak stoją wyżej w Dziś, a karta miała ponad ekran.
+  const [open, setOpen] = useState(false);
   const [walking, setWalking] = useState<ReturnType<typeof reviewQueue> | null>(null);
 
   // Ile pozycji ubyło od największej liczby widzianej w tej sesji (patrz domknięcie niżej).
@@ -213,12 +215,16 @@ export function WeeklyReviewCard(a: WeeklyReviewActions) {
               {review.total} {pluralPl(review.total, ["notatka czeka", "notatki czekają", "notatek czeka"])} na szybki rzut oka.
             </p>
           </div>
-          <Button size="sm" variant="outline" onClick={() => setWalking(reviewQueue(review))} className="coarse:h-11">
+          <Button size="sm" variant="outline" onClick={() => setWalking(reviewQueue(review))} className="max-sm:w-full coarse:h-11">
             Przejrzyj po kolei
           </Button>
         </header>
 
-        <div className={cn("mt-4 grid gap-5", review.categories.length > 1 && "@2xl:grid-cols-2")}>
+        <Button size="sm" variant="ghost" aria-expanded={open} aria-controls="weekly-review-lists" onClick={() => setOpen((o) => !o)} className="mt-2 -ml-2 coarse:h-11 sm:hidden">
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+          {open ? "Zwiń listy" : "Pokaż listy"}
+        </Button>
+        <div id="weekly-review-lists" className={cn("mt-4 grid gap-5", !open && "max-sm:hidden", review.categories.length > 1 && "@2xl:grid-cols-2")}>
           {review.categories.map((c) => <CategoryBlock key={c.key} cat={c} a={a} />)}
         </div>
 

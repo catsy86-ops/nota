@@ -68,7 +68,7 @@ Dział opisany w jednym miejscu. Skrzynka to widok „do posortowania”: notatk
    Kliknięcie otwiera notatkę, „Wszystkie” przechodzi do widoku Przypomnień.
 3. „Powtórki na dziś: N pytań” z działu Praca — tylko gdy są pytania do powtórki. „Powtórz” otwiera quiz od razu
    w trybie „Na dziś” (`/praca?powtorka=1`).
-4. Przegląd tygodnia (jak dotąd).
+4. Przegląd tygodnia. Na telefonie (poniżej `sm`) listy są zwinięte pod „Pokaż listy” (U2.4, 2026-12-30), bo karta zajmowała ponad ekran, a zaległe terminy stoją wyżej.
 Wszystko znika przy aktywnym wyszukiwaniu.
 
 **Gdzie jest.**

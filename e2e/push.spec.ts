@@ -119,7 +119,10 @@ test("poranne podsumowanie: włączenie, zmiana godziny i zapis w ustawieniach u
   await expect(row.getByLabel("Poranne podsumowanie: godzina")).toHaveValue("07:00");
   await row.getByLabel("Poranne podsumowanie: godzina").fill("06:15");
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.push.v1") ?? "{}").morning)).toBe("06:15");
-  await row.getByRole("switch").click();
+  // 2.8: bez szczegółów — na zablokowanym ekranie nie widać tytułów.
+  await row.getByRole("switch", { name: /Podsumowanie bez szczegółów/ }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("kaczy.push.v1") ?? "{}").morningPlain)).toBe(true);
+  await row.getByRole("switch", { name: /Poranne podsumowanie/ }).click();
   await expect(row.getByLabel("Poranne podsumowanie: godzina")).toHaveCount(0);
 });
 

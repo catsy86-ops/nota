@@ -59,13 +59,15 @@ export interface PushPrefs {
   quiet?: QuietHours;
   /** C2 planu powiadomień: godzina porannego podsumowania („GG:MM”). Brak = wyłączone. */
   morning?: string;
+  /** Podsumowanie bez tytułów i miejsc: na zablokowanym ekranie widać same liczby (2.8). Brak = z treścią. */
+  morningPlain?: boolean;
   /** C5: na ile odkłada „Odłóż” w powiadomieniu — ostatni wybór w aplikacji albo w Ustawieniach. Brak = 10 min. */
   snooze?: SnoozeKind;
 }
 
 export const pushPrefs = createPersistedStore<PushPrefs>(PUSH_PREFS_KEY, { server: "", enabled: false, off: [] }, {
   merge: (d, s) => (s && typeof s === "object"
-    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [], quiet: cleanQuietHours(s.quiet), morning: cleanTime(s.morning), snooze: cleanSnoozeKind(s.snooze) }
+    ? { ...d, ...s, enabled: s.enabled === true && typeof s.server === "string" && s.server !== "", off: Array.isArray(s.off) ? s.off.filter((x): x is string => typeof x === "string") : [], quiet: cleanQuietHours(s.quiet), morning: cleanTime(s.morning), morningPlain: s.morningPlain === true || undefined, snooze: cleanSnoozeKind(s.snooze) }
     : d),
 });
 
@@ -89,6 +91,11 @@ export const DEFAULT_MORNING = "07:00";
 /** Włącza, zmienia albo (`null`) wyłącza poranne podsumowanie. Zmiana wysyła harmonogram od nowa. */
 export function setMorningSummary(time: string | null): void {
   pushPrefs.set({ ...pushPrefs.get(), morning: cleanTime(time) });
+}
+
+/** Podsumowanie z samymi liczbami, bez tytułów. Zmiana wysyła harmonogram od nowa. */
+export function setMorningPlain(on: boolean): void {
+  pushPrefs.set({ ...pushPrefs.get(), morningPlain: on || undefined });
 }
 
 /** Zapamiętuje rodzaj odłożenia dla przycisku w powiadomieniu (C5). Bez zmiany — bez zapisu. */

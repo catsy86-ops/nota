@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { format, formatDistanceToNow } from "date-fns";
 import { pl } from "date-fns/locale";
 import { disablePush, enablePush, pushSupport, sendTestPush } from "@/lib/push/client";
-import { cleanPushToken, DEFAULT_MORNING, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setMorningSummary, setPushCategory, setQuietHours, setSnoozeChoice } from "@/lib/push/prefs";
+import { cleanPushToken, DEFAULT_MORNING, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setMorningPlain, setMorningSummary, setPushCategory, setQuietHours, setSnoozeChoice } from "@/lib/push/prefs";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
 import { PUSH_SUMMARY_KEY, readPushSummary } from "@/lib/push/summary";
 import { isDesktopShell, isNativeShell } from "@/lib/native/platform";
@@ -333,7 +333,7 @@ function QuietHoursRow() {
  * dla Web Push i alarmów telefonu (`kaczy.push.v1`). Serwis, dostawa i termin usterki „dziś” przychodzą w nim zamiast osobno.
  */
 function MorningSummaryRow() {
-  const morning = pushPrefs.use().morning;
+  const { morning, morningPlain } = pushPrefs.use();
   return (
     <div className="space-y-2" data-testid="morning-summary">
       <ToggleRow
@@ -353,6 +353,14 @@ function MorningSummaryRow() {
             className="text-xs bg-background border border-border/60 rounded-control px-2 py-1 text-foreground coarse:h-11 coarse:px-3"
           />
         </div>
+      )}
+      {morning && (
+        <ToggleRow
+          label="Podsumowanie bez szczegółów"
+          desc="Zmiana i same liczby, bez tytułów notatek i nazw budów. Na zablokowanym ekranie nikt ich nie przeczyta."
+          checked={!!morningPlain}
+          onCheck={setMorningPlain}
+        />
       )}
     </div>
   );

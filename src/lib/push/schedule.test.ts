@@ -286,6 +286,12 @@ describe("poranne podsumowanie (C2 planu powiadomień)", () => {
     expect(items.some((i) => i.key === "v:c1:2026-10-16+1")).toBe(true);
   });
 
+  it("bez szczegółów: same liczby, bez tytułów i nazw budów (2.8)", () => {
+    const sites = { s: { id: "s", name: "Lipowa", service: [{ id: "c1", text: "Przegląd pieca", due: "2026-10-15", at: 0 }] } };
+    const items = buildPushSchedule({ now: WED_NOON, notes: [note({ reminder: at(15, 9, 30) })], sites: sites as never, shifts, morning: "07:00", morningPlain: true });
+    expect(morningOf(items)).toEqual([expect.objectContaining({ title: "Dziś: zmiana 06:00–14:00, 1 przypomnienie, serwis", body: "Plan dnia w zakładce Dziś." })]);
+  });
+
   it("godzina w ciszy przesuwa podsumowanie na koniec ciszy; wyłączone — brak", () => {
     const items = buildPushSchedule({ now: WED_NOON, notes: [], shifts, morning: "06:00", quiet: { from: "22:00", to: "06:30" } });
     expect(morningOf(items).map((i) => i.at)).toEqual([at(15, 6, 30)]);

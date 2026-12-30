@@ -37,7 +37,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
   const studyRef = useLatestRef(study);
   const jobsRef = useLatestRef(jobs);
   // `snooze`: zmiana napisu „Odłóż” planuje alarmy telefonu od nowa (C5).
-  const { off, quiet, morning, snooze } = pushPrefs.use();
+  const { off, quiet, morning, morningPlain, snooze } = pushPrefs.use();
   // A6: przełączenie „Pilne jak budzik” przeplanowuje pilne alarmy telefonu.
   const urgent = nativeAlarmPrefs.use().urgent;
   const ready = shiftsReady && studyReady;
@@ -73,6 +73,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
         off,
         quiet,
         morning,
+        morningPlain,
         ...(native ? { horizonDays: NATIVE_HORIZON_DAYS, maxItems: NATIVE_MAX_ITEMS } : {}),
       });
       // Podsumowanie dla Ustawień: ile wysłano z ilu i ile odpadło przy limicie. Tylko na tym urządzeniu.
@@ -97,7 +98,7 @@ export default function PushScheduleSync({ notes }: { notes: readonly PushNote[]
       clearInterval(hourly);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [ready, notes, shifts, study, jobs, off, quiet, morning, snooze, urgent, notesRef, shiftsRef, studyRef, jobsRef]);
+  }, [ready, notes, shifts, study, jobs, off, quiet, morning, morningPlain, snooze, urgent, notesRef, shiftsRef, studyRef, jobsRef]);
 
   return null;
 }

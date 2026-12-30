@@ -1,10 +1,11 @@
 import { AIR_TEST_MAX_BAR } from "@/lib/study/pressureTest";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Fragment, useState, type ComponentType } from "react";
+import { Fragment, useRef, useState, type ComponentType } from "react";
 import { Plus, X } from "lucide-react";
 import { parseNum, pipeLiters, PIPES, plNum, SLOPE_TYPICAL, slopeDrop, slopeFromDrop, slopeNote, waterTest } from "@/lib/study/calc";
 import { convertPressure, EXPANSION, PIPE_THREADS, PRESSURE_LABEL, PRESSURE_SOURCE, PRESSURE_UNITS, thermalExpansionMm, THREADS_SOURCE, type PressureUnit } from "@/lib/study/cheats";
+import { CALCULATOR_NAME } from "@/lib/study/calculatorNames";
 import { tradePack } from "@/lib/study/trades/registry";
 import type { CalculatorId, TradeId } from "@/lib/study/trades/types";
 import { Result } from "./CalculatorParts";
@@ -36,8 +37,21 @@ const CALCULATORS: Record<CalculatorId, ComponentType> = {
  * bez nagłówka). Liczby hydraulika z materiału G-HEAT, reszta to geometria (`lib/study/calc.ts`). Ładowana dopiero przy otwarciu okna — przycisk w `CalculatorsButton.tsx` (P1.2).
  */
 export function CalculatorsBody({ trades }: { trades: readonly TradeId[] }) {
+  const list = useRef<HTMLDivElement>(null);
+  const jump = (id: string) => {
+    const el = list.current?.querySelector<HTMLElement>(`[data-calc="${id}"]`);
+    el?.scrollIntoView({ block: "start" });
+    el?.focus({ preventScroll: true });
+  };
+  const jumps = [...trades.flatMap((t) => tradePack(t).calculators.map((id) => [id, CALCULATOR_NAME[id]] as const)), ["my-rate", "moja stawka"] as const];
   return (
-    <>
+    <div ref={list} className="space-y-4">
+      {/* U2.12: okno ma prawie trzy ekrany telefonu — skróty prowadzą prosto do kalkulatora. */}
+      <nav aria-label="Skocz do kalkulatora" className="flex gap-1.5 overflow-x-auto scroll-fade-x scrollbar-none">
+        {jumps.map(([id, name]) => (
+          <Button key={id} {...chip} className={`${chip.className} shrink-0`} onClick={() => jump(id)}>{name.charAt(0).toUpperCase() + name.slice(1)}</Button>
+        ))}
+      </nav>
       {trades.map((trade) => {
         const pack = tradePack(trade);
         return (
@@ -45,14 +59,14 @@ export function CalculatorsBody({ trades }: { trades: readonly TradeId[] }) {
             {trades.length > 1 && <h2 className="section-caps pt-2">{pack.label}</h2>}
             {pack.calculators.map((id) => {
               const Calculator = CALCULATORS[id];
-              return <Calculator key={id} />;
+              return <div key={id} data-calc={id} tabIndex={-1} className="scroll-mt-4 outline-hidden"><Calculator /></div>;
             })}
           </Fragment>
         );
       })}
       {/* Jedna dla wszystkich branż; średnia GUS z pierwszej, czyli tej, w której się pracuje. */}
-      <MyRateCalc trade={trades[0]} />
-    </>
+      <div data-calc="my-rate" tabIndex={-1} className="scroll-mt-4 outline-hidden"><MyRateCalc trade={trades[0]} /></div>
+    </div>
   );
 }
 

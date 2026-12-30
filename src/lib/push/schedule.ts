@@ -137,6 +137,8 @@ interface PushInput {
   quiet?: QuietHours | null;
   /** C2 planu powiadomień: godzina porannego podsumowania („07:00”) albo brak — wyłączone. */
   morning?: string | null;
+  /** 2.8: podsumowanie bez tytułów notatek, nazw budów i treści — same liczby. */
+  morningPlain?: boolean;
   /** Horyzont i limit listy; domyślnie Web Push (`PUSH_HORIZON_DAYS`, `PUSH_MAX_ITEMS`), APK — `NATIVE_*`. */
   horizonDays?: number;
   maxItems?: number;
@@ -559,7 +561,7 @@ function foldIntoMorning(list: PushItem[], input: PushInput, time: string, quiet
     for (const x of [...service, ...delivery, ...faults, ...overdue]) lines.push(`${x.title}${x.body ? ` — ${x.body}` : ""}`);
     if (!parts.length) continue;
     for (const x of morningOf) folded.add(x);
-    added.push({ key: pushKey.morning(key), at, title: clip(`Dziś: ${parts.join(", ")}`, PUSH_TITLE_MAX), body: clip(lines.join(" · ") || "Plan dnia w zakładce Dziś.", MORNING_BODY_MAX), url: "/dzis" });
+    added.push({ key: pushKey.morning(key), at, title: clip(`Dziś: ${parts.join(", ")}`, PUSH_TITLE_MAX), body: clip((!input.morningPlain && lines.join(" · ")) || "Plan dnia w zakładce Dziś.", MORNING_BODY_MAX), url: "/dzis" });
   }
   const next = [...list.filter((x) => !folded.has(x)), ...added].sort((a, b) => a.at - b.at || (a.key.startsWith("m:") ? -1 : b.key.startsWith("m:") ? 1 : 0));
   list.splice(0, list.length, ...next);
