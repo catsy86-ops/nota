@@ -1,4 +1,5 @@
 import { createPersistedStore } from "@/lib/persistedStore";
+import { isStoreBuild } from "@/lib/native/platform";
 import { PRACA } from "@/lib/storage/names";
 
 /**
@@ -10,4 +11,8 @@ const weatherStore = createPersistedStore<boolean>(PRACA.weather, false, {
 });
 
 export const setWeatherOn = (on: boolean) => weatherStore.set(on);
-export const useWeatherOn = () => weatherStore.use();
+/** W wersji z Google Play zawsze wyłączona: darmowe Open-Meteo jest tylko do użytku niekomercyjnego. Zapisany wybór zostaje. */
+export const useWeatherOn = (): boolean => {
+  const on = weatherStore.use();
+  return on && !isStoreBuild();
+};

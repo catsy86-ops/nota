@@ -44,16 +44,16 @@ Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan b
 
 ## Telefon — wersja do Google Play (2026-12-30)
 
-- **Co robi.** Ten sam kod daje dwa wydania: plik APK do pobrania i wersję do sklepu (AAB). Wersję ze sklepu aktualizuje Google Play, więc nie pyta GitHuba o nowe wydania. Nie ma w niej karty „Kroki i tętno”. O dokładne alarmy i wyłączenie oszczędzania baterii użytkownik decyduje na ekranach systemu.
+- **Co robi.** Ten sam kod daje dwa wydania: plik APK do pobrania i wersję do sklepu (AAB). Wersję ze sklepu aktualizuje Google Play, więc nie pyta GitHuba o nowe wydania. Nie ma w niej karty „Kroki i tętno” ani pogody we wpisach (darmowe Open-Meteo jest tylko niekomercyjne). O dokładne alarmy i wyłączenie oszczędzania baterii użytkownik decyduje na ekranach systemu.
 - **Gdzie jest.** `scripts/apk-local.ps1 -Store`, `vite.config.ts` (`__STORE__`), `src/lib/native/platform.ts` (`isStoreBuild`), `capacitor.config.ts` (`STORE_PLUGINS`), `android/app/src/store/AndroidManifest.xml`, `android/app/build.gradle`, `scripts/apk-policy.mjs` (`STORE_PERMISSIONS`, `STORE_EXPORTED`, `bundleCerts`), `scripts/check-apk.mjs`, `ReliabilityPlugin.java`.
 - **Jak działa.**
   - Wszystko włącza zmienna `NOTKI_STORE=1`, ustawiana przez skrypt. Osobnego wariantu Gradle nie ma, żeby zwykły APK budował się jak dotąd.
-  - `isStoreBuild()` wyłącza pytanie o wydanie (`main.tsx`, `useNewApk`), zmienia „Aktualizacje” w Ustawieniach i chowa `HealthBlock`.
+  - `isStoreBuild()` wyłącza pytanie o wydanie (`main.tsx`, `useNewApk`), zmienia „Aktualizacje” w Ustawieniach i chowa `HealthBlock`. `useWeatherOn()` oddaje wtedy `false`, a przełącznika pogody w Ustawieniach nie ma; pogoda zapisana we wpisach zostaje.
   - Nakładka manifestu usuwa `USE_EXACT_ALARM`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` i uprawnienia zdrowotne, a z `SCHEDULE_EXACT_ALARM` zdejmuje limit wersji Androida. Bez uprawnienia do prośby o baterię wtyczka otwiera listę ustawień.
   - Skrypt oddaje AAB (do wysłania) i APK z tą samą zawartością (do sprawdzenia na telefonie). APK przechodzi kontrolę manifestu (`--store`), AAB kontrolę podpisu i certyfikatu (`--bundle`).
   - `cap-prepare.mjs` wpisuje do strony znacznik `notki-wydanie` (`sklep` albo `plik`); z `-SkipWebBuild` skrypt nie zapakuje strony drugiego wydania.
 - **Ograniczenia i pułapki.** Na Androidzie 14 i nowszym dokładne alarmy są na początku wyłączone; bez zgody przypomnienie może się spóźnić. Klucz podpisu trzeba przekazać Google przed pierwszym wydaniem, inaczej sklep nie zaktualizuje aplikacji zainstalowanej z pliku. Budowa do sklepu zmienia pliki wtyczek w `android/`; skrypt przywraca je na końcu (`cap update android`). Folder `dist/` zostaje w wersji sklepowej do następnego builda.
-- **Testy.** `src/test/apkPolicy.test.ts`, `src/lib/native/androidShell.test.ts` (lista wtyczek), `UpdateSettings.store.test.tsx`, `HealthBlock.test.tsx`.
+- **Testy.** `src/test/apkPolicy.test.ts`, `src/lib/native/androidShell.test.ts` (lista wtyczek), `UpdateSettings.store.test.tsx`, `HealthBlock.test.tsx`, `weatherPrefs.test.ts`.
 - **Commit.** Zob. `git log`, 2026-12-30.
 
 ## Telefon — próba APK na emulatorze (Fala 1, 2026-12-12)
@@ -721,7 +721,7 @@ Do 2026-12-07 start miał dwie ścieżki: `applyStartView` (D-1) i zimny start w
 - **Co robi.** „Prywatność” mówi, gdzie są dane, kiedy coś wychodzi z urządzenia i o jakie zgody pyta aplikacja. „Zgłoś problem” prosi o opis, pokazuje raport i otwiera arkusz udostępniania, a na komputerze zapisuje plik.
 - **Gdzie jest.** `src/content/privacy.ts` (`PRIVACY`), `public/privacypolicy.html`, `src/components/about/AboutDialog.tsx`, `src/components/ReportProblem.tsx`, `src/lib/problemReport.ts` (`reportFile`, `sendReport`), `src/lib/diagnosticsReport.ts`.
 - **Jak działa.** Strona HTML ma tę samą treść co okno, bez skryptów, bo pokazuje ją też okno zgód Health Connect. Raport to ten sam `collectDiagReport`, co w Ustawieniach → Kopia i dane. Pobieranie stamtąd idzie teraz przez `downloadBlob`, więc działa też w APK.
-- **Ograniczenia i pułapki.** Nowe połączenie z siecią albo nowa zgoda wymaga zmiany w `privacy.ts` i w stronie HTML. Aplikacja nie podaje adresu autora: odbiorcę wybiera użytkownik.
+- **Ograniczenia i pułapki.** Nowe połączenie z siecią albo nowa zgoda wymaga zmiany w `privacy.ts` i w stronie HTML. Raport nie ma wpisanego odbiorcy: wybiera go użytkownik. Adres do pytań o prywatność jest w „Kontakt” (wymóg Google Play).
 - **Testy.** `privacy.test.ts` (zgodność strony z oknem), `problemReport.test.ts`, `fileNameDates.test.ts`, `e2e/about.spec.ts`.
 - **Commit.** zob. `git log` (krok 4.9), 2026-12-26.
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FoldedSection, Section, ToggleRow } from "./SettingsShared";
 import { setSiteArrival, useSiteArrival } from "@/lib/study/siteArrivalPrefs";
 import { WorkSetupToggles } from "@/components/study/WorkSetupCard";
+import { isStoreBuild } from "@/lib/native/platform";
 import { setWeatherOn, useWeatherOn } from "@/lib/study/weatherPrefs";
 import { setOneHand, useOneHand } from "@/lib/study/oneHandPrefs";
 import { SERIES_MAX } from "@/lib/ksef/numbering";
@@ -95,7 +96,7 @@ export function WorkSettings() {
       </Section>
 
       <WorkSettingsLink />
-      <FoldedSection id="praca-robota-tresc" title="Praca pod robotę" state="skróty, położenie, pogoda" description="To samo, co karta na Budowie: skróty, które na budowie oszczędzają stuknięcia.">
+      <FoldedSection id="praca-robota-tresc" title="Praca pod robotę" state={isStoreBuild() ? "skróty, położenie" : "skróty, położenie, pogoda"} description="To samo, co karta na Budowie: skróty, które na budowie oszczędzają stuknięcia.">
         <WorkSetupToggles arrival={false} />
         <ToggleRow
           label="Podpowiedź „Jesteś przy budowie”"
@@ -103,12 +104,12 @@ export function WorkSettings() {
           checked={siteArrival}
           onCheck={setSiteArrival}
         />
-        <ToggleRow
+        {!isStoreBuild() && <ToggleRow
           label="Pogoda we wpisach"
           desc="Temperatura i opad z modelu pogodowego, przy budowach z zapisaną lokalizacją. Do Open-Meteo trafiają: przybliżone położenie budowy (ok. 5 km), data wpisu i adres IP telefonu. Przełącznik działa tylko na tym urządzeniu."
           checked={weatherOn}
           onCheck={setWeatherOn}
-        />
+        />}
         <ToggleRow
           label="Układ do jednej ręki na zakładce Budowa"
           desc="Wybór budowy, karta i szybkie akcje (zdjęcie, wpis głosem, brak) przesuwają się na dół ekranu, a cele mają co najmniej 56 px. Tylko na tym urządzeniu."

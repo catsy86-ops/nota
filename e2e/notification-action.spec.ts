@@ -29,9 +29,9 @@ test("akcja z powiadomienia przy zamkniętej aplikacji odhacza przypomnienie raz
   await expect(page).not.toHaveURL(/akcja=/);
   // „Gotowe” załatwia termin w tle — edytor się nie otwiera.
   await expect(page.getByPlaceholder("Treść notatki...")).toHaveCount(0);
-  // Adres zmienia się, zanim React narysuje listę: link wysłany w tej samej chwili scaliłby się z pierwszym i nie otworzył notatki.
   await expect(page).not.toHaveURL(/notatka/);
-  await page.waitForTimeout(700);
+  // Adres zmienia się, zanim React narysuje listę; link wysłany w tej samej chwili scaliłby się z pierwszym.
+  await page.waitForTimeout(700); // czas: przerwa między dwoma linkami, jak u człowieka
   // Późniejszy link do tej samej notatki, bez przeładowania, już ją otwiera.
   await page.evaluate(() => { history.pushState(null, "", "/notatka/r1"); window.dispatchEvent(new PopStateEvent("popstate")); });
   await expect(page.getByPlaceholder("Treść notatki...")).toBeVisible();

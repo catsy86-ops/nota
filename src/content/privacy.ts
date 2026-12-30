@@ -18,7 +18,7 @@ export const PRIVACY: readonly { title: string; items: string[] }[] = [
       "Synchronizacja, gdy ją włączysz: treść jest szyfrowana Twoim kodem parowania. Serwery pomocnicze widzą adres internetowy urządzeń, ale nie treść.",
       "Powiadomienia przez serwer, gdy je włączysz: serwer, którego adres wpiszesz, dostaje godziny przypomnień i przekazuje je przez usługę powiadomień przeglądarki. Tytuły są szyfrowane, jeśli serwer to obsługuje.",
       "Dyktowanie: głos rozpoznaje usługa przeglądarki albo telefonu, na przykład Google lub Apple. Po pobraniu języka na urządzenie głos z niego nie wychodzi.",
-      "Pogoda w dzienniku budowy, gdy ją włączysz: Open-Meteo dostaje przybliżone położenie budowy i dzień.",
+      "Pogoda w dzienniku budowy, gdy ją włączysz: Open-Meteo dostaje przybliżone położenie budowy i dzień. Wersja z Google Play tej funkcji nie ma.",
       "Szukanie po znaczeniu, gdy pobierzesz model: plik modelu pobiera się z Hugging Face. Notatki nie są tam wysyłane.",
       "Aplikacja na Androida zainstalowana z pliku raz dziennie pyta GitHuba o numer najnowszej wersji. GitHub widzi adres internetowy telefonu. Wyłączysz to w Ustawieniach, w części „Aktualizacje”.",
       "Mapy, WhatsApp, udostępnianie i pliki: dane trafiają tam, gdzie je wyślesz.",
@@ -49,6 +49,12 @@ export const PRIVACY: readonly { title: string; items: string[] }[] = [
     items: [
       "Raport powstaje na urządzeniu i nic nie wysyła się samo. Widzisz całą treść i wybierasz, komu go wysłać.",
       "Raport zawiera wersję aplikacji, rodzaj przeglądarki, stan pamięci i synchronizacji oraz ostatnie błędy. Nie ma w nim treści notatek ani kodu parowania.",
+    ],
+  },
+  {
+    title: "Kontakt",
+    items: [
+      "Autor aplikacji: Grzegorz K. Pytania o prywatność: gkaras86s@gmail.com.",
     ],
   },
 ];
