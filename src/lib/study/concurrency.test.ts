@@ -1,4 +1,5 @@
 import { siteStages } from "./stages";
+import { siteOrder } from "./order";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createYStudy, type JournalEntry } from "./yStudy";
@@ -51,14 +52,23 @@ describe("Praca na dwóch telefonach (Z-11)", () => {
 
   it("B3: zamówienie na A i poprawka tego wpisu na B — zostaje i oznaczenie, i poprawka; „Cofnij” nie rusza cudzego", () => {
     const { ya, yb, sync } = twoPhones((y) => y.addEntry(entry()));
-    ya.setEntriesOrdered(["w1"], 5000);
+    ya.setOrderMarks([{ id: "w1", ordered: 5000 }]);
     yb.updateEntry({ ...find(yb, "w1")!, text: "cieknie złączka 16" });
     sync();
     for (const y of [ya, yb]) expect(find(y, "w1")).toMatchObject({ ordered: 5000, text: "cieknie złączka 16" });
-    yb.setEntriesOrdered(["w1"], undefined, 4000);
+    yb.setOrderMarks([{ id: "w1" }], 4000);
     expect(find(yb, "w1")!.ordered).toBe(5000);
-    yb.setEntriesOrdered(["w1"], undefined, 5000);
+    yb.setOrderMarks([{ id: "w1" }], 5000);
     expect(find(yb, "w1")!.ordered).toBeUndefined();
+  });
+
+  it("zamówienie na A, a na B dopisany w tym czasie materiał — na liście zostaje tylko dopisany", () => {
+    const kolano = (qty: number) => [{ name: "Kolano 16", qty }];
+    const { ya, yb, sync } = twoPhones((y) => y.addEntry({ ...entry(), siteId: "s1", fittings: kolano(4) }));
+    ya.setOrderMarks([{ id: "w1", ordered: 5000, orderedMat: { at: 5000, fittings: kolano(4), pipes: [] } }]);
+    yb.updateEntry({ ...find(yb, "w1")!, fittings: kolano(6) });
+    sync();
+    for (const y of [ya, yb]) expect(siteOrder(y.dump().journal, "s1").items).toEqual(kolano(2));
   });
 
   it("2a. równoległe odhaczenie dwóch różnych punktów listy — oba odhaczone", () => {

@@ -7,7 +7,7 @@ import { cleanSite, foldName, SITE_CARD_KEYS, type SiteCard } from "./sites";
 import { cleanDump, stateFromDump, type Column, type DeviceRounds, type StudyDump, type StudyState } from "./studyDump";
 import {
   cleanEntry, DAY_RE, FAULT_AFTER_KEEP, FAULT_OWNER_MAX, JOURNAL_ENTRY_KEYS, JOURNAL_MAX_TEXT, JOURNAL_SOLUTION_MAX, KEYED_ENTRY_MAPS, ORDERED_ENTRY_LISTS,
-  type JournalEntry,
+  type JournalEntry, type OrderMark,
 } from "./journalEntry";
 import { cleanCard, reviewCard, type ReviewCard } from "./srs";
 import type { Boss, WaGroup } from "./boss";
@@ -472,12 +472,12 @@ export function createYStudy(doc: Y.Doc) {
     });
   }
 
-  /** Oznacza wpisy jako objęte zamówieniem z chwili `at`; `undefined` zdejmuje oznaczenie, ale tylko to z chwili `was`. */
-  function setEntriesOrdered(ids: readonly string[], at: number | undefined, was?: number): void {
+  /** Zapisuje, które zamówienie objęło wpisy i ile z nich; z `was` („Cofnij”) tylko tam, gdzie nadal jest oznaczenie z tej chwili. */
+  function setOrderMarks(marks: readonly OrderMark[], was?: number): void {
     transact(() => {
-      for (const id of ids) {
+      for (const { id, ordered, orderedMat } of marks) {
         const e = readEntry(id);
-        if (e && (at !== undefined || e.ordered === was)) writeEntry(id, { ...e, ordered: at });
+        if (e && (was === undefined || e.ordered === was)) writeEntry(id, { ...e, ordered, orderedMat });
       }
     });
   }
@@ -736,7 +736,7 @@ export function createYStudy(doc: Y.Doc) {
   return {
     get, dump, subscribe, isMerged,
     setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordAnswers, recordExam,
-    addEntry, updateEntry, setEntriesOrdered, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, seedStages, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
+    addEntry, updateEntry, setOrderMarks, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, seedStages, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
     addCustom, updateCustom, removeCustom, restoreCustom,
     replaceAll, mergeIn,
   };

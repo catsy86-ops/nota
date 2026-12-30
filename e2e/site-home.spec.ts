@@ -153,6 +153,8 @@ test("brak w 2 stuknięciach: częste pozycje z +1 @mobile", async ({ page }) =>
   await page.goto("/praca");
   await page.getByTestId("site-home-shortage").click();
   const panel = page.getByTestId("site-shortages");
+  // „Brak” oddaje fokus pierwszej pigułce w następnej klatce; tekst wpisany w tej samej chwili trafiłby w nią.
+  await expect(panel.locator("[data-quick-shortage]").first()).toBeFocused();
   await panel.getByLabel("Czego brakuje").fill("Syfon 50");
   await panel.getByRole("button", { name: "Dodaj brak" }).click();
   const quick = panel.getByTestId("shortage-quick");

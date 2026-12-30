@@ -21,6 +21,17 @@ import { safeLine } from "@/lib/safeText";
 export type JournalKind = "ok" | "problem" | "note";
 export const JOURNAL_KINDS: JournalKind[] = ["ok", "problem", "note"];
 
+/** Materiał wpisu w chwili zamówienia: dopisany później zostaje na liście „Do zamówienia”. */
+export interface OrderedMaterial { at: number; fittings: Fitting[]; pipes: Pipe[] }
+
+/** Oznaczenie wpisu: które zamówienie go objęło i ile z niego; bez obu pól = niezamówiony. */
+export type OrderMark = Pick<JournalEntry, "id" | "ordered" | "orderedMat">;
+
+function cleanOrderedMat(v: unknown): OrderedMaterial | undefined {
+  const m = v as Partial<OrderedMaterial> | null | undefined;
+  return m && typeof m === "object" && timeInRange(m.at) ? { at: m.at, fittings: cleanFittings(m.fittings), pipes: cleanPipes(m.pipes) } : undefined;
+}
+
 export interface JournalEntry {
   id: string;
   /** Moment wpisu (ms). Można go cofnąć w arkuszu („wpis z wczoraj”). */
@@ -29,6 +40,8 @@ export interface JournalEntry {
   added?: number;
   /** Zamówienie, które objęło materiał z wpisu (ms, `orderedAt` karty z tamtej chwili); brak = nieobjęty albo zamówiony starszą wersją (`order.ts`). */
   ordered?: number;
+  /** Ile materiału z wpisu objęło to zamówienie; ważne tylko, gdy `at` = `ordered`. Brak = objęło cały wpis (zamówienia sprzed tego pola). */
+  orderedMat?: OrderedMaterial;
   kind: JournalKind;
   /** Temat z materiału, którego dotyczy wpis; `null` = ogólny. */
   topic: string | null;
@@ -215,10 +228,12 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
   if (!JOURNAL_KINDS.includes(e.kind as JournalKind)) return null;
   const { text, checked, images, captions, drawnFrom, dimensions, level, barcode, summary, recordings, test, fittings, pipes, stage, geo, empty } = cleanEntryParts(e);
   if (empty) return null;
+  const orderedMat = cleanOrderedMat(e.orderedMat);
   return {
     id: e.id, at: e.at, kind: e.kind as JournalKind,
     ...(typeof e.added === "number" && Number.isFinite(e.added) && e.added >= 0 ? { added: e.added } : {}),
     ...(timeInRange(e.ordered) ? { ordered: e.ordered } : {}),
+    ...(orderedMat && orderedMat.at === e.ordered ? { orderedMat } : {}),
     topic: typeof e.topic === "string" && e.topic.length <= 64 ? e.topic : null,
     text,
     site: typeof e.site === "string" ? e.site.slice(0, SITE_MAX) : "",
@@ -324,7 +339,7 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
  * pola z nowszej wersji (nieznane tutaj) zostają, żeby stara edycja ich nie wycinała.
  */
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
-  "id", "at", "added", "ordered", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
+  "id", "at", "added", "ordered", "orderedMat", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
   "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "faultStage", "faultStageAt", "point", "room", "wall", "by", "supply",
   "decidedBy", "extraWork", "workAmount", "workCurrency", "workAccepted", "workAcceptVia", "workSignature", "workPrint", "wTemp", "wRain",
   "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature", "testPrint",

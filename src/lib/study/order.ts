@@ -2,7 +2,7 @@ import { dateLocal } from "@/lib/dateFormat";
 import { pluralPl } from "@/lib/plural";
 import type { JournalEntry } from "./journalEntry";
 import { entrySiteId, type SiteCard } from "./sites";
-import { sumFittings, type Fitting } from "./fittings";
+import { fittingKey, sumFittings, type Fitting } from "./fittings";
 import { sumPipes, type Pipe } from "./pipes";
 import { normalizePhone } from "./boss";
 import type { Shortage } from "./shortages";
@@ -15,6 +15,7 @@ import { PL_WORDS, type DocWords } from "./docWords";
  * jeszcze niezamówione, a nie od początku budowy — inaczej lista
  * rosłaby bez końca i nie mówiłaby, czego jeszcze brakuje.
  * Zamówienie oznacza wpisy, które objęło (`ordered`), więc wpis z drugiego telefonu, który dotarł po zamówieniu, zostaje na liście.
+ * Zapamiętuje też ich ilości (`orderedMat`): materiał dopisany potem do zamówionego wpisu trafia na listę sam, bez zamówionej części.
  * Wpisy bez oznaczenia sprzed `orderCutoff` (zamówienia ze starszych wersji) liczą się jako zamówione według chwili zapisu `added`. Czysta funkcja, bez Yjs i bez UI.
  */
 
@@ -39,14 +40,33 @@ export function orderCutoff({ orderedAt, orderCut }: OrderedCard): number | unde
   return orderCut && orderCut.at === orderedAt ? orderCut.cut : orderedAt;
 }
 
+/** Wpis i ta część jego materiału, której nie objęło żadne zamówienie. */
+interface UnorderedMaterial { entry: JournalEntry; fittings: Fitting[]; pipes: Pipe[] }
+
+/** Materiał wpisu ponad to, co zamówiono; mniejsza ilość niż zamówiona nic nie odejmuje od innych wpisów. */
+function overOrdered({ fittings = [], pipes = [], orderedMat }: JournalEntry): Omit<UnorderedMaterial, "entry"> {
+  if (!orderedMat) return { fittings: [], pipes: [] };
+  const qty = new Map(orderedMat.fittings.map((f) => [fittingKey(f.name), f.qty]));
+  const cm = new Map(orderedMat.pipes.map((p) => [fittingKey(p.name), p.cm]));
+  return {
+    fittings: fittings.map((f) => ({ ...f, qty: f.qty - (qty.get(fittingKey(f.name)) ?? 0) })).filter((f) => f.qty > 0),
+    pipes: pipes.map((p) => ({ ...p, cm: p.cm - (cm.get(fittingKey(p.name)) ?? 0) })).filter((p) => p.cm > 0),
+  };
+}
+
 /** Wpisy budowy z materiałem, którego nie objęło żadne zamówienie. */
-export function entriesToOrder(journal: readonly JournalEntry[], siteId: string, card: OrderedCard = {}): JournalEntry[] {
+export function materialToOrder(journal: readonly JournalEntry[], siteId: string, card: OrderedCard = {}): UnorderedMaterial[] {
   const after = orderCutoff(card) ?? -Infinity;
-  return journal.filter((e) => entrySiteId(e) === siteId && e.ordered === undefined && (e.added ?? e.at) > after && hasMaterial(e));
+  return journal.flatMap((entry) => {
+    if (!hasMaterial(entry) || entrySiteId(entry) !== siteId) return [];
+    if (entry.ordered === undefined) return (entry.added ?? entry.at) > after ? [{ entry, fittings: entry.fittings ?? [], pipes: entry.pipes ?? [] }] : [];
+    const left = overOrdered(entry);
+    return left.fittings.length || left.pipes.length ? [{ entry, ...left }] : [];
+  });
 }
 
 export function siteOrder(journal: readonly JournalEntry[], siteId: string, card: OrderedCard = {}): SiteOrder {
-  const picked = entriesToOrder(journal, siteId, card);
+  const picked = materialToOrder(journal, siteId, card);
   return {
     items: sumFittings(picked.map((e) => e.fittings)),
     pipes: sumPipes(picked.map((e) => e.pipes)),

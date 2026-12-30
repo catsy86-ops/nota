@@ -811,6 +811,40 @@ describe("zamówienie a wpis z drugiego telefonu (B3)", () => {
   });
 });
 
+describe("materiał dopisany do zamówionego wpisu", () => {
+  beforeEach(freshStudy);
+  const order = (id: string) => siteOrder(getStudy().journal, id, siteDirectoryOf(getStudy()).find((x) => x.id === id)!);
+  const edit = (e: { id: string; at: number; site: string }, fittings: { name: string; qty: number }[], pipes: { name: string; cm: number }[] = []) =>
+    updateJournalEntry(e.id, { kind: "ok", topic: null, text: "montaż", at: e.at, site: e.site, checked: [], images: [], fittings, pipes, resolved: null } as Parameters<typeof updateJournalEntry>[1], 6000);
+
+  it("na listę trafia tylko nadwyżka, drugie zamówienie ją obejmuje, a „Cofnij” wraca do poprzedniego", () => {
+    setSite("Lipowa 9");
+    const e = addJournalEntry({ kind: "ok", topic: null, text: "montaż", fittings: [{ name: "Kolano 16", qty: 4 }] }, 1000)!;
+    const id = e.siteId!;
+    markSiteOrdered(id, 5000);
+    edit(e, [{ name: "kolano 16", qty: 6 }, { name: "Trójnik 16", qty: 1 }], [{ name: "Rura PEX 16×2", cm: 300 }]);
+    expect(order(id)).toMatchObject({ items: [{ name: "kolano 16", qty: 2 }, { name: "Trójnik 16", qty: 1 }], pipes: [{ name: "Rura PEX 16×2", cm: 300 }], entries: 1 });
+    const undo = markSiteOrdered(id, 7000)!;
+    expect(order(id)).toMatchObject({ items: [], pipes: [], entries: 0 });
+    undoSiteOrdered(undo);
+    expect(order(id).items).toEqual([{ name: "kolano 16", qty: 2 }, { name: "Trójnik 16", qty: 1 }]);
+  });
+
+  it("zmniejszona ilość nie odejmuje od innych wpisów; zamówienie bez zapisanych ilości obejmuje cały wpis", () => {
+    setSite("Lipowa 9");
+    const e = addJournalEntry({ kind: "ok", topic: null, text: "montaż", fittings: [{ name: "Kolano 16", qty: 4 }] }, 1000)!;
+    const id = e.siteId!;
+    markSiteOrdered(id, 5000);
+    edit(e, [{ name: "Kolano 16", qty: 1 }]);
+    addJournalEntry({ kind: "ok", topic: null, text: "drugi", fittings: [{ name: "Kolano 16", qty: 3 }] }, 6500);
+    expect(order(id).items).toEqual([{ name: "Kolano 16", qty: 3 }]);
+    markSiteOrdered(id, 7000);
+    yStudy.setOrderMarks([{ id: e.id, ordered: 5000 }]);
+    edit(e, [{ name: "Kolano 16", qty: 9 }]);
+    expect(order(id).items).toEqual([]);
+  });
+});
+
 describe("rury we wpisie (H1.1)", () => {
   beforeEach(freshStudy);
 

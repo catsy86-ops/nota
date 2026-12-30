@@ -5,14 +5,14 @@ import { cleanStages, missingStages, siteStages, stagesForTrade, type SiteStage 
 import { BASE_TRADE, cleanTrade, tradeOf } from "./trades/registry";
 import type { TradeId } from "./trades/types";
 import { cleanShortages, logOrder, markMissingOrdered, type OrderLogEntry, type Shortage } from "./shortages";
-import { entriesToOrder, orderCutoff, siteOrder, type OrderedCard } from "./order";
+import { materialToOrder, orderCutoff, siteOrder, type OrderedCard } from "./order";
 import { currentAuthor } from "./companyPrefs";
 import { cleanSiteHours, hoursId, type SiteHours } from "./siteHours";
 import { cleanSiteDocs, type SiteDoc } from "./siteDocs";
 import { cleanServiceCalls, type ServiceCall } from "./service";
 import { cleanPlanItems, type PlanItem } from "./planItems";
 import { cleanSignature, type SiteSignature } from "./signature";
-import { SITE_MAX } from "./journalEntry";
+import { SITE_MAX, type OrderMark } from "./journalEntry";
 import { type StudyState } from "./studyDump";
 import { getStudy, siteDirectoryOf } from "./studyProjection";
 import { followTrade } from "./tradePrefs";
@@ -107,9 +107,9 @@ function siteListBase<T>(id: string, field: "stages" | "shortages" | "orders" | 
 /** Stan sprzed „Oznacz jako zamówione” — do „Cofnij” w toaście (`undoSiteOrdered`). */
 interface SiteOrderUndo {
   id: string;
-  /** Chwila tego zamówienia i wpisy, które objęło. */
+  /** Chwila tego zamówienia i wpisy, które objęło, z oznaczeniami sprzed niego. */
   at: number;
-  entries: string[];
+  entries: OrderMark[];
   orderedAt?: number;
   orderCut?: SiteCard["orderCut"];
   ordersBefore: OrderLogEntry[];
@@ -128,12 +128,13 @@ export function markSiteOrdered(id: string, now: number = Date.now()): SiteOrder
   if (!prev) return null;
   // Co właśnie zamówiono — do historii zamówień w karcie.
   const items = siteOrder(s.journal, id, prev).items;
-  const entries = entriesToOrder(s.journal, id, prev).map((e) => e.id);
+  const picked = materialToOrder(s.journal, id, prev).map((m) => m.entry);
+  const entries = picked.map((e): OrderMark => ({ id: e.id, ordered: e.ordered, orderedMat: e.orderedMat }));
   const ordersBefore = prev.orders ?? [];
   const ordersAfter = logOrder(prev.orders, items, now);
   const shortagesBefore = prev.shortages ?? [];
   const shortagesAfter = markMissingOrdered(shortagesBefore, now);
-  yStudy.setEntriesOrdered(entries, now);
+  yStudy.setOrderMarks(picked.map((e) => ({ id: e.id, ordered: now, orderedMat: { at: now, fittings: e.fittings ?? [], pipes: e.pipes ?? [] } })));
   // Granica zostaje sprzed tego zamówienia: późniejszy wpis z drugiego telefonu nie może wpaść pod nową datę.
   patchSiteCard(id, { orderedAt: now, orderCut: { at: now, cut: orderCutoff(prev) ?? 0 } });
   const base = siteListBase<OrderLogEntry>(id, "orders", undefined) ?? [];
@@ -144,7 +145,7 @@ export function markSiteOrdered(id: string, now: number = Date.now()): SiteOrder
 
 /** „Cofnij” po zamówieniu: poprzednia data zamówienia, historia i statusy braków (zapis różnicy — zmiany z drugiego telefonu w innych pozycjach zostają). */
 export function undoSiteOrdered(u: SiteOrderUndo) {
-  yStudy.setEntriesOrdered(u.entries, undefined, u.at);
+  yStudy.setOrderMarks(u.entries, u.at);
   patchSiteCard(u.id, { orderedAt: u.orderedAt, orderCut: u.orderCut });
   yStudy.setSiteList(u.id, "order", u.ordersBefore, u.ordersAfter);
   if (u.shortagesBefore.some((x) => x.status === "missing")) setSiteShortages(u.id, u.shortagesBefore, u.shortagesAfter);
