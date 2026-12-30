@@ -157,6 +157,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.study.bankAccount.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | — |
 | `kaczy.study.boardColumn.v1` | `components/study/StudyBoard.tsx` | — |
 | `kaczy.study.catalog.v1` | `lib/study/catalog.ts` | — |
+| `kaczy.study.companyLogo.v1` | `lib/storage/names.ts`, `lib/study/companyLogo.ts` | tak |
 | `kaczy.study.companyName.v1` | `lib/storage/names.ts`, `lib/study/companyPrefs.ts` | tak |
 | `kaczy.study.draft.v1` | `lib/study/keys.ts` | — |
 | `kaczy.study.runningTests.v1` | `lib/study/parkedTests.ts` (trwające próby szczelności odłożone ze szkicu, 1.7) | — |

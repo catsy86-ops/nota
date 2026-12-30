@@ -1,6 +1,7 @@
 import { stripImageMetadata } from "@/lib/imageMetadata";
 import { bytesToDataUrl, imageStore } from "@/lib/imageStore";
 import { safeLine } from "@/lib/safeText";
+import { getCompanyLogo } from "./companyLogo";
 import { addPdfFonts, PDF_FONT, PDF_MARGIN_MM, PDF_TYPE } from "@/lib/pdfType";
 
 /**
@@ -17,6 +18,9 @@ const BOTTOM = PAGE_H - 18;
 const FONT_ID = PDF_FONT;
 /** Odstęp między nazwą firmy a tytułem: `line` przesuwa o własny rozmiar pisma, a tytuł jest prawie dwa razy wyższy. */
 const HEADER_GAP = 2.5;
+/** Największe logo firmy na górze dokumentu (mm). */
+const LOGO_W = 50;
+const LOGO_H = 16;
 /** Zdjęcia na stronie: 2 w rzędzie, 3 rzędy. */
 export const PDF_PHOTOS_PER_PAGE = 6;
 
@@ -194,8 +198,25 @@ export class PdfWriter {
     return this.doc.splitTextToSize(pdfText(text), width) as string[];
   }
 
-  /** Początek dokumentu: nazwa firmy (pusta = bez niej), pod nią wiersze danych z `companyHeader`, odstęp i tytuł. */
+  /** Logo firmy przy lewym marginesie, nad nazwą; bez logo albo przy uszkodzonym obrazie nic się nie przesuwa. */
+  private logo() {
+    const url = getCompanyLogo();
+    if (!url) return;
+    try {
+      const { width, height } = this.doc.getImageProperties(url);
+      const k = Math.min(LOGO_W / width, LOGO_H / height);
+      // `y` to linia pierwszego wiersza pisma, więc obraz zaczyna się trochę wyżej.
+      const top = this.y - 5;
+      this.doc.addImage(url, MARGIN, top, width * k, height * k);
+      this.y = top + height * k + 9;
+    } catch {
+      // Dokument bez logo jest lepszy niż brak dokumentu.
+    }
+  }
+
+  /** Początek dokumentu: logo, nazwa firmy (pusta = bez niej), pod nią wiersze danych z `companyHeader`, odstęp i tytuł. */
   header(company: string, title: string) {
+    this.logo();
     const [name, ...rest] = company.trim().split("\n");
     if (name) {
       this.line(name, PDF_TYPE.table, "bold");

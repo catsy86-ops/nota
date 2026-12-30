@@ -100,6 +100,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Logo firmy na górze wycen, protokołów i rozliczeń",
         "Zakres prac z wyceny w protokole odbioru i ostrzeżenie o nieodhaczonej liście przed podpisem",
         "Okno podpisu w języku dokumentu, z kwotą i zakresem, które klient podpisuje",
         "Karta budowy na komputerze w dwóch kolumnach: stan i przyciski obok zakładek",

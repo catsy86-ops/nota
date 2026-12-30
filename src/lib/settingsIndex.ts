@@ -66,7 +66,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Godziny ciszy", tab: "notifications", words: "cisza noc nie przeszkadzaj wycisz weekend alarm budzik" },
   { title: "Poranne podsumowanie", tab: "notifications", only: "push", words: "rano poranek powiadomienie alarm" },
   { title: "Przegląd tygodnia", tab: "notifications", words: "niedziela podsumowanie" },
-  { title: "Dane firmy", tab: "work", words: "nazwa nip adres telefon konto bankowe protokół wycena faktura pdf należność przypomnienie" },
+  { title: "Dane firmy", tab: "work", words: "nazwa logo znak nip adres telefon konto bankowe protokół wycena faktura pdf należność przypomnienie" },
   { title: "Cennik robocizny (zlecenia własne)", tab: "work", words: "fuchy ceny stawka robocizna usługa wycena praca" },
   { title: "Domyślne warunki wyceny", tab: "work", words: "termin zaliczka gwarancja oferta praca" },
   { title: "Wystawiam faktury", tab: "work", words: "firma działalność ksef księgowa faktura ukryj" },

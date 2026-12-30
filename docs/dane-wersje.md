@@ -52,6 +52,8 @@ Wpisy objęte zamówieniem (2026-12-30), bez zmiany `SCHEMA_VERSION`. Pole `orde
 
 Pole `quote` w podpisie karty (`SiteCard.signature`, 2026-12-30), bez zmiany `SCHEMA_VERSION`: odcisk wyceny w chwili podpisu, 8 znaków szesnastkowych. Starsza wersja gubi je przy zapisie karty, a wtedy ważność podpisu liczy się po dacie, jak dotąd.
 
+Klucz `kaczy.study.companyLogo.v1` (`localStorage`, 2026-12-30), bez zmiany `SCHEMA_VERSION`: logo firmy jako data URL JPEG, do 300 000 znaków, brak albo pusty napis = bez logo. Wchodzi do kopii wśród ustawień; starsza wersja pomija go przy przywracaniu i robi dokumenty bez logo.
+
 ### Kopia zapasowa i pliki wymiany
 
 | Plik | Pole wersji | Wersje | Reguła |

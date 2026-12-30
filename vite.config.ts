@@ -105,6 +105,8 @@ export default defineConfig(() => ({
           // Ikony 512 px (zwykła i maskowalna): tylko do instalacji i podglądu linku (og:image) — system pobiera je przy
           // instalacji, aplikacja offline ich nie używa (powiadomienia biorą `pwa-192.png`). 2026-11-25: budżet precache.
           "**/pwa-512*.png",
+          // Ikona ekranu początkowego iPhone'a: system pobiera ją raz, przy instalacji (2026-12-30).
+          "**/apple-touch-icon.png",
           "**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2",
           "**/{barlow-condensed,fraunces,bricolage-grotesque,inter,nunito,atkinson-hyperlegible-next,literata,manrope,lexend}-*.woff2",
           "**/unbounded-latin-ext*.woff2",

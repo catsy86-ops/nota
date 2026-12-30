@@ -93,10 +93,10 @@ const BACKUP_KEYS = [
   "kaczy:review.day", "kaczy:badge.enabled", "kaczy.vault.autolock.v1",
   // Skarbiec 1.6 i 2.4: blokada po schowaniu karty i daty sprawdzenia kodu awaryjnego (bez kodu) — na tym urządzeniu.
   "kaczy.vault.hiddenLock.v1", "kaczy.vault.recoveryCheck.v1",
-  // Dane firmy wykonawcy (Praca, W14/D10 audytu): nazwa na PDF-ach, kilometrówka dla księgowej, cennik usług i cennik
+  // Dane firmy wykonawcy (Praca, W14/D10 audytu): nazwa i logo na PDF-ach, kilometrówka dla księgowej, cennik usług i cennik
   // kształtek, imię autora wpisów. Bez wpływu na sekrety; czyszczone przy odczycie przez swoje magazyny. Numer konta
   // (`kaczy.study.bankAccount.v1`) i odciski dokumentów (`…fingerprints.v1`) zostają poza kopią — to dane tego urządzenia.
-  "kaczy.study.companyName.v1", "kaczy.study.seller.v1", "kaczy.study.mileage.v1", "kaczy.study.pricing.v1", "kaczy.study.quoteTerms.v1", "kaczy.study.prices.v1", "kaczy.study.author.v1",
+  "kaczy.study.companyName.v1", "kaczy.study.companyLogo.v1", "kaczy.study.seller.v1", "kaczy.study.mileage.v1", "kaczy.study.pricing.v1", "kaczy.study.quoteTerms.v1", "kaczy.study.prices.v1", "kaczy.study.author.v1",
   // R4.4: wzorce budów (etapy i pomieszczenia bez stanów) — ustawienie tego urządzenia.
   "kaczy.study.sitePatterns.v1",
   // Branże włączone w Pracy (tradePrefs.ts) — preferencja, czyszczona przy odczycie.

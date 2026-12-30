@@ -5,7 +5,7 @@ import { dataUrlToBytes } from "@/lib/imageStore";
 import { cleanJpeg, jpegWithGps } from "@/test/fixtures/photoMeta";
 
 // Atrapa jsPDF: zapisuje napisy z położeniem oraz teksty, które poszły do łamania i pomiaru.
-const rec = vi.hoisted(() => ({ texts: [] as { t: string; y: number }[], measured: [] as string[] }));
+const rec = vi.hoisted(() => ({ texts: [] as { t: string; y: number }[], measured: [] as string[], images: [] as number[][] }));
 vi.mock("jspdf", () => ({
   default: class FakeJsPdf {
     addFont() {}
@@ -21,14 +21,15 @@ vi.mock("jspdf", () => ({
     getNumberOfPages() { return 1; }
     setPage() {}
     getImageProperties() { return { width: 100, height: 50 }; }
-    addImage() {}
+    addImage(_url: string, ...box: number[]) { rec.images.push(box); }
     output() { return new Blob(["%PDF-fake"], { type: "application/pdf" }); }
   },
 }));
 
+import { setCompanyLogo } from "./companyLogo";
 import { blobToDataUrl, PDF_FONT_RANGES, pdfText, PdfWriter } from "./pdfWriter";
 
-beforeEach(() => { rec.texts = []; rec.measured = []; });
+beforeEach(() => { rec.texts = []; rec.measured = []; rec.images = []; setCompanyLogo(""); });
 
 describe("blobToDataUrl — zdjęcia do PDF", () => {
   it("D8: jsPDF osadza JPEG bajt w bajt, więc zdjęcie idzie do niego bez GPS", async () => {
@@ -123,5 +124,27 @@ describe("PdfWriter — nagłówek i napisy", () => {
     expect(all.filter((t) => /[→✓≤≥Ω]/.test(t))).toEqual([]);
     for (const t of ["Firma ->", "Tytuł <=", "Sekcja [x]", "wiersz om", "Kolumna om", "komórka ->", "<= 5", "etykieta >=", "5 om", "stopka -> [x]"]) expect(rec.texts.map((x) => x.t)).toContain(t);
     expect(rec.texts.filter((x) => x.t === "podpis -> om")).toHaveLength(2);
+  });
+});
+
+describe("logo firmy w nagłówku", () => {
+  it("stoi nad nazwą, mieści się w ramce i nie nachodzi na tekst", async () => {
+    setCompanyLogo("data:image/jpeg;base64,/9j/4AAQSkZJRg==");
+    const w = await PdfWriter.create();
+    w.header("Hydro Jan", "Wycena");
+    const [, top, width, height] = rec.images[0];
+    expect(width).toBeLessThanOrEqual(50);
+    expect(height).toBeCloseTo(16);
+    expect(width / height).toBeCloseTo(2);
+    expect(rec.texts[0].t).toBe("Hydro Jan");
+    expect(rec.texts[0].y).toBeGreaterThan(top + height + 3);
+  });
+
+  it("bez logo nagłówek stoi tam, gdzie dotąd", async () => {
+    const w = await PdfWriter.create();
+    const start = w.y;
+    w.header("Hydro Jan", "Wycena");
+    expect(rec.images).toEqual([]);
+    expect(rec.texts[0].y).toBe(start);
   });
 });

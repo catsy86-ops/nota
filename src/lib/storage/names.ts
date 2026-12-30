@@ -47,6 +47,7 @@ export const PRACA = {
   catalog: "kaczy.study.catalog.v1",
   stageTemplates: "kaczy.study.stageTemplates.v1",
   companyName: "kaczy.study.companyName.v1",
+  companyLogo: "kaczy.study.companyLogo.v1",
   bankAccount: "kaczy.study.bankAccount.v1",
   quoteTerms: "kaczy.study.quoteTerms.v1",
   mileage: "kaczy.study.mileage.v1",

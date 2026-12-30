@@ -63,4 +63,21 @@ test("dane firmy: pytanie przy pierwszej wycenie, PDF, Ustawienia i sprzedawca n
   await page.goto("/?settings=praca");
   await expect(page.getByLabel("Nazwa firmy")).toHaveValue("Hydro Jan");
   await expect(page.getByLabel("Telefon", { exact: true })).toHaveValue("600 100 200");
+
+  // Logo: zapis, podgląd po odświeżeniu, usunięcie z „Cofnij” i obraz w PDF.
+  const field = page.getByTestId("company-logo");
+  await page.getByTestId("company-logo-input").setInputFiles("public/pwa-192.png");
+  await expect(field.getByRole("img", { name: "Logo firmy" })).toBeVisible();
+  await page.goto("/?settings=praca");
+  await expect(field.getByRole("img", { name: "Logo firmy" })).toBeVisible();
+  await field.getByRole("button", { name: "Usuń logo" }).click();
+  await expect(field.getByRole("img")).toHaveCount(0);
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(field.getByRole("img", { name: "Logo firmy" })).toBeVisible();
+
+  await page.goto("/praca");
+  await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
+  await card.getByRole("tab", { name: "Zlecenie", exact: true }).click();
+  const [withLogo] = await Promise.all([page.waitForEvent("download"), pdf.click()]);
+  expect(readFileSync((await withLogo.path())!).toString("latin1")).toContain("/DCTDecode");
 });
