@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { certDigests, EXPORTED, manifestIssues, PERMISSIONS } from "../../scripts/apk-policy.mjs";
+import { bundleCerts, certDigests, EXPORTED, manifestIssues, PERMISSIONS, STORE_EXPORTED, STORE_PERMISSIONS } from "../../scripts/apk-policy.mjs";
 import { mavenComponents, vendoredComponents } from "../../scripts/sbom.mjs";
 
 // Krok 29: kontrola gotowego APK (scalony manifest i certyfikat) oraz spis bibliotek.
@@ -43,6 +43,22 @@ describe("kontrola manifestu gotowego APK", () => {
       "włączone debuggable",
       "włączone usesCleartextTraffic",
     ]);
+  });
+
+  it("wersja do Google Play nie ma uprawnień ograniczanych przez sklep ani ekranów Health Connect", () => {
+    expect(manifestIssues(tree({ perms: STORE_PERMISSIONS, exported: STORE_EXPORTED }), true)).toEqual([]);
+    const plain = manifestIssues(tree(), true);
+    for (const n of ["USE_EXACT_ALARM", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "health.READ_STEPS", "health.READ_HEART_RATE"]) expect(plain).toContain(`nowe uprawnienie: android.permission.${n}`);
+    expect(plain.filter((i) => i.startsWith("nowe otwarty komponent"))).toHaveLength(3);
+  });
+
+  it("wersja do Google Play: limit wersji przy dokładnych alarmach to błąd", () => {
+    const limited = tree({ perms: STORE_PERMISSIONS, exported: STORE_EXPORTED }).replace(str("name", "android.permission.SCHEDULE_EXACT_ALARM"), (m) => `${m}\n${attr("maxSdkVersion", "32")}`);
+    expect(manifestIssues(limited, true)).toEqual(["SCHEDULE_EXACT_ALARM ma limit wersji Androida (maxSdkVersion)"]);
+  });
+
+  it("czyta odcisk certyfikatu AAB z keytool", () => {
+    expect(bundleCerts(`\t SHA1: ${"CD:".repeat(19)}CD\n\t SHA256: ${"AB:".repeat(31)}AB\n`)).toEqual(["ab".repeat(32)]);
   });
 
   it("nieczytelny wynik narzędzia to błąd, a nie zgoda", () => {

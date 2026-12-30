@@ -3,7 +3,7 @@ import { HeartPulse } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { localDayKey } from "@/lib/dayDone";
-import { isNativeShell } from "@/lib/native/platform";
+import { isNativeShell, isStoreBuild } from "@/lib/native/platform";
 import { healthAccess, openHealthSettings, readHealthDays, requestHealthAccess, type HealthAccess } from "@/lib/health/connect";
 import { recentSummary, type HealthState } from "@/lib/health/model";
 import { clearHealth, getHealth, saveHealthDays } from "@/lib/health/store";
@@ -11,11 +11,11 @@ import { clearHealth, getHealth, saveHealthDays } from "@/lib/health/store";
 const num = (n: number) => n.toLocaleString("pl-PL");
 
 /**
- * C5.1: „Kroki i tętno” w zakładce Trening — tylko w APK (Android). Dane z Health Connect zostają na tym telefonie
+ * C5.1: „Kroki i tętno” w zakładce Trening — tylko w APK spoza sklepu (wersja z Google Play nie ma wtyczki ani zgód zdrowotnych). Dane z Health Connect zostają na tym telefonie
  * (klucz wrażliwy, poza kopią i synchronizacją); odczyt dopiero po stuknięciu „Połącz”, potem przy otwarciu karty.
  */
 export function HealthBlock() {
-  if (!isNativeShell()) return null;
+  if (!isNativeShell() || isStoreBuild()) return null;
   return <HealthCard />;
 }
 

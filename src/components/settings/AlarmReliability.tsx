@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { isStoreBuild } from "@/lib/native/platform";
 import { reliabilityChecks, vendorHint, type ReliabilityStatus, type ReliabilityTarget } from "@/lib/reminders/reliability";
+
+/** Bez uprawnienia do bezpośredniej prośby (wersja z Google Play) przycisk otwiera listę wszystkich aplikacji. */
+const STORE_BATTERY_HINT = " Na liście wybierz „Wszystkie aplikacje”, potem NOTKI i „Nie optymalizuj”.";
 
 const load = () => import("@/lib/reminders/reliabilityNative");
 
@@ -49,7 +53,7 @@ export function AlarmReliability() {
               <p className="text-sm font-medium">
                 {c.label}<span className="sr-only">{c.ok ? ": w porządku" : ": do poprawy"}</span>
               </p>
-              <p className="ui-meta">{c.hint}</p>
+              <p className="ui-meta">{c.hint}{c.id === "battery" && !c.ok && isStoreBuild() ? STORE_BATTERY_HINT : ""}</p>
             </div>
             {!c.ok && (
               <Button type="button" size="sm" variant="outline" className="pressable" onClick={() => open(c.id)}>{c.action}</Button>

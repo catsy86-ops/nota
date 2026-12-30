@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nakładka na manifest główny, tylko w wersji do Google Play (`NOTKI_STORE=1`, android/app/build.gradle).
+     Gotowy plik sprawdza `scripts/check-apk.mjs` z opcją store. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- USE_EXACT_ALARM sklep przyjmuje tylko od budzików i kalendarzy. Zamiast niego zgoda, którą daje użytkownik
+         (Ustawienia → Powiadomienia → „Dokładne alarmy”); bez niej przypomnienie może spóźnić się o kilka minut. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:remove="android:maxSdkVersion" />
+    <!-- Zamiast bezpośredniej prośby `ReliabilityPlugin` otwiera listę ustawień baterii. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_STEPS" tools:node="remove" />
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE" tools:node="remove" />
+</manifest>

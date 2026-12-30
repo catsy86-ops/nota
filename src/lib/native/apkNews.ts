@@ -1,7 +1,7 @@
 import { APP_VERSION } from "@/content/changelog";
 import { createPersistedStore } from "@/lib/persistedStore";
 import { POWLOKA } from "@/lib/storage/names";
-import { isPackagedApp } from "./platform";
+import { isPackagedApp, isStoreBuild } from "./platform";
 
 /** Co aplikacja wie o wydaniach APK. Osobno od `apkUpdate.ts`, bo kropkę na „Więcej” rysuje kod startowy. */
 interface ApkCheck {
@@ -32,8 +32,8 @@ export function isNewer(a: string, b: string): boolean {
   return false;
 }
 
-/** Numer wydania nowszego niż zainstalowane albo `null`. Po instalacji znika sam, bo porównuje z wersją aplikacji. */
+/** Numer wydania nowszego niż zainstalowane albo `null` (w wersji ze sklepu zawsze). Po instalacji znika sam, bo porównuje z wersją aplikacji. */
 export function useNewApk(): string | null {
   const { latest } = apkStore.use();
-  return isPackagedApp() && latest && isNewer(latest, APP_VERSION) ? latest : null;
+  return isPackagedApp() && !isStoreBuild() && latest && isNewer(latest, APP_VERSION) ? latest : null;
 }

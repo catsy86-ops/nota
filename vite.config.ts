@@ -67,6 +67,8 @@ function chunkName(chunk: { name: string; moduleIds: string[] }): string {
 export default defineConfig(() => ({
   define: {
     __APP_BUILD__: JSON.stringify(buildId()),
+    // Wersja do Google Play (`scripts/apk-local.ps1 -Store`): bez wydań z GitHuba i bez Health Connect.
+    __STORE__: JSON.stringify(process.env.NOTKI_STORE === "1"),
   },
   preview: {
     headers: previewSecurityHeaders(),

@@ -509,6 +509,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Telefon — pilne jak budzik (A6 planu powiadomień, 2026-12-04)
 - Telefon — aplikacja Android (APK) z alarmami telefonu (F1, ADR-8, 2026-11-16)
 - Telefon — numer wersji APK i klucz podpisu (2026-12-29)
+- Telefon — wersja do Google Play (2026-12-30)
 - Telefon — przeniesienie danych do aplikacji Android (PW2, 2026-12-23)
 - Telefon — zapis i udostępnianie plików w aplikacji Android (Z-13.4, F1.4, 2026-11-18)
 - Telefon — przyciski w powiadomieniach i jedno okno aplikacji (plan mobilny M1.1, M1.2, 2026-10-18)

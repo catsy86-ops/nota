@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/content/changelog";
 import { setAutoUpdate, useAutoUpdate } from "@/lib/autoUpdate";
 import { useNewApk } from "@/lib/native/apkNews";
-import { isPackagedApp } from "@/lib/native/platform";
+import { isPackagedApp, isStoreBuild } from "@/lib/native/platform";
 import { getSwInfo, refreshToLatest, subscribeSwInfo } from "@/lib/registerSW";
 import { Section, ToggleRow } from "./SettingsShared";
 
 /**
  * Ustawienia → Ogólne → „Aktualizacje”: „Sprawdź aktualizacje” (sprawdza i od razu instaluje nową wersję) i przełącznik
- * auto-aktualizacji (`lib/autoUpdate.ts`). W aplikacji z pliku (Android, komputer) pyta o nowe wydanie (`lib/native/apkUpdate.ts`).
+ * auto-aktualizacji (`lib/autoUpdate.ts`). W aplikacji z pliku (Android, komputer) pyta o nowe wydanie (`lib/native/apkUpdate.ts`); wersję z Google Play aktualizuje sklep.
  */
 export function UpdateSettings() {
   const sw = useSyncExternalStore(subscribeSwInfo, getSwInfo, getSwInfo);
@@ -37,6 +37,14 @@ export function UpdateSettings() {
     if (r === "current") toast.success("Masz najnowszą wersję", { description: `Wersja ${APP_VERSION}.` });
     else if (r === "offline") toast.error("Nie udało się sprawdzić", { description: "Sprawdź połączenie z internetem i spróbuj ponownie." });
     else tellNewApk(r.newer);
+  }
+
+  if (isStoreBuild()) {
+    return (
+      <Section title="Aktualizacje">
+        <p className="ui-hint">Nowe wersje instaluje Google Play. Masz wersję {APP_VERSION}.</p>
+      </Section>
+    );
   }
 
   return (

@@ -35,8 +35,11 @@ export function withCspMeta(html, csp) {
   return out;
 }
 
+/** Rodzaj wydania w pliku strony: `apk-local.ps1 -SkipWebBuild` nie wciągnie strony zbudowanej dla drugiego. */
+export const withRelease = (html, store) => html.replace(/(<meta charset=[^>]*>)/i, (m) => `${m}\n    <meta name="notki-wydanie" content="${store ? "sklep" : "plik"}" />`);
+
 if (process.argv[1] && import.meta.url ===pathToFileURL(process.argv[1]).href) {
   const csp = cspForMeta(cspFromVercel(JSON.parse(readFileSync("vercel.json", "utf8"))));
-  writeFileSync("dist/index.html", withCspMeta(readFileSync("dist/index.html", "utf8"), csp));
+  writeFileSync("dist/index.html", withRelease(withCspMeta(readFileSync("dist/index.html", "utf8"), csp), process.env.NOTKI_STORE === "1"));
   console.log(`CSP w dist/index.html: ${csp}`);
 }

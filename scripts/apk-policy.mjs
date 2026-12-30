@@ -24,6 +24,10 @@ export const PERMISSIONS = [
   "pl.kaczy.notki.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 ];
 
+/** Wersja do Google Play: bez uprawnień, które sklep ogranicza (`android/app/src/store/AndroidManifest.xml`). */
+const NOT_IN_STORE = ["USE_EXACT_ALARM", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "health.READ_HEART_RATE", "health.READ_STEPS"].map((n) => `android.permission.${n}`);
+export const STORE_PERMISSIONS = PERMISSIONS.filter((p) => !NOT_IN_STORE.includes(p));
+
 /** Komponenty dostępne dla innych aplikacji. */
 export const EXPORTED = [
   "androidx.health.platform.client.impl.sdkservice.HealthDataSdkService",
@@ -32,6 +36,9 @@ export const EXPORTED = [
   "app.capgo.plugin.health.ViewPermissionUsageActivity",
   "pl.kaczy.notki.MainActivity",
 ];
+
+/** W wersji do sklepu nie ma wtyczki Health Connect ani jej ekranów. */
+export const STORE_EXPORTED = EXPORTED.filter((n) => !/health/.test(n));
 
 const COMPONENTS = new Set(["activity", "activity-alias", "service", "receiver", "provider"]);
 
@@ -47,8 +54,8 @@ export function parseTree(text) {
   return out;
 }
 
-/** Lista niezgodności; pusta = plik jest taki, jak miał być. */
-export function manifestIssues(text) {
+/** Lista niezgodności; pusta = plik jest taki, jak miał być. `store` = wersja do Google Play. */
+export function manifestIssues(text, store = false) {
   const els = parseTree(text);
   const app = els.find((e) => e.tag === "application");
   const manifest = els.find((e) => e.tag === "manifest");
@@ -62,11 +69,16 @@ export function manifestIssues(text) {
     for (const n of got) if (!want.includes(n)) issues.push(`nowe ${what}: ${n}`);
     for (const n of want) if (!got.includes(n)) issues.push(`brakuje: ${what} ${n}`);
   };
-  compare("uprawnienie", [...new Set(els.filter((e) => /^uses-permission/.test(e.tag)).map((e) => e.attrs.name))], PERMISSIONS);
+  compare("uprawnienie", [...new Set(els.filter((e) => /^uses-permission/.test(e.tag)).map((e) => e.attrs.name))], store ? STORE_PERMISSIONS : PERMISSIONS);
+  // Limit wersji zostawiony z manifestu głównego odebrałby dokładne alarmy na Androidzie 13 i nowszym.
+  if (store && els.some((e) => e.attrs.name === "android.permission.SCHEDULE_EXACT_ALARM" && e.attrs.maxSdkVersion)) issues.push("SCHEDULE_EXACT_ALARM ma limit wersji Androida (maxSdkVersion)");
   const open = els.filter((e) => COMPONENTS.has(e.tag) && e.attrs.exported === "true");
-  compare("otwarty komponent", open.map((e) => e.attrs.name), EXPORTED);
+  compare("otwarty komponent", open.map((e) => e.attrs.name), store ? STORE_EXPORTED : EXPORTED);
   return issues;
 }
 
 /** Wynik `apksigner verify --print-certs` → odciski certyfikatów podpisujących. */
 export const certDigests = (text) => [...text.matchAll(/certificate SHA-256 digest: ([0-9a-f]{64})/gi)].map((m) => m[1].toLowerCase());
+
+/** Wynik `keytool -printcert -jarfile` → odciski certyfikatów, zapisane jak w `certDigests`. */
+export const bundleCerts = (text) => [...new Set([...text.matchAll(/SHA256: ((?:[0-9A-F]{2}:){31}[0-9A-F]{2})/g)].map((m) => m[1].replaceAll(":", "").toLowerCase()))];

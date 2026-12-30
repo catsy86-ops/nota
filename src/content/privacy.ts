@@ -20,7 +20,7 @@ export const PRIVACY: readonly { title: string; items: string[] }[] = [
       "Dyktowanie: głos rozpoznaje usługa przeglądarki albo telefonu, na przykład Google lub Apple. Po pobraniu języka na urządzenie głos z niego nie wychodzi.",
       "Pogoda w dzienniku budowy, gdy ją włączysz: Open-Meteo dostaje przybliżone położenie budowy i dzień.",
       "Szukanie po znaczeniu, gdy pobierzesz model: plik modelu pobiera się z Hugging Face. Notatki nie są tam wysyłane.",
-      "Aplikacja na Androida raz dziennie pyta GitHuba o numer najnowszej wersji. GitHub widzi adres internetowy telefonu. Wyłączysz to w Ustawieniach, w części „Aktualizacje”.",
+      "Aplikacja na Androida zainstalowana z pliku raz dziennie pyta GitHuba o numer najnowszej wersji. GitHub widzi adres internetowy telefonu. Wyłączysz to w Ustawieniach, w części „Aktualizacje”.",
       "Mapy, WhatsApp, udostępnianie i pliki: dane trafiają tam, gdzie je wyślesz.",
     ],
   },
@@ -37,7 +37,7 @@ export const PRIVACY: readonly { title: string; items: string[] }[] = [
   {
     title: "Kroki i tętno z Health Connect",
     items: [
-      "Tylko w aplikacji na Androida i tylko po Twojej zgodzie. Aplikacja odczytuje kroki i tętno, a niczego nie zapisuje w Health Connect.",
+      "Tylko w aplikacji na Androida zainstalowanej z pliku i tylko po Twojej zgodzie. Wersja z Google Play tej funkcji nie ma. Aplikacja odczytuje kroki i tętno, a niczego nie zapisuje w Health Connect.",
       "Służą do pokazania w zakładce Trening liczby kroków dziś, średniej z 7 dni i średniego tętna.",
       "Zostają w tej aplikacji na tym telefonie, do 30 dni. Nie trafiają do kopii zapasowej, synchronizacji ani żadnej usługi.",
       "Odczyt jest tylko wtedy, gdy otwierasz kartę albo stukasz „Odśwież”, nie w tle.",

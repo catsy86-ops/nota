@@ -17,6 +17,10 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Wersja do Google Play (`scripts/apk-local.ps1 -Store`): nakładka zdejmuje uprawnienia, których sklep nie przyjmie.
+    if (System.getenv("NOTKI_STORE") == "1") {
+        sourceSets { release { manifest.srcFile 'src/store/AndroidManifest.xml' } }
+    }
     buildTypes {
         release {
             // Bez podpisu: Gradle uruchamia kod wtyczek i nie dostaje klucza. Podpisuje apksigner w android.yml albo scripts/apk-local.ps1.

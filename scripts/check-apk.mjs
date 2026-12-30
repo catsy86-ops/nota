@@ -2,11 +2,12 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CERT_SHA256, certDigests, manifestIssues } from "./apk-policy.mjs";
+import { bundleCerts, CERT_SHA256, certDigests, manifestIssues } from "./apk-policy.mjs";
 
 /**
- * Kontrola gotowego APK (krok 29): `node scripts/check-apk.mjs plik.apk [--signed]`. Uprawnienia, otwarte komponenty i flagi ze
- * scalonego manifestu, a z `--signed` także podpis i certyfikat wydań. Kod 1 = nie wydawać.
+ * Kontrola gotowego APK (krok 29): `node scripts/check-apk.mjs plik.apk [--signed] [--store]`. Uprawnienia, otwarte komponenty i flagi ze
+ * scalonego manifestu, a z `--signed` także podpis i certyfikat wydań. `--store`: lista wersji do Google Play.
+ * `plik.aab --bundle`: sam podpis i certyfikat paczki. Kod 1 = nie wydawać.
  */
 const [apk, ...flags] = process.argv.slice(2);
 if (!apk || !existsSync(apk)) { console.error("Podaj istniejący plik APK."); process.exit(2); }
@@ -24,8 +25,17 @@ function run(cmd, args) {
 }
 
 const issues = [];
+if (flags.includes("--bundle")) {
+  const signed = run("jarsigner", ["-J-Duser.language=en", "-verify", apk]);
+  const certs = bundleCerts(run("keytool", ["-J-Duser.language=en", "-printcert", "-jarfile", apk]).out);
+  if (!signed.ok || !/jar verified/.test(signed.out)) console.error("AAB: podpis nieprawidłowy albo go nie ma.");
+  else if (certs.length !== 1 || certs[0] !== CERT_SHA256) console.error(`AAB: inny certyfikat: ${certs.join(", ") || "brak"}`);
+  else { console.log("AAB w porządku (podpis i certyfikat wydań)."); process.exit(0); }
+  process.exit(1);
+}
+
 const tree = run(join(tools, win ? "aapt2.exe" : "aapt2"), ["dump", "xmltree", "--file", "AndroidManifest.xml", apk]);
-issues.push(...(tree.ok ? manifestIssues(tree.out) : [`aapt2: ${tree.err.trim()}`]));
+issues.push(...(tree.ok ? manifestIssues(tree.out, flags.includes("--store")) : [`aapt2: ${tree.err.trim()}`]));
 
 if (flags.includes("--signed")) {
   // `apksigner` to skrypt .bat; jar uruchomiony wprost omija cytowanie ścieżek przez cmd.

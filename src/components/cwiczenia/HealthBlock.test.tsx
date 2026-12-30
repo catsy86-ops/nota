@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { localDayKey } from "@/lib/dayDone";
 
 const { native, access, readDays, requestAccess } = vi.hoisted(() => ({
-  native: { on: true },
+  native: { on: true, store: false },
   access: { value: "denied" as "unavailable" | "denied" | "granted" },
   readDays: vi.fn(async () => [] as { day: string; steps?: number; avgHr?: number }[]),
   requestAccess: vi.fn(async () => "granted" as const),
 }));
-vi.mock("@/lib/native/platform", () => ({ isNativeShell: () => native.on }));
+vi.mock("@/lib/native/platform", () => ({ isNativeShell: () => native.on, isStoreBuild: () => native.store }));
 vi.mock("@/lib/health/connect", () => ({
   healthAccess: async () => access.value,
   requestHealthAccess: () => requestAccess(),
@@ -20,11 +20,17 @@ import { HealthBlock } from "./HealthBlock";
 import { getHealth } from "@/lib/health/store";
 
 describe("HealthBlock (C5.1)", () => {
-  beforeEach(() => { localStorage.clear(); native.on = true; access.value = "denied"; readDays.mockClear(); requestAccess.mockClear(); });
+  beforeEach(() => { localStorage.clear(); native.on = true; native.store = false; access.value = "denied"; readDays.mockClear(); requestAccess.mockClear(); });
   afterEach(cleanup);
 
   it("poza APK nic nie renderuje", () => {
     native.on = false;
+    const { container } = render(<HealthBlock />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("w wersji z Google Play nic nie renderuje", () => {
+    native.store = true;
     const { container } = render(<HealthBlock />);
     expect(container.innerHTML).toBe("");
   });
