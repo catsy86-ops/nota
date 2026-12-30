@@ -54,6 +54,10 @@ Pole `quote` w podpisie karty (`SiteCard.signature`, 2026-12-30), bez zmiany `SC
 
 Klucz `kaczy.study.companyLogo.v1` (`localStorage`, 2026-12-30), bez zmiany `SCHEMA_VERSION`: logo firmy jako data URL JPEG, do 300 000 znaków, brak albo pusty napis = bez logo. Wchodzi do kopii wśród ustawień; starsza wersja pomija go przy przywracaniu i robi dokumenty bez logo.
 
+Klucze `a␁budowa␁dzień` i `l␁budowa␁dzień` w mapie `studyEntryCheck` (2026-12-30), bez zmiany `SCHEMA_VERSION`: godzina wejścia i wyjścia w ms, 0 = cofnięte. Mają pierwszeństwo przed `at` i `leftAt` we wpisie `r␁budowa␁dzień`, który dalej je niesie dla starszej wersji. Starsza wersja nowych kluczy nie rusza; wejście zmienione na niej w dniu, w którym nowa wersja już je zapisała, nowa wersja pominie.
+
+Klucze `f␁budowa␁pole` w mapie `studyJobs` (2026-12-30), bez zmiany `SCHEMA_VERSION`: `state` (`[status, statusAt, doneAt]`), `scope`, `term`, `margin`, `paidAmount`, `null` = puste. Wpis `j␁budowa` dalej ma wszystkie pola i dostaje `sig`, odcisk tych pól. Starsza wersja przepisuje `j` ze starym `sig`, więc niezgodny odcisk znaczy, że ważny jest `j`; następny zapis nowej wersji wyrównuje klucze.
+
 ### Kopia zapasowa i pliki wymiany
 
 | Plik | Pole wersji | Wersje | Reguła |

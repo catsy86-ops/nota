@@ -57,8 +57,9 @@ const LOCAL_EDITS: Record<string, [key: string, edit: Json | number]> = {
 /** Mapy bez losowej zmiany: faktura jest niezmienna, a reszta to pojedyncze znaczniki albo pola klienta (jeden klucz na pole). */
 const OTHER_MAPS = ["supplementLog", "dietMeta", "dietFavorites", "trainingMeta", "studyEntryCheck", "studyInvoices", "clients"];
 /** Rzeczy, które scalanie zapisuje inaczej bez zmiany treści: czas ostatniej zmiany zlecenia (w kopii jest w samym zleceniu)
- *  i liczba porządkowa zestawu (kolejność sprawdza porównanie sekcji kopii). */
+ *  i jego odcisk `sig`, którego starszy zapis nie ma, oraz liczba porządkowa zestawu (kolejność sprawdza porównanie sekcji kopii). */
 const plainKit = (v: unknown) => { const { order: _o, ...rest } = v as Json; return rest; };
+const plainJob = (v: unknown) => { if (!v || typeof v !== "object") return v; const { sig: _s, ...rest } = v as Json; return rest; };
 const MAPS = [...Object.keys(LOCAL_EDITS), ...OTHER_MAPS];
 
 /** Pierwsza różnica na mapę — sama nierówność dwóch dużych obiektów nic nie mówi. */
@@ -66,7 +67,7 @@ const diff = (got: Record<string, Json>, want: Record<string, Json>) => MAPS.fla
   .filter((k) => stable(got[m][k]) !== stable(want[m][k])).map((k) => `${m}/${k.replaceAll(SEP, "|")}: ${stable(got[m][k])} zamiast ${stable(want[m][k])}`));
 const read = () => Object.fromEntries(MAPS.map((m) => {
   const entries = Object.entries(yjsStore.doc.getMap(m).toJSON() as Json);
-  if (m === "studyJobs") return [m, Object.fromEntries(entries.filter(([k]) => !k.startsWith(`c${SEP}`)))];
+  if (m === "studyJobs") return [m, Object.fromEntries(entries.filter(([k]) => !k.startsWith(`c${SEP}`)).map(([k, v]) => [k, plainJob(v)]))];
   if (m === "studyKits") return [m, Object.fromEntries(entries.map(([k, v]) => [k, k === "own" ? v : plainKit(v)]))];
   return [m, Object.fromEntries(entries)];
 }));

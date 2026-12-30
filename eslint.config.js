@@ -154,6 +154,7 @@ export default tseslint.config(
       // Lista przed wejściem na budowę: warstwa Yjs poza paczką startową (wzorem yDebts).
       "src/lib/study/yEntryCheck.ts",
       "src/lib/study/yEntryCheck.test.ts",
+      "src/lib/study/yJobs.test.ts",
       "src/lib/study/yKits.ts",
       "src/lib/study/yPoints.ts",
       // Pomiary instalacji elektrycznej: mapa `studyMeasure` (wzór yPoints) i jej test scalania.

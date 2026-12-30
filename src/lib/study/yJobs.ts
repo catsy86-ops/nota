@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { cleanJobMeta, cleanQuoteItem, doneTime, QUOTE_ITEMS_MAX, type Job, type JobMeta, type QuoteItem } from "./jobs";
+import { cleanJobMeta, cleanQuoteItem, doneTime, jobSig, QUOTE_ITEMS_MAX, type Job, type JobMeta, type QuoteItem } from "./jobs";
 import { toStored } from "@/lib/extraFields";
 import { CONTENT_FIELDS, cleanQuoteDoc, QUOTE_DOC_FIELDS, type QuoteDoc } from "./quoteDoc";
 
@@ -9,7 +9,9 @@ import { CONTENT_FIELDS, cleanQuoteDoc, QUOTE_DOC_FIELDS, type QuoteDoc } from "
  * treści wyceny (osobny klucz, żeby zmiana pozycji nie przepisywała statusu zmienionego na drugim telefonie),
  * `q␁budowa␁pole` pole dokumentu wyceny (numer, daty, VAT, rabat, uwagi, stan — `quoteDoc.ts`; osobne klucze, bo starsza wersja
  * przepisuje wpis `j` i zgubiłaby nieznane pola, a edycje różnych pól na dwóch telefonach mają się scalać, nie nadpisywać). Dwa telefony
- * dopisujące różne pozycje scalają się bez strat. Osobno od karty budowy (pieniądze — zasada 4 planu)
+ * dopisujące różne pozycje scalają się bez strat. `f␁budowa␁pole` to status, zakres, termin, marża i wpłata osobno (P6):
+ * wpis `j` zapisuje się w całości i zmiana jednego pola cofała inne, zmienione na drugim telefonie. `j` nadal ma wszystkie
+ * pola dla starszej wersji, a jego odcisk `sig` mówi, czy to ona zapisała go ostatnia (wtedy ważny jest `j`). Osobno od karty budowy (pieniądze — zasada 4 planu)
  * i od `yStudy.ts` (paczka startowa).
  */
 
@@ -17,6 +19,12 @@ const JOBS_ORIGIN = "jobs";
 const SEP = "\u0001";
 const key = (...parts: string[]) => parts.join(SEP);
 const isId = (v: string) => v.length > 0 && v.length <= 64;
+
+const META_FIELDS = ["state", "scope", "term", "margin", "paidAmount"] as const;
+type MetaField = (typeof META_FIELDS)[number];
+/** Wartość klucza `f`; status idzie razem ze swoimi datami, `null` = pole puste. */
+const fieldValue = (m: JobMeta, f: MetaField): unknown => (f === "state" ? [m.status, m.statusAt, m.doneAt ?? null] : m[f] ?? null);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 interface JobsDump {
   jobs: Record<string, Job>;
@@ -41,7 +49,7 @@ export function createYJobs(doc: Y.Doc) {
     for (const [k, v] of map.entries()) {
       const [kind, site, id] = k.split(SEP);
       if (!site || !isId(site)) continue;
-      if (kind === "j") { const m = cleanJobMeta(v); if (m) metas.set(site, m); continue; }
+      if (kind === "j") { const m = readMeta(site, v); if (m) metas.set(site, m); continue; }
       if (kind === "q") { if (id) rawDocs.set(site, { ...rawDocs.get(site), [id]: v }); continue; }
       if (kind === "c") { if (typeof v === "number" && Number.isFinite(v) && v > 0) changed.set(site, v); continue; }
       if (kind === "i" && id && isId(id)) {
@@ -59,6 +67,32 @@ export function createYJobs(doc: Y.Doc) {
     }
     snapshot = out;
     return out;
+  }
+
+  /** Wpis zlecenia z polami z własnych kluczy, chyba że ostatnia zapisała go starsza wersja. */
+  function readMeta(site: string, raw: unknown): JobMeta | null {
+    const meta = cleanJobMeta(raw);
+    if (!meta || (raw as { sig?: unknown }).sig !== jobSig(meta)) return meta;
+    const out: Record<string, unknown> = { ...meta };
+    for (const f of META_FIELDS) {
+      const k = key("f", site, f);
+      if (!map.has(k)) continue;
+      const v = map.get(k);
+      if (f !== "state") out[f] = v ?? undefined;
+      else if (Array.isArray(v)) [out.status, out.statusAt, out.doneAt] = v as unknown[];
+    }
+    return cleanJobMeta(out) ?? meta;
+  }
+
+  /** Zapis wpisu i kluczy tych pól, które się zmieniły; pole bez zmian nie rusza zmiany z drugiego telefonu. W transakcji. */
+  function writeMeta(site: string, meta: JobMeta, prev?: JobMeta): void {
+    map.set(key("j", site), { ...toStored(meta), sig: jobSig(meta) });
+    for (const f of META_FIELDS) {
+      const k = key("f", site, f);
+      const want = fieldValue(meta, f);
+      const have = map.has(k) ? map.get(k) : prev ? fieldValue(prev, f) : want;
+      if (!same(want, have)) map.set(k, want);
+    }
   }
 
   const get = (site: string): Job | undefined => all().get(site);
@@ -82,12 +116,21 @@ export function createYJobs(doc: Y.Doc) {
       next.doneAt = patch.status === "done" || patch.status === "paid" ? (prev ? doneTime(prev) : undefined) ?? now : undefined;
     }
     // Zmiana treści dla klienta unieważnia wcześniejszy podpis na potwierdzeniu (H3.5).
-    if (prev && (("scope" in patch && patch.scope !== prev.scope) || ("margin" in patch && patch.margin !== prev.margin)) && !("changedAt" in patch)) next.changedAt = now;
+    const contentChanged = prev !== undefined && (("scope" in patch && patch.scope !== prev.scope) || ("margin" in patch && patch.margin !== prev.margin)) && !("changedAt" in patch);
+    if (contentChanged) next.changedAt = now;
     const clean = cleanJobMeta(next);
     if (!clean) return false;
     const marginChanged = prev !== undefined && clean.margin !== prev.margin;
     doc.transact(() => {
-      map.set(key("j", site), toStored(clean));
+      // Znacznik zmiany też osobno: wpis `j` z drugiego telefonu mógłby go cofnąć i podpis byłby znów ważny.
+      const stamp = map.get(key("c", site));
+      if (contentChanged) map.set(key("c", site), now);
+      // „Cofnij” oddaje poprzedni znacznik, o ile od tamtej pory nikt go nie ruszył.
+      else if ("changedAt" in patch && stamp !== undefined && stamp === (map.get(key("j", site)) as Partial<JobMeta> | undefined)?.changedAt) {
+        if (clean.changedAt === undefined) map.delete(key("c", site));
+        else map.set(key("c", site), clean.changedAt);
+      }
+      writeMeta(site, clean, prev);
       if (!prev || marginChanged) map.set(key("q", site, "unitPrices"), true);
     }, JOBS_ORIGIN);
     return true;
@@ -182,7 +225,7 @@ export function createYJobs(doc: Y.Doc) {
     doc.transact(() => {
       map.delete(key("j", site));
       map.delete(key("c", site));
-      for (const k of [...map.keys()]) if (k.startsWith(key("q", site, ""))) map.delete(k);
+      for (const k of [...map.keys()]) if (k.startsWith(key("q", site, "")) || k.startsWith(key("f", site, ""))) map.delete(k);
       for (const i of prev.items) map.delete(key("i", site, i.id));
     }, JOBS_ORIGIN);
     return prev;
@@ -193,7 +236,7 @@ export function createYJobs(doc: Y.Doc) {
     const meta = cleanJobMeta(job);
     if (!meta) return;
     doc.transact(() => {
-      map.set(key("j", site), toStored(meta));
+      writeMeta(site, meta);
       for (const [f, v] of Object.entries(cleanQuoteDoc(job.doc) ?? {})) map.set(key("q", site, f), v);
       for (const i of job.items) {
         const it = isId(i.id) ? cleanQuoteItem(i, i.id) : null;
@@ -220,7 +263,7 @@ export function createYJobs(doc: Y.Doc) {
         const meta = cleanJobMeta(data);
         if (!meta) continue;
         const known = map.has(key("j", site));
-        if (!known) map.set(key("j", site), toStored(meta));
+        if (!known) writeMeta(site, meta);
         const quote = cleanQuoteDoc((data as Partial<Job>).doc) ?? {};
         const otherCurrency = known && map.get(key("q", site, "currency")) !== (quote as Partial<QuoteDoc>).currency;
         let changed = false;

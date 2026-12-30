@@ -55,6 +55,14 @@ const SEP = "\u0001";
 
 export const recordKey = (site: string, day: string) => ["r", site, day].join(SEP);
 export const isRecordKey = (key: string) => key.startsWith(`r${SEP}`);
+/** Osobne klucze godziny wejścia i wyjścia: odhaczanie na drugim telefonie przepisuje cały wpis `r` i gubiło obie (B5). */
+export const enterKey = (site: string, day: string) => ["a", site, day].join(SEP);
+export const leaveKey = (site: string, day: string) => ["l", site, day].join(SEP);
+/** Dzień klucza wpisu, wejścia albo wyjścia; `null` = inny klucz mapy. */
+export const checkKeyDay = (key: string): string | null => {
+  const [kind, site, day] = key.split(SEP);
+  return (kind === "r" || kind === "a" || kind === "l") && site && day ? day : null;
+};
 
 /** Do której godziny po północy wejście z wczoraj uznajemy za trwające. */
 const NIGHT_END_HOUR = 5;

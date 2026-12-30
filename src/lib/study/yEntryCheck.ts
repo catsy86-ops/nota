@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { cleanCheckItems, cleanRecord, isRecordKey, keepFrom, RECORD_KEYS, recordKey, type CheckItem, type CheckRecord } from "./entryCheck";
+import { checkKeyDay, cleanCheckItems, cleanRecord, enterKey, isRecordKey, keepFrom, leaveKey, RECORD_KEYS, recordKey, type CheckItem, type CheckRecord } from "./entryCheck";
 import { BASE_TRADE, TRADE_IDS, tradePack } from "./trades/registry";
 import type { TradeId } from "./trades/types";
 
@@ -7,7 +7,8 @@ import type { TradeId } from "./trades/types";
  * Lista przed wejściem w Y.Doc notatek — synchronizacja, plik i kopia jak reszta danych. Mapa
  * `studyEntryCheck`: klucz `items` = własna lista punktów hydraulika (cała lista, ostatni zapis wygrywa),
  * `items:<branża>` = własna lista innej branży,
- * klucze `r␁budowa␁dzień` = odhaczenia dnia. Osobno od `yStudy.ts`, bo ten moduł jest w paczce
+ * klucze `r␁budowa␁dzień` = odhaczenia dnia, `a␁budowa␁dzień` i `l␁budowa␁dzień` = godzina wejścia i wyjścia (ms,
+ * 0 = cofnięte). Godziny są też w `r` dla starszej wersji; własny klucz ma pierwszeństwo. Osobno od `yStudy.ts`, bo ten moduł jest w paczce
  * startowej, a lista ładuje się dopiero z Dziennikiem.
  */
 
@@ -53,11 +54,21 @@ export function createYEntryCheck(doc: Y.Doc) {
     const records = new Map<string, CheckRecord>();
     for (const [k, v] of map.entries()) {
       if (!isRecordKey(k)) continue;
-      const r = cleanRecord(v);
+      const r = withPresence(cleanRecord(v));
       if (r && recordKey(r.site, r.day) === k) records.set(k, r);
     }
     snapshot = { lists, records };
     return snapshot;
+  }
+
+  /** Godziny z własnych kluczy zamiast tych z wpisu; brak klucza = dzień zapisany starszą wersją. */
+  function withPresence(r: CheckRecord | null): CheckRecord | null {
+    if (!r) return null;
+    const own = (key: string, old: number | undefined) => {
+      const v = map.get(key);
+      return typeof v === "number" ? (v > 0 ? v : undefined) : old;
+    };
+    return cleanRecord({ ...r, at: own(enterKey(r.site, r.day), r.at), leftAt: own(leaveKey(r.site, r.day), r.leftAt) });
   }
 
   function subscribe(cb: () => void): () => void {
@@ -76,12 +87,15 @@ export function createYEntryCheck(doc: Y.Doc) {
     const foreign = prev && typeof prev === "object"
       ? Object.fromEntries(Object.entries(prev as Record<string, unknown>).filter(([k]) => !RECORD_KEYS.includes(k)))
       : {};
+    const known = get().records.get(key);
     doc.transact(() => {
       map.set(key, { ...foreign, ...clean });
+      // Tylko godzina zmieniona tutaj: samo odhaczenie nie rusza wejścia ani wyjścia z drugiego telefonu.
+      if (clean.at !== known?.at) map.set(enterKey(clean.site, clean.day), clean.at ?? 0);
+      if (clean.leftAt !== known?.leftAt) map.set(leaveKey(clean.site, clean.day), clean.leftAt ?? 0);
       for (const [k, v] of Array.from(map.entries())) {
-        if (!isRecordKey(k)) continue;
-        const r = cleanRecord(v);
-        if (!r || r.day < from) map.delete(k);
+        const day = checkKeyDay(k);
+        if (day !== null && (day < from || (isRecordKey(k) && !cleanRecord(v)))) map.delete(k);
       }
     }, ENTRY_CHECK_ORIGIN);
   }

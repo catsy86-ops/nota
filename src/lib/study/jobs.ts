@@ -62,7 +62,7 @@ export interface JobMeta {
 
 export const JOB_ENTRY_V = 1;
 // `items` i `doc` — `cleanJobMeta` dostaje też całe zlecenie (przywracanie, kopia); to nie są nieznane pola.
-const JOB_KNOWN = ["status", "statusAt", "doneAt", "scope", "term", "margin", "created", "changedAt", "paidAmount", "items", "doc"] as const;
+const JOB_KNOWN = ["status", "statusAt", "doneAt", "scope", "term", "margin", "created", "changedAt", "paidAmount", "items", "doc", "sig"] as const;
 const QUOTE_ITEM_KNOWN = ["id", "kind", "name", "qty", "unit", "price", "order"] as const;
 
 export interface QuoteItem {
@@ -127,6 +127,13 @@ export function cleanJobMeta(raw: unknown): JobMeta | null {
     ...(extra ? { extra } : {}),
   };
 }
+
+/**
+ * Odcisk pól, które mają też własne klucze (`yJobs.ts`). Starsza wersja przepisuje wpis z tym samym odciskiem, ale z innymi
+ * polami, więc niezgodność znaczy: ostatnia zmiana jest we wpisie, a nie w kluczach.
+ */
+export const jobSig = (j: JobMeta): string =>
+  fnv1a(JSON.stringify([j.status, j.statusAt, j.doneAt, j.scope, j.term, j.margin, j.paidAmount].map((v) => v ?? null)));
 
 /** Pozycja wyceny → czysta albo `null` (bez nazwy, ilości albo ceny). Cena 0 zł jest dozwolona („gratis”). */
 export function cleanQuoteItem(raw: unknown, id: string): QuoteItem | null {
