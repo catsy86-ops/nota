@@ -29,6 +29,9 @@ const sameBrush = (a: Brush, b: Brush) => a.kind === b.kind && (a.kind !== "type
  * dopóki jest co przewijać. Pędzle to grupa radio wg ARIA: jeden przystanek
  * tabulatora, strzałki wybierają sąsiedni.
  */
+/** Telefon (U2.11): podpis pod ikoną, bo same ikony nic nie mówiły. */
+const CAPTION = "max-sm:min-w-14 max-sm:flex-col max-sm:gap-0.5 max-sm:px-2 max-sm:text-2xs";
+
 export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPattern, patternPrimary = false, onTemplate }: BrushBarProps) {
   const options: Brush[] = [...types.map((t): Brush => ({ kind: "type", id: t.id })), { kind: "erase" }, { kind: "inspect" }];
   const activeIndex = Math.max(0, options.findIndex((o) => sameBrush(o, brush)));
@@ -67,12 +70,12 @@ export function BrushBar({ types, brush, onBrush, onEditType, onAddType, onPatte
         <Repeat className="size-4" /> Cykl
       </button>
       <button type="button" onClick={onTemplate}
-        className={cn("pressable shrink-0 flex items-center gap-1.5 px-3 h-12 rounded-card border border-border/60 bg-card hover:bg-muted text-sm font-medium font-display", focusRing)}>
-        <LayoutTemplate className="size-4" aria-hidden /> <span className="max-sm:sr-only">Szablon</span>
+        className={cn("pressable shrink-0 flex items-center gap-1.5 px-3 h-12 rounded-card border border-border/60 bg-card hover:bg-muted text-sm font-medium font-display", CAPTION, focusRing)}>
+        <LayoutTemplate className="size-4" aria-hidden /> Szablon
       </button>
       <button type="button" onClick={onAddType} aria-label="Dodaj rodzaj zmiany"
-        className={cn("pressable shrink-0 size-12 rounded-card border border-dashed border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted", focusRing)}>
-        <Plus className="size-5" />
+        className={cn("pressable shrink-0 h-12 sm:w-12 rounded-card border border-dashed border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted", CAPTION, focusRing)}>
+        <Plus className="size-4 sm:size-5" aria-hidden /><span className="sm:hidden">Dodaj</span>
       </button>
       <span aria-hidden className="w-px shrink-0 bg-border/70 my-2" />
       <div role="radiogroup" aria-label="Zmiana do naniesienia" className="flex shrink-0 gap-2 sm:shrink sm:flex-wrap short:shrink-0! short:flex-nowrap!" onKeyDown={onRadioKey}>
@@ -95,9 +98,9 @@ interface RadioProps {
 function ToolButton({ active, setEl, tabIndex, onClick, Icon, label }: RadioProps & { active: boolean; onClick: () => void; Icon: React.ComponentType<{ className?: string }>; label: string }) {
   return (
     <button type="button" role="radio" aria-checked={active} onClick={onClick} ref={setEl} tabIndex={tabIndex}
-      className={cn("pressable relative shrink-0 flex items-center justify-center gap-1.5 px-3 max-sm:px-0 max-sm:w-12 h-12 rounded-card border text-sm font-medium font-display", focusRing,
+      className={cn("pressable relative shrink-0 flex items-center justify-center gap-1.5 px-3 h-12 rounded-card border text-sm font-medium font-display", CAPTION, focusRing,
         active ? "border-foreground/50 bg-muted" : "border-border/60 bg-card hover:bg-muted")}>
-      <Icon className="size-4" /> <span className="max-sm:sr-only">{label}</span>
+      <Icon className="size-4" /> {label}
     </button>
   );
 }

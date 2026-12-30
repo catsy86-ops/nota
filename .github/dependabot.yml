@@ -3,7 +3,8 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: ["/", "/push-server", "/relay-server", "/signaling-server"]
+    # `/desktop`: Electron trafia do użytkownika, choć stoi w devDependencies (nie widzi go `npm audit --omit=dev`).
+    directories: ["/", "/desktop", "/push-server", "/relay-server", "/signaling-server"]
     schedule:
       interval: weekly
       day: monday

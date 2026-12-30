@@ -14,6 +14,8 @@ import { StudyDueRows } from "@/components/review/TodayCards";
 import { setRemindersLayout, effectiveRemindersLayout } from "@/lib/remindersLayout";
 import type { AgendaGroup } from "@/lib/reminderAgenda";
 import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
+import { reminderFields } from "@/lib/reminderActions";
+import { toastWithUndo } from "@/lib/undoToast";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { Note } from "@/hooks/useNotes";
 import type { useViewRoute } from "@/hooks/useViewRoute";
@@ -48,6 +50,13 @@ interface RemindersViewProps {
 /** Widok Terminy: nowy termin, układ (kafle / lista), grupy według terminu i prognoza serii. */
 export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes, reminderGroups, archivedRows, remindersLayout, openNote, updateNote, createReminderNote, attachReminder, renderGrid }: RemindersViewProps) {
   const filtered = isFiltering(filter);
+  /** Przypięcie zastępuje dotychczasowy termin notatki, więc ma „Cofnij” jak w Kalendarzu. */
+  const attachWithUndo: AttachReminder = (id, ...rest) => {
+    const target = reminderNotes.find((n) => n.id === id);
+    const before = target && reminderFields(target);
+    attachReminder(id, ...rest);
+    toastWithUndo("Zapisano termin", () => { if (before) updateNote(id, before); }, { icon: "🔔", rows: [id] });
+  };
   // Bez żadnego terminu nie ma czego filtrować ani układać: na telefonie pasek narzędzi ustępuje pustemu ekranowi (2.5).
   const nothingYet = !filtered && !reminderNotes.some((n) => n.reminder !== null);
   // 2.6: na szerokim ekranie obok listy stoją szczegóły — wybranego terminu, a bez wyboru (albo po „Gotowe”) pierwszego.
@@ -72,7 +81,7 @@ export function RemindersView({ go, filter, onFilter, shownNotes, reminderNotes,
               {/* „Nowy termin” stoi w główce (nowy plan 1.1); tu zostaje pasek narzędzi z układem. */}
               <PageActions>
                 <Suspense fallback={null}>
-                  <NewReminderButton notes={reminderNotes} onCreateNote={createReminderNote} onAttachReminder={attachReminder} />
+                  <NewReminderButton notes={reminderNotes} onCreateNote={createReminderNote} onAttachReminder={attachWithUndo} />
                 </Suspense>
               </PageActions>
               <ReminderFilterMenu notes={reminderNotes} value={filter} onChange={onFilter} />

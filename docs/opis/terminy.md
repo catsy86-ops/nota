@@ -255,6 +255,7 @@ Dział opisany w jednym miejscu. Przypomnienie to termin na notatce; z jego zapi
 
 ### Co robi
 - W widoku Terminy, w nagłówku obok przełącznika „Kafle / Lista”, jest przycisk **„Nowy termin”**. Otwiera dialog z tytułem, polem **Dzień** (kalendarz przeglądarki), **Godziną**, „Cały dzień”, powtarzaniem i „Do kiedy”. Zapis tworzy notatkę z terminem albo przypina termin do istniejącej notatki.
+- **Układ (U2.10, 2026-12-30):** dzień i godzina stoją w jednym rzędzie także na telefonie, pod nimi „Cały dzień” i powtarzanie. Podpowiedzi istniejących notatek są zwinięte pod „Przypnij do istniejącej notatki”, więc okno mieści się na ekranie 390 × 844. Test: `e2e/phone-screens.spec.ts`. Dzień wybrany ręcznie zostaje podczas pisania treści i ustępuje dopiero nowej dacie rozpoznanej w tekście (`onQuery`). Zaczętego terminu nie zamyka stuknięcie obok okna, a przypięcie do notatki z terminem ma „Cofnij” także w Terminach (`RemindersView.tsx`).
 - Dialog jest ten sam co w Kalendarzu. Różnica: pole **Dzień** działa też przy nowym terminie (wcześniej tylko przy edycji), bo w Terminach nie ma siatki dni, z której można by wziąć dzień.
 
 ### Gdzie jest

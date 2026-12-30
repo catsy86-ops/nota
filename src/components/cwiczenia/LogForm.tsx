@@ -248,7 +248,7 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   };
 
   return (
-    <form className="space-y-3 border-t border-dashed border-border pt-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <form className="space-y-3 border-t border-dashed border-border pt-4 first:border-t-0 first:pt-0" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <p className="ui-hint font-medium">Zapisz trening</p>
       {plans.length > 0 && (
         <label className="block text-sm">

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
 import { cn } from "@/lib/utils";
 import { haptic } from "@/lib/haptics";
+import { toastWithUndo } from "@/lib/undoToast";
 import { localDayKey } from "@/lib/dayDone";
 import { CURRENCY_SIGN, formatIn } from "@/lib/format/money";
 import { amountInput, dmyKey, parseAmount } from "@/lib/study/billing";
@@ -116,11 +117,13 @@ export function QuoteDocPanel({ siteId, job, signed, onSign, optionsOpen, onOpti
     haptic("selection");
   }
 
-  function mark(patch: { acceptedAt?: number; rejectedAt?: number; sentAt?: number }) {
+  function mark(patch: { acceptedAt?: number; rejectedAt?: number }, message: string) {
+    const before = { acceptedAt: doc?.acceptedAt, rejectedAt: doc?.rejectedAt };
     // Dokument ma numer i datę, zanim dostanie stan — tak samo jak przy PDF-ie.
     ensureQuoteNumber(siteId);
     setQuoteDoc(siteId, patch);
     haptic("selection");
+    toastWithUndo(message, () => setQuoteDoc(siteId, before));
   }
 
   /** Podpis składa się pod wyceną z numerem i datą; podpis złożony przed nadaniem numeru byłby unieważniony zmianą treści. */
@@ -259,12 +262,12 @@ export function QuoteDocPanel({ siteId, job, signed, onSign, optionsOpen, onOpti
             <PenLine className="size-4" aria-hidden />{signed ? "Podpisana przez klienta" : "Podpis pod wyceną"}
           </Button>
           {state !== "accepted" && (
-            <Button type="button" variant="outline" size="sm" onClick={() => mark({ acceptedAt: Date.now() })} className="coarse:h-11" data-testid="quote-accept">
+            <Button type="button" variant="outline" size="sm" onClick={() => mark({ acceptedAt: Date.now() }, "Wycena przyjęta")} className="coarse:h-11" data-testid="quote-accept">
               {signed ? "Oznacz jako przyjętą" : "Klient przyjął"}
             </Button>
           )}
           {state !== "rejected" && state !== "draft" && (
-            <Button type="button" variant="outline" size="sm" onClick={() => mark({ rejectedAt: Date.now() })} className="coarse:h-11" data-testid="quote-reject">Klient odrzucił</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => mark({ rejectedAt: Date.now() }, "Wycena odrzucona")} className="coarse:h-11" data-testid="quote-reject">Klient odrzucił</Button>
           )}
         </div>
       )}

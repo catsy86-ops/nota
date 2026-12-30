@@ -208,6 +208,7 @@ Dział opisany w jednym miejscu; zmiany z przeglądu L1–L20 są już uwzględn
   Formularz: nazwa, dawka, pora, „Przypominaj codziennie o” z godziną (domyślnie 7:30 / 12:00 / 20:00 wg pory).
   Usunięcie z „Cofnij”, które przywraca odżywkę i jej przypomnienie z kosza.
 - **Trening** (karta, nad dietą):
+  - **Kolejność (U2.9, 2026-12-30):** na górze zapis serii, a lista „Plan dni” i dodawanie planu są pod progresem. Formularz planu jest zwinięty pod „Nowy dzień planu” (`AddPlanForm`), bo lista wszystkich ćwiczeń zajmowała dwa ekrany telefonu. Test: `e2e/phone-screens.spec.ts`.
   - **Plan dni:** lista dni z ćwiczeniami i celem (np. „Klatka · 3 × 10”). Dodawanie: nazwa, ćwiczenia z katalogu (do 12), cel serii i powtórek. Usuwanie z „Cofnij”.
   - **Zapis treningu:** wybór ćwiczenia z katalogu (pogrupowane: klatka, biceps, triceps), wskazówka wykonania, 3 serie na start (do 30).
     Każda seria: powtórki (całkowite, 1–100) i ciężar w kg (co 0,5, opcjonalny). Uwagi do 200 znaków. Zapis w bieżącej godzinie, dziś.

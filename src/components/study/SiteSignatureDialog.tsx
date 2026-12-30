@@ -89,7 +89,7 @@ export function SiteSignatureDialog({ site, rooms, scope, stale, open, onOpenCha
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
-      <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="site-signature" lang={signing ? lang : undefined}>
+      <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="site-signature" onInteractOutside={(e) => { if (signing && !empty) e.preventDefault(); }} lang={signing ? lang : undefined}>
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle className="flex items-center gap-1.5">
             <PenLine className="size-5 shrink-0 text-primary-ink" aria-hidden />{signing ? t("Podpis klienta") : "Podpis klienta"}
@@ -154,7 +154,7 @@ export function SiteSignatureDialog({ site, rooms, scope, stale, open, onOpenCha
             </figure>
             <ResponsiveDialogFooter className="grid grid-cols-2 gap-2 sm:grid sm:space-x-0">
               <Button type="button" variant="outline" onClick={() => remove(current)} className="pressable coarse:h-11">Usuń podpis</Button>
-              <Button type="button" onClick={() => setRedo(true)} className="pressable coarse:h-11">Podpisz ponownie</Button>
+              <Button type="button" onClick={() => { setEmpty(true); setRedo(true); }} className="pressable coarse:h-11">Podpisz ponownie</Button>
             </ResponsiveDialogFooter>
           </div>
         )}

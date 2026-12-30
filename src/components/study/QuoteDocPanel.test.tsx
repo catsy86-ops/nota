@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 const toastMock = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn(), warning: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toastMock }));
 
+import * as undoToast from "@/lib/undoToast";
 import { QuoteDocPanel } from "./QuoteDocPanel";
 import { SiteJobPanel } from "./SiteJobPanel";
 import { getJobs, saveQuoteItem, setJobMeta, setQuoteDoc, useJob } from "@/lib/study/jobsStore";
@@ -50,6 +51,17 @@ describe("QuoteDocPanel: numer i stan (3.1, 3.5)", () => {
     // Ważność domyślna (+14 dni) nie jest zapisywana — nadanie numeru nie zmienia treści dla klienta.
     expect(doc()?.validUntil).toBeUndefined();
     expect((screen.getByLabelText("Wycena ważna do") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("„Cofnij” po „Klient przyjął” przywraca poprzedni stan wyceny", () => {
+    const undo = vi.spyOn(undoToast, "toastWithUndo").mockReturnValue("t");
+    render(<Host />);
+    fireEvent.click(screen.getByTestId("quote-accept"));
+    expect(doc()?.acceptedAt).toBeDefined();
+    act(() => { undo.mock.calls[0][1](); });
+    undo.mockRestore();
+    expect(doc()?.acceptedAt).toBeUndefined();
+    expect(screen.getByTestId("quote-accept")).toBeTruthy();
   });
 
   it("zmiana „ważna do” zapisuje datę", () => {

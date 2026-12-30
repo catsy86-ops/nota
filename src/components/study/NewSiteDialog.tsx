@@ -122,7 +122,8 @@ export function NewSiteDialog({ open, onOpenChange, dir, onCreated, initialJob =
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
-      <DialogContent className="sm:max-w-sm">
+      {/* Wpisanych danych klienta nie kasuje przypadkowe stuknięcie obok okna. */}
+      <DialogContent className="sm:max-w-sm" onInteractOutside={(e) => { if (Object.values(form).some((v) => v.trim())) e.preventDefault(); }}>
         <DialogHeader>
           <DialogTitle>{job ? "Nowe zlecenie" : "Nowa budowa"}</DialogTitle>
           <DialogDescription>

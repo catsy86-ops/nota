@@ -1,7 +1,8 @@
 import { olderDevices, SCHEMA_VERSION } from "@/lib/formatSchema";
 import { pairLink, pairTextIsV3 } from "@/lib/pairLink";
 import { publicOrigin } from "@/lib/publicOrigin";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { scheduleClipboardClear } from "@/lib/clipboardClear";
 import { lazyPart } from "@/lib/lazyOptional";
 import { QRCodeSVG } from "qrcode.react";
 import { Suspense } from "react";
@@ -59,6 +60,7 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [replacing, setReplacing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const cancelClear = useRef<() => void>(() => {});
   // S1.5(b): kod i QR dają cały dokument, więc nie wiszą na ekranie bez potrzeby (podgląd przez ramię, zrzut, udostępnianie ekranu).
   const [revealed, setRevealed] = useState(false);
   useEffect(() => {
@@ -168,6 +170,9 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
     if (!syncState.code) return;
     try {
       await navigator.clipboard.writeText(syncState.code);
+      // Kod wpuszcza do grupy, więc nie zostaje w schowku (jak kod awaryjny Skarbca).
+      cancelClear.current();
+      cancelClear.current = scheduleClipboardClear(syncState.code);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {

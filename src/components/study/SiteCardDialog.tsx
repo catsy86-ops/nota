@@ -3,6 +3,7 @@ import { SitePlansRow } from "./SitePlansRow";
 import { Activity, lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Archive, ArchiveRestore, BookOpen, Copy, Wrench, ChevronDown, Clock, ClipboardCheck, FileText, KeyRound, ListFilter, MapPin, MessageSquare, Navigation, Package, Phone, Send, Plus, Camera, PackageX, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
+import { leaveField } from "./settleFields";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -88,7 +89,7 @@ const SiteServicePanel = lazy(() => import("./SiteServicePanel").then((m) => ({ 
  * Archiwum chowa budowę z pigułek — wpisy zostają na osi czasu.
  */
 export function SiteCardDialog({
-  siteId, onOpenChange, onShowEntries, onReport, onNewEntry,
+  siteId, onOpenChange, onExited, onShowEntries, onReport, onNewEntry,
 }: {
   /** Otwarta karta; `null` = zamknięta. */
   siteId: string | null;
@@ -97,6 +98,8 @@ export function SiteCardDialog({
   onReport: (siteId: string) => void;
   /** „+ Wpis tutaj” — arkusz nowego wpisu z tą budową. */
   onNewEntry: (siteId: string) => void;
+  /** Okno zniknęło z ekranu (po animacji zamykania). */
+  onExited?: () => void;
 }) {
   const journal = useStudyJournal();
   const boss = useStudySlice((s) => s.boss);
@@ -190,6 +193,7 @@ export function SiteCardDialog({
 
   function close(open: boolean) {
     if (!open && blockedByError()) return;
+    if (!open) leaveField();
     if (!open && canViewTransition() && !prefersReducedMotion()) {
       withViewTransition(() => {
         if (persistDirty()) toast.success("Zapisano kartę budowy");
@@ -204,6 +208,7 @@ export function SiteCardDialog({
   /** „Pokaż wpisy”, „Raport” i „+ Wpis tutaj” zamykają kartę w rodzicu — najpierw zapis, potem przejście. */
   function leaveTo(go: (siteId: string) => void) {
     if (!site || blockedByError()) return;
+    leaveField();
     persistDirty();
     go(site.id);
   }
@@ -261,6 +266,8 @@ export function SiteCardDialog({
         // Komputer: stan i akcje stoją po lewej, zakładki po prawej, każda kolumna przewija się sama. Stała wysokość, żeby okno nie skakało przy zmianie zakładki.
         className="max-h-sheet gap-0 overflow-y-auto overflow-x-hidden p-0 phone:pb-0 sm:max-w-md lg:h-184 lg:max-w-4xl lg:grid-cols-[20rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden"
         data-testid="site-card"
+        // Woła się po zdjęciu okna z ekranu, przed oddaniem fokusu.
+        onCloseAutoFocus={() => onExited?.()}
         // Esc w polu z własną obsługą (np. zmiana nazwy pomieszczenia) anuluje edycję, nie zamyka karty.
         onEscapeKeyDown={(e) => { if (e.target instanceof Element && e.target.closest("[data-own-escape]")) e.preventDefault(); }}
       >

@@ -76,7 +76,7 @@ export function MeasureSignatureDialog({ site, measure, open, onOpenChange }: { 
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!saving) onOpenChange(o); }}>
-      <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="measure-signature">
+      <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="measure-signature" onInteractOutside={(e) => { if (signing && !empty) e.preventDefault(); }}>
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle className="flex items-center gap-1.5 font-display text-lg">
             <PenLine className="size-5 shrink-0 text-primary-ink" aria-hidden />Podpis pod pomiarami

@@ -207,7 +207,8 @@ async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions,
       onProgress: run.onProgress,
       signal: run.signal,
       // Metadane skarbca w transakcji końcowej, razem z usunięciem starych notatek (Z-16.2, uwaga do P1).
-      keep: plan.keep,
+      // Notatka, z której zdjęto blokadę w trakcie zapisu zdjęć, nie jest już wstrzymana, a w `stored` jej nie ma: zostaje.
+      keep: new Set([...plan.keep, ...[...early].filter((id) => !plan.withheld.has(id))]),
       final: isValidMeta(vault) && !plan.keepVault ? () => { yjsStore.setVaultMeta(vault); yjsStore.replaceRetired(retired); } : undefined,
     });
   } catch (err) {

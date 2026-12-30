@@ -2,7 +2,7 @@ import { Input } from "@/components/ui/input";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
-import { Repeat, Trash, StickyNote, Plus, Bell, SkipForward } from "lucide-react";
+import { ChevronDown, Repeat, Trash, StickyNote, Plus, Bell, SkipForward } from "lucide-react";
 import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -152,6 +152,8 @@ export function ReminderQuickAddDialog({
   // Ręczna zmiana pola godziny wygrywa z godziną z języka naturalnego („jutro 15:00”) — K0.2.
   const [timeTouched, setTimeTouched] = useState(false);
 
+  const [attachOpen, setAttachOpen] = useState(false);
+
   const isEdit = !!edit;
 
   // Dialog zostaje zamontowany: przy każdym otwarciu na nowy dzień godzina startowa liczy się od nowa.
@@ -201,6 +203,13 @@ export function ReminderQuickAddDialog({
     setTimeTouched(true);
   }
 
+  /** Dzień wybrany ręcznie zostaje podczas pisania; ustępuje dopiero nowej dacie rozpoznanej w tekście. */
+  function onQuery(next: string) {
+    const date = parseQuickAdd(next)?.date;
+    if (date && (!parsed?.date || dayKey(date) !== dayKey(parsed.date))) setDayOverride(null);
+    setQuery(next);
+  }
+
   function reset() {
     setQuery("");
     setTime(startTime ?? defaultReminderTimeFor(day));
@@ -210,6 +219,7 @@ export function ReminderQuickAddDialog({
     setAllDay(false);
     setUntilText("");
     setLead(undefined);
+    setAttachOpen(false);
     setDayOverride(null);
   }
 
@@ -275,6 +285,8 @@ export function ReminderQuickAddDialog({
         className={DIALOG_CLASS}
         onOpenAutoFocus={isEdit ? (e) => e.preventDefault() : undefined}
         onKeyDown={handleShortcut}
+        // Zaczętego terminu nie kasuje przypadkowe stuknięcie obok okna.
+        onInteractOutside={(e) => { if (!isEdit && query.trim()) e.preventDefault(); }}
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -293,7 +305,7 @@ export function ReminderQuickAddDialog({
             <input
               autoFocus
               value={query}
-              onChange={(e) => { setQuery(e.target.value); setDayOverride(null); }}
+              onChange={(e) => onQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && title) { e.preventDefault(); handleCreate(); } }}
               placeholder="Co masz do zrobienia?"
               aria-label="Treść nowej notatki z terminem"
@@ -309,14 +321,11 @@ export function ReminderQuickAddDialog({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground coarse:min-h-11">
-            <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-4 accent-primary coarse:size-5" />
-            Cały dzień
-          </label>
+        {/* U2.10: dzień i godzina w jednym rzędzie także na telefonie, pod nimi „Cały dzień” i powtarzanie. */}
+        <div className="flex gap-3">
           {/* Dzień wybiera się tutaj (kalendarz przeglądarki), a nie przez przeciąganie — telefon tego nie obsługuje (P0 planu). Działa też przy nowym terminie, także z Terminów, które nie mają siatki dni. */}
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Dzień:
+          <label className="flex min-w-0 flex-[3] flex-col gap-1 text-xs text-muted-foreground">
+            Dzień
             <Input
               type="date"
               value={format(effectiveDay, "yyyy-MM-dd")}
@@ -325,21 +334,27 @@ export function ReminderQuickAddDialog({
                 if (y && m && d) setDayOverride(new Date(y, m - 1, d));
               }}
               aria-label="Dzień przypomnienia"
-              className="h-9 w-auto text-foreground coarse:h-11"
+              className="h-9 w-full min-w-0 text-foreground coarse:h-11"
             />
           </label>
           {!allDay && (
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Godzina:
+          <label className="flex min-w-0 flex-[2] flex-col gap-1 text-xs text-muted-foreground">
+            Godzina
             <Input
               type="time"
               value={effectiveTime}
               onChange={(e) => { setTime(e.target.value); setTimeTouched(true); }}
               aria-label="Godzina przypomnienia"
-              className="h-9 w-auto text-foreground coarse:h-11"
+              className="h-9 w-full min-w-0 text-foreground coarse:h-11"
             />
           </label>
           )}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <label className="flex items-center gap-2 text-xs text-muted-foreground coarse:min-h-11">
+            <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-4 accent-primary coarse:size-5" />
+            Cały dzień
+          </label>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <Repeat className="size-3.5" />
             <span className="sr-only">Powtarzanie</span>
@@ -429,10 +444,11 @@ export function ReminderQuickAddDialog({
 
             {suggestions.length > 0 && (
               <div className="space-y-1.5">
-                <p className="ui-hint">
-                  albo przypnij do istniejącej
-                </p>
-                <ul className="space-y-1 max-h-44 overflow-y-auto">
+                <Button type="button" variant="ghost" size="sm" className="w-full justify-start gap-1.5 text-muted-foreground coarse:h-11" aria-expanded={attachOpen} onClick={() => setAttachOpen((o) => !o)}>
+                  <ChevronDown className={cn("size-4 transition-transform", attachOpen && "rotate-180")} aria-hidden />
+                  Przypnij do istniejącej notatki
+                </Button>
+                {attachOpen && <ul className="space-y-1 max-h-44 overflow-y-auto">
                   {suggestions.map((n) => (
                     <li key={n.id}>
                       <button
@@ -453,7 +469,7 @@ export function ReminderQuickAddDialog({
                       </button>
                     </li>
                   ))}
-                </ul>
+                </ul>}
               </div>
             )}
           </>

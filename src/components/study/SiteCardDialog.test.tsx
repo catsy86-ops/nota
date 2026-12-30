@@ -55,6 +55,19 @@ afterEach(async () => {
   await yjsStore.resetForTests();
 });
 
+describe("SiteCardDialog — pole pisane w chwili zamknięcia", () => {
+  it("zakres prac zapisuje się także przy Escape, bez wyjścia z pola", async () => {
+    saveSiteCard(id, PELNA);
+    setJobMeta(id, {});
+    otworz();
+    const pole = (await screen.findByText("Co zrobić", {}, { timeout: 15_000 })).closest("label")!.querySelector("textarea")!;
+    act(() => pole.focus());
+    fireEvent.change(pole, { target: { value: "Wymiana pionu" } });
+    zamknij();
+    await waitFor(() => expect(getJobs().get(id)?.scope).toBe("Wymiana pionu"));
+  });
+});
+
 describe("SiteCardDialog — nagłówek i szybkie akcje", () => {
   it("bez budowy (albo z nieznaną) okna nie ma", () => {
     otworz(null);

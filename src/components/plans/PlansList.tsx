@@ -4,6 +4,7 @@ import { HardHat, ImagePlus, Plus, Ruler, Search, Spline, Trash } from "lucide-r
 import { DelayedSpinner } from "@/components/DelayedSpinner";
 import { EmptyIllustration } from "@/components/EmptyIllustration";
 import { StatusPanel } from "@/components/StatusPanel";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { PageActions } from "@/components/PageActions";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
@@ -42,6 +43,7 @@ const TOOLS_FROM = 4;
  * `loaded` — dokument wczytał się z dysku; wcześniej pusta lista nie znaczy „brak analiz” (plan końcowy P1).
  */
 export function PlansList({ plans, loaded, onOpen, onNew }: { plans: PlanData[]; loaded: boolean; onOpen: (pid: string) => void; onNew: () => void }) {
+  const mobile = useIsMobile();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
   const siteDir = useSiteDirectory();
@@ -63,12 +65,12 @@ export function PlansList({ plans, loaded, onOpen, onNew }: { plans: PlanData[];
     if (entries) toastWithUndo(`Usunięto analizę „${d.project.name}”`, () => restorePlan(entries));
   }
 
+  const newButton = <Button size="sm" onClick={onNew} className="pressable shrink-0 coarse:h-11"><Plus className="mr-1.5 size-4" aria-hidden />Nowa analiza</Button>;
+
   return (
     <section aria-label="Analizy planów" className="space-y-3" data-testid="plans-list">
-      {/* Opis działu jest w główce (`ViewTitle`), „Nowa analiza” w jej akcjach (nowy plan 1.1); na telefonie sam plus, bo obok stoi przełącznik branży i podpis łamał główkę na trzy rzędy. */}
-      <PageActions>
-        <Button size="sm" onClick={onNew} aria-label="Nowa analiza" className="pressable shrink-0 coarse:h-11 max-sm:w-11 max-sm:px-0"><Plus className="size-4 sm:mr-1.5" aria-hidden /><span className="max-sm:hidden">Nowa analiza</span></Button>
-      </PageActions>
+      {/* Opis działu jest w główce (`ViewTitle`), „Nowa analiza” w jej akcjach (nowy plan 1.1); na telefonie nad listą, bo w główce obok branży i narzędzi spadał do nowej linii i przesuwał zakładki (U2.2). */}
+      {mobile ? <div className="flex justify-end">{newButton}</div> : <PageActions>{newButton}</PageActions>}
       {plans.length > 0 && (
         <p className="text-sm text-muted-foreground">
           {shown.length < plans.length && `${shown.length} z `}{plans.length} {pluralPl(plans.length, ["analiza", "analizy", "analiz"])}

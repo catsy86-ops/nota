@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { WeatherFill } from "./WeatherFill";
+import { cardVariant } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Stat } from "@/components/ui/stat";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ import { Activity, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { trackUse } from "@/lib/study/usage";
 import { measureSpan, startPerfProbe } from "@/lib/perf";
 import { prefetchPdfWhenIdle } from "@/lib/study/pdfOffline";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ViewErrorBoundary } from "@/components/ViewErrorBoundary";
 import { hiddenViewsStore, useHiddenViews, isViewShown } from "@/lib/hiddenViews";
@@ -61,7 +63,8 @@ import { toast } from "sonner";
  * Pasek opanowania (nowy plan 3.5): jeden odcinek na moduł zamiast 18 kwadracików.
  * Ciemna część to „Umiem”, jasna „W trakcie”. Tematy są na Tablicy, tu tylko postęp i pieczątka.
  */
-const TAB = "shrink-0 flex-1 sm:flex-none coarse:min-h-11";
+/** Telefon: mniejszy tekst i ciaśniej, żeby pięć zakładek mieściło się na szerokości ekranu (U2.2). */
+const TAB = "shrink-0 flex-1 max-sm:px-1.5 max-sm:text-xs sm:flex-none coarse:min-h-11";
 
 function MasteryStrip() {
   const study = useStudy();
@@ -233,7 +236,8 @@ function StudyScreen() {
   const leaveCard = (closed: boolean) => {
     const back = closed && cardFromHome.current;
     cardFromHome.current = false;
-    if (back) setTab("site");
+    // Od razu, bo zaraz potem okno oddaje fokus przyciskowi na „Budowie”, a ukrytemu by się nie dało.
+    if (back) flushSync(() => setTab("site"));
   };
   // PR1: „Opisz” w dymku po zdjęciu usterki. Kolejka zdjęć zna tylko nazwę budowy, a jej odbiorca ustawia się raz — stąd ref.
   const openFaults = (siteName: string) => {
@@ -323,6 +327,34 @@ function StudyScreen() {
   // Telefon (Faza 3 planu wyglądu): narzędzia Pracy za przyciskiem obok tytułu, rozwijane nad zakładkami — nie dwa rzędy
   // pigułek nad treścią. Rozwijany rząd, nie okienko: Wysokości i Kalkulatory trzymają własne okna w swoim przycisku.
   const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement>(null);
+  // Stuknięcie w treść Pracy albo przejście tam klawiaturą zamyka panel.
+  // Panel zasłania zakładki, więc znika też po zamknięciu okna narzędzia: okno oddaje fokus do panelu, a my dalej na klucz.
+  useEffect(() => {
+    if (!toolsOpen) return;
+    let inTool = false;
+    const leave = () => { setToolsOpen(false); document.querySelector<HTMLElement>("[aria-controls='work-tools']")?.focus(); };
+    const close = (e: Event) => {
+      const t = e.target as Element | null;
+      if (e.type === "focusin" && t?.closest("[role='dialog']")) { inTool = true; return; }
+      // Fokus wrócił z okna: do panelu albo, w Safari, do treści strony. Po `returnFocus`, które jeszcze sprawdza, czy doszedł.
+      if (e.type === "focusin" && inTool) { inTool = false; setTimeout(leave); return; }
+      if (t && !toolsRef.current?.contains(t) && toolsRef.current?.parentElement?.contains(t)) setToolsOpen(false);
+    };
+    // Escape działa też z klucza; okno nad panelem samo zużywa klawisz (`defaultPrevented`). Fokus wraca na klucz.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      leave();
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [toolsOpen]);
   // `run` wymusza świeży start, także gdy ćwiczysz ten sam temat drugi raz.
   const [run, setRun] = useState(0);
   // Problem zamieniony w pytanie (§4.2): jeden dialog dla całego ekranu, otwierany zdarzeniem.
@@ -435,7 +467,7 @@ function StudyScreen() {
   );
 
   return (
-    <div className="space-y-6" data-testid="study-view">
+    <div className="relative space-y-6" data-testid="study-view">
       <WorkGuide />
       <CustomQuestionsDialog open={ownOpen} onOpenChange={setOwnOpen} prefill={prefill} />
       {/* Rząd tytułu: na telefonie i tablecie klucz rozwija narzędzia pod tytułem; od `lg` skróty stoją wprost obok tytułu (węziej na niego nachodziły)
@@ -449,9 +481,10 @@ function StudyScreen() {
           <div className="max-lg:hidden"><TradeContext value={trade}><StudyTools onStats={() => setStatsOpen(true)} /></TradeContext></div>
         </div>
       </PageActions>
-      <div id="work-tools" hidden={!toolsOpen} className="-mt-2 lg:hidden"><TradeContext value={trade}><StudyTools onStats={() => setStatsOpen(true)} /></TradeContext></div>
+      {/* U2.3: panel nad treścią, nie w niej — rozwinięcie spychało zakładki o 126 px. */}
+      <div id="work-tools" ref={toolsRef} hidden={!toolsOpen} className={cn(cardVariant("plain"), "absolute inset-x-0 -top-2 z-raised p-3 shadow-elevation-3 lg:hidden")}><TradeContext value={trade}><StudyTools onStats={() => setStatsOpen(true)} /></TradeContext></div>
       {/* Jedno okno statystyk dla wszystkich zakładek — otwiera je menu z kluczem. */}
-      {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
+      {statsUsed && <Suspense fallback={null}><StudyStatsDialog open={statsOpen} onOpenChange={setStatsOpen} onPractice={() => { setStatsOpen(false); setToolsOpen(false); changeScope({ kind: "all" }); setTab("quiz"); }} /></Suspense>}
       <PressureRunWatcher />
       <CompanyDialog />
       <RunningTestCards />

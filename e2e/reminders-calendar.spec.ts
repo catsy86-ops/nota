@@ -143,6 +143,7 @@ test("termin można przypiąć do istniejącej notatki zamiast tworzyć nową", 
   await page.getByRole("button", { name: "Dodaj termin" }).click();
   await page.getByLabel("Godzina przypomnienia").fill("23:45");
 
+  await page.getByRole("button", { name: "Przypnij do istniejącej notatki" }).click();
   await page.getByRole("button", { name: /Zadzwonic do ksiegowej/ }).click();
 
   await expect(page.getByText("Zapisano termin")).toBeVisible();

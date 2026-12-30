@@ -156,13 +156,13 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
       const company = await ensureCompany();
       if (company === null) return;
       // Generator PDF leniwie: rzadko używany, poza precache (jak sam jsPDF).
-      const [{ buildReportPdf, REPORT_PDF_PHOTOS_MAX, reportPdfName }, { blobToDataUrl, sharePdf, skippedPhotosNote }] = await Promise.all([import("@/lib/study/reportPdf"), import("@/lib/study/pdfWriter")]);
+      const [{ buildReportPdf, REPORT_PDF_PHOTOS_MAX, reportPdfName }, { blobToDataUrl, sharePdf, skippedPhotosNote }, { PDF_PHOTO_SIDE, photoForPdf }] = await Promise.all([import("@/lib/study/reportPdf"), import("@/lib/study/pdfWriter"), import("@/lib/study/photoShrink")]);
       const photos: PdfPhoto[] = [];
       let missing = 0;
       for (const ref of report.images.slice(0, REPORT_PDF_PHOTOS_MAX)) {
         const rec = await imageStore.get(ref);
         if (!rec) { missing++; continue; }
-        photos.push({ dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: report.captions[ref] ?? "" });
+        photos.push({ dataUrl: await blobToDataUrl(await photoForPdf(rec, PDF_PHOTO_SIDE.photo)), caption: report.captions[ref] ?? "" });
       }
       const blob = await buildReportPdf(report, { company, photos, words });
       const outcome = await sharePdf(blob, reportPdfName(report, words));

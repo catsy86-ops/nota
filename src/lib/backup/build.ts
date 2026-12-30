@@ -137,13 +137,12 @@ async function collectAttachmentBlobs(budget: number, planImages: boolean, signa
   const ordered = [...sigs, ...docs, ...recordings, ...journalImageOrderIn(yjsStore.doc)].filter((h) => journalRefs.has(h));
   for (const hash of new Set([...ordered, ...journalRefs])) {
     if (blobs[hash]) continue;
-    const dataUrl = await imageStore.getDataUrl(hash);
-    // Wcześniej pomijane po cichu — użytkownik myślał, że zdjęcia z budowy są w kopii.
-    if (!dataUrl) { skip(hash); continue; }
-    const approx = Math.ceil(dataUrl.length * 0.75);
-    if (used + approx > budget) { skip(hash); continue; }
-    blobs[hash] = dataUrl;
-    used += approx;
+    const rec = await imageStore.get(hash);
+    // Wcześniej pomijane po cichu — użytkownik myślał, że zdjęcia z budowy są w kopii. Rozmiar przed kodowaniem: po
+    // zapełnieniu limitu telefon nie koduje na darmo setek zdjęć, które i tak nie wejdą.
+    if (!rec || used + rec.bytes.byteLength > budget) { skip(hash); continue; }
+    blobs[hash] = bytesToDataUrl(rec.bytes, rec.type);
+    used += rec.bytes.byteLength;
   }
   // K6.2: zaszyfrowane pliki notatek prywatnych (bloby `NV1`, bez klucza nieczytelne), po zdjęciach dziennika, w tym
   // samym budżecie. Lista z jawnego, niezaufanego `vaultBlobs` — dlatego tylko rekordy skarbca (typ i nagłówek) i rozmiar

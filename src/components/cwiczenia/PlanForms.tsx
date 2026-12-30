@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Trash } from "lucide-react";
-import { StatusPanel } from "@/components/StatusPanel";
+import { Plus, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -17,7 +16,7 @@ import { parseNum } from "./trainingFormat";
 
 export function PlanList({ plans }: { plans: PlanDay[] }) {
   const rowMotion = listItemMotion(useMotionPref().reduced);
-  if (plans.length === 0) return <StatusPanel size="inline" title="Nie masz jeszcze planu dni" description="Dodaj go poniżej." />;
+  if (plans.length === 0) return null;
   return (
     <div className="space-y-2" data-testid="training-plans">
       <h3 className="section-caps">Plan dni</h3>
@@ -49,7 +48,12 @@ export function PlanList({ plans }: { plans: PlanDay[] }) {
   );
 }
 
-export function AddPlanForm() {
+/** Formularz zwinięty (U4.4): lista wszystkich ćwiczeń zajmowała dwa ekrany telefonu, zanim powstał pierwszy plan. */
+export function AddPlanForm({ first }: { first: boolean }) {
+  const [open, setOpen] = useState(false);
+  // Po zwinięciu fokus wraca na przycisk, zamiast ginąć razem z formularzem.
+  const [returned, setReturned] = useState(false);
+  const fold = () => { setReturned(true); setOpen(false); };
   const [name, setName] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [targetSets, setTargetSets] = useState("3");
@@ -64,12 +68,24 @@ export function AddPlanForm() {
     if (!addPlanDay({ name, exerciseIds: picked, targetSets: sets as number, targetReps: reps as number })) return;
     setName("");
     setPicked([]);
+    fold();
   };
+
+  if (!open) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-border pt-4">
+        {first && <p className="ui-hint">Nie masz jeszcze planu dni</p>}
+        <Button type="button" variant="outline" size="sm" className="gap-1.5 coarse:h-11" aria-expanded={false} autoFocus={returned} onClick={() => setOpen(true)}>
+          <Plus className="size-4" aria-hidden />Nowy dzień planu
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <form className="space-y-3 border-t border-dashed border-border pt-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <p className="ui-hint font-medium">Dodaj dzień planu</p>
-      <Input aria-label="Nazwa dnia planu" placeholder="np. Klatka i triceps" value={name} onChange={(e) => setName(e.target.value)} />
+      <Input autoFocus aria-label="Nazwa dnia planu" placeholder="np. Klatka i triceps" value={name} onChange={(e) => setName(e.target.value)} />
       <fieldset className="space-y-1">
         <legend className="sr-only">Ćwiczenia w dniu</legend>
         {[...EXERCISES, ...custom].map((e) => (
@@ -84,10 +100,17 @@ export function AddPlanForm() {
         ))}
       </fieldset>
       <div className="grid grid-cols-2 gap-2">
-        <Input inputMode="numeric" aria-label="Cel: serie" aria-invalid={sets === null} value={targetSets} onChange={(e) => setTargetSets(e.target.value)} />
-        <Input inputMode="numeric" aria-label="Cel: powtórki" aria-invalid={reps === null} value={targetReps} onChange={(e) => setTargetReps(e.target.value)} />
+        <label className="space-y-1"><span className="ui-hint">Serie</span>
+          <Input inputMode="numeric" aria-label="Cel: serie" aria-invalid={sets === null} value={targetSets} onChange={(e) => setTargetSets(e.target.value)} />
+        </label>
+        <label className="space-y-1"><span className="ui-hint">Powtórki</span>
+          <Input inputMode="numeric" aria-label="Cel: powtórki" aria-invalid={reps === null} value={targetReps} onChange={(e) => setTargetReps(e.target.value)} />
+        </label>
       </div>
-      <Button type="submit" size="sm" disabled={!valid} className="coarse:h-11">Dodaj dzień planu</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="sm" disabled={!valid} className="coarse:h-11">Dodaj dzień planu</Button>
+        <Button type="button" variant="ghost" size="sm" className="coarse:h-11" aria-expanded onClick={fold}>Zwiń formularz</Button>
+      </div>
     </form>
   );
 }

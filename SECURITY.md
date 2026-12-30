@@ -8,7 +8,7 @@ Znalazłeś lukę? Nie otwieraj publicznego zgłoszenia. Napisz do właściciela
 
 - aplikacja webowa i PWA (`src/`, `public/`, nagłówki z `vercel.json` i `netlify.toml`);
 - przekaźnik (`relay-server/`) i serwer powiadomień (`push-server/`);
-- własny serwer sygnalizacyjny (`signaling-server/`): nasz obraz Dockera i konfiguracja. Sam program to `y-webrtc-signaling` z pakietu `y-webrtc` — błąd w nim zgłoś też autorom pakietu;
+- własny serwer sygnalizacyjny (`signaling-server/`): własny program (`server.js`) zgodny z protokołem `y-webrtc`, obraz Dockera i konfiguracja;
 - aplikacja na Androida (`android/`): manifest i uprawnienia, wtyczki, dane trzymane na telefonie, przyjmowanie plików z innych aplikacji;
 - skrypty KSeF (`ksef-server/`): dziś tylko ręczna próba połączenia, bez działającego serwera. Tokenu KSeF nie wklejaj do zgłoszenia;
 - szyfrowanie skarbca i synchronizacji, import i eksport kopii.

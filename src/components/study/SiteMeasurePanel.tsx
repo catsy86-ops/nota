@@ -155,15 +155,15 @@ export function SiteMeasurePanel({ site, onlyWithData = false }: { site: SiteInf
     try {
       // Po `settleFields` dane mogą być świeższe niż te z renderu.
       const p = buildMeasureProtocol(site, getSiteMeasure(site.id));
-      const [{ blobToDataUrl, sharePdf, signatureDataUrl, skippedPhotosNote }, { buildMeasurePdf, measurePdfName }, { generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }] = await Promise.all([
-        import("@/lib/study/pdfWriter"), import("@/lib/study/measurePdf"), import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore"),
+      const [{ blobToDataUrl, sharePdf, signatureDataUrl, skippedPhotosNote }, { buildMeasurePdf, measurePdfName }, { generateDocumentFingerprint, fingerprintCode }, { registerFingerprint }, { PDF_PHOTO_SIDE, photoForPdf }] = await Promise.all([
+        import("@/lib/study/pdfWriter"), import("@/lib/study/measurePdf"), import("@/lib/study/documentFingerprint"), import("@/lib/study/fingerprintStore"), import("@/lib/study/photoShrink"),
       ]);
       const sig = p.signature ? await signatureDataUrl(p.signature) : undefined;
       const photos: { dataUrl: string; caption: string }[] = [];
       let noFile = 0;
       for (const x of p.photos.slice(0, PDF_PHOTOS_MAX)) {
         const rec = await imageStore.get(x.ref);
-        if (rec) photos.push({ dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption: x.caption });
+        if (rec) photos.push({ dataUrl: await blobToDataUrl(await photoForPdf(rec, PDF_PHOTO_SIDE.meter)), caption: x.caption });
         else noFile++;
       }
       const skipped = [skippedPhotosNote(noFile, 0), p.photos.length > PDF_PHOTOS_MAX ? `W PDF mieści się ${PDF_PHOTOS_MAX} pierwszych zdjęć miernika.` : ""].filter(Boolean).join(" ");

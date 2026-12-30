@@ -8,7 +8,7 @@ import type { SiteCardRef } from "./useJournalDialogs";
  */
 export function SiteCardHost({ ref, onClosed, onShowEntries, onReport, onNewEntry }: {
   ref: SiteCardRef;
-  /** Karta zamknięta przez użytkownika (×, Esc, „wstecz”). */
+  /** Karta zamknięta i zdjęta z ekranu. Wcześniej nie wolno chować zakładki, w której leży: okno nie skończyłoby zamykania i zostałoby na stronie. */
   onClosed: () => void;
   onShowEntries: (siteId: string) => void;
   onReport: (siteId: string) => void;
@@ -19,7 +19,8 @@ export function SiteCardHost({ ref, onClosed, onShowEntries, onReport, onNewEntr
   return (
     <SiteCardDialog
       siteId={siteId}
-      onOpenChange={(o) => { if (!o) { setSiteId(null); onClosed(); } }}
+      onOpenChange={(o) => { if (!o) setSiteId(null); }}
+      onExited={onClosed}
       onShowEntries={onShowEntries}
       onReport={onReport}
       onNewEntry={onNewEntry}

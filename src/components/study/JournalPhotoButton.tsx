@@ -34,7 +34,7 @@ export function JournalPhotoButton({ siteName, onNoSite }: { siteName: string | 
         aria-label={label}
         title={label}
         onClick={() => (siteName ? input.current?.click() : onNoSite())}
-        className="pressable transition in-[.header-hidden]:not-focus-visible:pointer-events-none in-[.header-hidden]:not-focus-visible:translate-y-24 in-[.header-hidden]:not-focus-visible:opacity-0 fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-raised flex size-12 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-elevation-2 coarse:h-14 coarse:w-14 md:hidden"
+        className="pressable transition in-[.header-hidden]:not-focus-visible:pointer-events-none in-[.header-hidden]:not-focus-visible:translate-y-24 in-[.header-hidden]:not-focus-visible:opacity-0 fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+96px)] z-raised flex size-12 items-center justify-center rounded-full border border-border bg-card text-primary-ink shadow-elevation-2 md:hidden"
       >
         <Camera className="size-5" aria-hidden />
       </button>

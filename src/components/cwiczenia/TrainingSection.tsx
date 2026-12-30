@@ -53,7 +53,7 @@ export function TrainingSection() {
   return (
     <SectionCard icon={Dumbbell} title="Trening" bodyClassName="space-y-5">
 
-      <PlanList plans={plans} />
+      {/* U2.9: najpierw zapis serii; plan dni wybiera się w formularzu, a jego lista i dodawanie są niżej. */}
       <LogForm entries={entries} plans={plans} onSaved={() => setRest({ until: Date.now() + restSeconds * 1000, total: restSeconds })} />
       {rest !== null && <RestTimer until={rest.until} total={rest.total} onExtend={() => setRest({ until: rest.until + 30_000, total: rest.total + 30, startedAt: rest.startedAt })} onStop={() => setRest(null)} />}
 
@@ -77,7 +77,8 @@ export function TrainingSection() {
         </div>
       )}
       <ProgressList progress={progress} entries={entries} />
-      <AddPlanForm />
+      <PlanList plans={plans} />
+      <AddPlanForm first={plans.length === 0} />
       {/* 2.2: ustawienia rzadko zmieniane są na dole, żeby na górze karty były plan i zapis. */}
       <details className="group border-t border-dashed border-border pt-3" data-testid="training-settings">
         <summary className="pressable cursor-pointer list-none text-sm font-medium text-muted-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11 coarse:py-2">

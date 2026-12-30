@@ -37,6 +37,15 @@ export async function makeThumbnail(blob: Blob, max = SHRINK_MAX_SIDE): Promise<
   }
 }
 
+/** Najdłuższy bok zdjęcia w PDF: miniatury w dzienniku budowy, zwykłe zdjęcia, ekran miernika (cyfry mają być czytelne). */
+export const PDF_PHOTO_SIDE = { tile: 800, photo: 1200, meter: 1600 } as const;
+
+/** Zdjęcie z magazynu zmniejszone do PDF: kilkadziesiąt oryginałów po 2 MB nie mieści się w pamięci słabszego telefonu. */
+export async function photoForPdf(rec: { bytes: BlobPart; type: string }, max: number): Promise<Blob> {
+  const blob = new Blob([rec.bytes], { type: rec.type });
+  return (await makeThumbnail(blob, max).catch(() => null)) ?? blob;
+}
+
 /** Podmienia zdjęcia wpisów budowy na miniatury (ref → nowy ref). Oryginały znikają z magazynu przy GC. */
 export async function shrinkSitePhotos(entries: readonly JournalEntry[]): Promise<{ shrunk: number; skipped: number }> {
   const refs = Array.from(new Set(entries.flatMap((e) => e.images)));

@@ -49,7 +49,7 @@ export function SiteDiaryDialog({ site, journal, open, onOpenChange }: {
   async function create() {
     setBusy(true);
     try {
-      const { blobToDataUrl, sharePdf } = await import("@/lib/study/pdfWriter");
+      const [{ blobToDataUrl, sharePdf }, { PDF_PHOTO_SIDE, photoForPdf }] = await Promise.all([import("@/lib/study/pdfWriter"), import("@/lib/study/photoShrink")]);
       const photos = new Map<string, PdfPhoto>();
       let skipped = 0;
       if (withPhotos) {
@@ -58,7 +58,7 @@ export function SiteDiaryDialog({ site, journal, open, onOpenChange }: {
           const rec = await imageStore.get(ref);
           if (!rec) continue;
           const caption = journal.find((x) => x.id === e.id)?.captions?.[ref] ?? "";
-          photos.set(ref, { dataUrl: await blobToDataUrl(new Blob([rec.bytes], { type: rec.type })), caption });
+          photos.set(ref, { dataUrl: await blobToDataUrl(await photoForPdf(rec, PDF_PHOTO_SIDE.tile)), caption });
         }
       }
       const company = await ensureCompany();

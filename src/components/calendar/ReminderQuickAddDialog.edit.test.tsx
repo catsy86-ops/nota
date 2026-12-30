@@ -53,6 +53,19 @@ describe("ReminderQuickAddDialog — nowy termin", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("wybrany dzień zostaje podczas pisania, a ustępuje nowej dacie w tekście", () => {
+    otworz();
+    const dzien = screen.getByLabelText("Dzień przypomnienia");
+    fireEvent.change(dzien, { target: { value: "2030-06-07" } });
+    for (const v of ["d", "dentysta"]) fireEvent.change(tresc(), { target: { value: v } });
+    expect(dzien).toHaveValue("2030-06-07");
+    fireEvent.change(tresc(), { target: { value: "jutro dentysta" } });
+    expect(dzien).toHaveValue("2030-06-02");
+    fireEvent.change(dzien, { target: { value: "2030-06-07" } });
+    fireEvent.change(tresc(), { target: { value: "jutro dentysta 2" } });
+    expect(dzien).toHaveValue("2030-06-07");
+  });
+
   it("ręcznie zmieniona godzina wygrywa z godziną z tekstu", () => {
     const { onCreateNote } = otworz();
     fireEvent.change(tresc(), { target: { value: "jutro 15:00 dentysta" } });
@@ -121,6 +134,8 @@ describe("ReminderQuickAddDialog — przypięcie do istniejącej notatki", () =>
         notatka("arch", { title: "W archiwum", archived: true }),
       ],
     });
+    expect(screen.queryByRole("list")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Przypnij do istniejącej notatki" }));
     const pozycje = within(screen.getByRole("list")).getAllByRole("button");
     expect(pozycje.map((b) => b.textContent)).toEqual(["Wolna", "Notatka prywatna", expect.stringMatching(/^Z terminemzastąpi termin:/)]);
     fireEvent.click(pozycje[0]);

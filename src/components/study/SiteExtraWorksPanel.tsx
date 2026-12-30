@@ -125,7 +125,7 @@ function ExtraWorkSignDialog({ work, siteName, onClose, onSigned }: { work: Extr
 
   return (
     <Dialog open={!!work} onOpenChange={(o) => { if (!o && !saving) onClose(); }}>
-      <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="extra-work-sign">
+      <ResponsiveDialogContent className="gap-0 p-0 sm:max-w-md" data-testid="extra-work-sign" onInteractOutside={(e) => { if (!empty) e.preventDefault(); }}>
         <div className="space-y-1 border-b border-border px-5 pb-4 pt-5 pr-12">
           <DialogTitle>Akceptacja robót dodatkowych</DialogTitle>
           <DialogDescription className="text-xs">

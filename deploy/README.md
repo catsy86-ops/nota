@@ -24,7 +24,7 @@ Jeśli przed serwerem stoi reverse proxy, wyłącz w nim zapis adresów IP albo 
 
 Co miesiąc i po każdym alercie Dependabota dla `relay-server/` lub `push-server/` (S5.2):
 
-1. Zaktualizuj zależności i obraz bazowy (`node:22-alpine`), przejdź `npm test` w katalogu serwera i przepuść zadanie CI `servers`.
+1. Zaktualizuj zależności i obraz bazowy (`FROM` w `Dockerfile` serwera, przypięty sumą), przejdź `npm test` w katalogu serwera i przepuść zadanie CI `servers`.
 2. Zbuduj obraz z datą w znaczniku, np. `notki-relay:2026-11-25`. Nie używaj samego `latest`.
 3. Wdróż: zatrzymaj stary kontener i uruchom nowy na tym samym woluminie `/data`. Sprawdź `GET /health` i dziennik startu.
 4. **Wycofanie:** uruchom poprzedni znacznik obrazu na tym samym woluminie. Format danych na dysku jest zgodny wstecz (`storage.js`), a klienci przy kontakcie dosyłają brakujące zmiany.

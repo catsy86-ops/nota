@@ -11,7 +11,7 @@ import type { SiteInfo } from "@/lib/study/sites";
 import { buildJournalReport, dayKeyOf } from "@/lib/study/report";
 import { reportGeoStore } from "@/lib/study/reportPrefs";
 import { downloadSiteZip } from "@/lib/study/siteZip";
-import { shrinkSitePhotos } from "@/lib/study/photoShrink";
+import { PDF_PHOTO_SIDE, photoForPdf, shrinkSitePhotos } from "@/lib/study/photoShrink";
 import { buildHandover, handoverText } from "@/lib/study/handover";
 import { docDate, docLangOf, docName, docT } from "@/lib/study/docLang";
 import { getSitePoints } from "@/lib/study/pointsStore";
@@ -109,7 +109,7 @@ export function useSiteCardActions({
         const rec = await imageStore.get(ref);
         if (!rec) { missing.add(ref); continue; }
         const entry = journal.find((e) => e.images.includes(ref));
-        const dataUrl = await blobToDataUrl(new Blob([rec.bytes], { type: rec.type }));
+        const dataUrl = await blobToDataUrl(await photoForPdf(rec, PDF_PHOTO_SIDE.photo));
         const base = docName(lang, entry?.captions?.[ref] ?? "") || (entry ? photoDate(entry.at) : "");
         // B3.3: wymiary zdjęcia trafiają do podpisu w protokole („… · wymiary: 35 cm, 120 cm”).
         const dims = dimensionsLine(entry?.dimensions?.[ref]);
@@ -125,8 +125,8 @@ export function useSiteCardActions({
         if (!b || !a) continue;
         const label = `${room.name} — ${p.label}`;
         pairPhotos.push(
-          { dataUrl: await blobToDataUrl(new Blob([b.bytes], { type: b.type })), caption: `${label}: ${docT(lang, "przed zakryciem")}, ${photoDate(p.pair.before.at)}` },
-          { dataUrl: await blobToDataUrl(new Blob([a.bytes], { type: a.type })), caption: `${label}: ${docT(lang, "po montażu")}, ${photoDate(p.pair.after.at)}` },
+          { dataUrl: await blobToDataUrl(await photoForPdf(b, PDF_PHOTO_SIDE.photo)), caption: `${label}: ${docT(lang, "przed zakryciem")}, ${photoDate(p.pair.before.at)}` },
+          { dataUrl: await blobToDataUrl(await photoForPdf(a, PDF_PHOTO_SIDE.photo)), caption: `${label}: ${docT(lang, "po montażu")}, ${photoDate(p.pair.after.at)}` },
         );
       }
       // Generator PDF leniwie: rzadko używany, poza precache (jak sam jsPDF).
