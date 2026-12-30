@@ -28,6 +28,10 @@ const wSekcji = (naglowek: string | RegExp, name: string) => {
 };
 const rozwin = () => fireEvent.click(przycisk(/^Pokaż: kształt/));
 
+/** Zwinięte listy części „Układ”. */
+const dzialy = () => fireEvent.click(przycisk(/^Pokaż: widoczne 8 z 8/));
+const widok = () => fireEvent.click(przycisk(/^Pokaż: widok notatek/));
+
 function wyczyscUstawienia() {
   localStorage.clear();
   window.dispatchEvent(new StorageEvent("storage", { key: null }));
@@ -89,6 +93,7 @@ describe("AppearanceSettings — wygląd", () => {
   it("reset wyglądu nie rusza układu, a „Cofnij” przywraca poprzedni wygląd", async () => {
     otworz();
     fireEvent.click(wybor("Tryb budowa", "Włączony"));
+    widok();
     fireEvent.click(przycisk("Lista"));
     fireEvent.click(przycisk("Przywróć domyślny wygląd"));
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Przywróć" }));
@@ -103,6 +108,7 @@ describe("AppearanceSettings — wygląd", () => {
 describe("AppearanceSettings — układ", () => {
   it("wyłączony dział jest ukryty, a pozostałe zostają", () => {
     otworz();
+    dzialy();
     const dlugi = screen.getByRole("switch", { name: "Długi" });
     expect(dlugi).toBeChecked();
     fireEvent.click(dlugi);
@@ -115,6 +121,7 @@ describe("AppearanceSettings — układ", () => {
 
   it("układ, gęstość, sortowanie i grupowanie zapisują się jako domyślne widoku", async () => {
     otworz();
+    widok();
     fireEvent.click(przycisk("Tabela"));
     fireEvent.click(wSekcji("Gęstość", "Kompakt"));
     fireEvent.change(screen.getByLabelText("Sortuj wg"), { target: { value: "title" } });
@@ -126,6 +133,7 @@ describe("AppearanceSettings — układ", () => {
 
   it("wybrana liczba kolumn wyłącza „Auto”, a „Auto” ją znosi", () => {
     otworz();
+    widok();
     expect(screen.getByRole("heading", { name: "Liczba kolumn (auto)" })).toBeInTheDocument();
     fireEvent.click(wSekcji(/^Liczba kolumn/, "3"));
     expect(screen.getByRole("heading", { name: "Liczba kolumn (3)" })).toBeInTheDocument();
@@ -137,6 +145,7 @@ describe("AppearanceSettings — układ", () => {
   it("reset widoku wymienia zmienione ustawienia; „Anuluj” nic nie zmienia", () => {
     otworz();
     expect(przycisk("Przywróć domyślne")).toBeDisabled();
+    widok();
     fireEvent.click(przycisk("Lista"));
     fireEvent.click(screen.getByRole("switch", { name: "Pokaż czas czytania" }));
     const czas = getViewPrefs().showReadingTime;

@@ -278,16 +278,9 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
         </div>
       )}
 
-      {/* U2.4: bez grupy — dwa wybory zamiast listy kart; dołączenie jest pierwsze, bo drugie urządzenie to częstszy przypadek. */}
+      {/* U2.4: bez grupy — dwa wybory zamiast listy kart; nowa grupa jest pierwsza, bo bez niej drugie urządzenie nie ma do czego dołączyć (U3.6). */}
       {!inGroup && (
         <div className="space-y-3" data-testid="sync-no-group">
-          <section className={cn(cardVariant("inset"), "p-4 space-y-3")} aria-labelledby="sync-have-group">
-            <div>
-              <h3 id="sync-have-group" className="text-sm font-semibold">Mam już grupę</h3>
-              <p className="ui-hint mt-0.5">Wpisz albo zeskanuj kod z urządzenia, które już synchronizuje.</p>
-            </div>
-            {joinForm}
-          </section>
           <section className={cn(cardVariant("inset"), "p-4 space-y-3")} aria-labelledby="sync-new-group">
             <div>
               <h3 id="sync-new-group" className="text-sm font-semibold">Zacznij nową grupę</h3>
@@ -295,6 +288,14 @@ export function SyncSettings({ prefillCode, prefillV3 }: Props) {
             </div>
             <Button type="button" variant="outline" onClick={handleNewGroup} className="w-full sm:w-auto coarse:h-11">Zacznij nową grupę</Button>
           </section>
+          <section className={cn(cardVariant("inset"), "p-4 space-y-3")} aria-labelledby="sync-have-group">
+            <div>
+              <h3 id="sync-have-group" className="text-sm font-semibold">Mam już grupę</h3>
+              <p className="ui-hint mt-0.5">Wpisz albo zeskanuj kod z urządzenia, które już synchronizuje.</p>
+            </div>
+            {joinForm}
+          </section>
+          <p className="ui-hint px-1">Urządzenia odnajdują się przez publiczne serwery, więc połączenie nie zawsze się uda. Pewniejsze jest przeniesienie danych plikiem, niżej w „Synchronizacja przez plik”.</p>
           <div className={cn(cardVariant("inset"), "p-4")}>{deviceNameForm}</div>
         </div>
       )}

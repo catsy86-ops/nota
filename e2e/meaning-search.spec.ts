@@ -23,6 +23,7 @@ test.beforeEach(async ({ page }) => {
 async function openModelCard(page: Page) {
   await page.getByRole("button", { name: "Ustawienia" }).first().click();
   await page.getByRole("tab", { name: "Ogólne" }).click();
+  await page.getByRole("button", { name: /^Pokaż: włączone 1 z 6/ }).click();
   const card = page.getByTestId("meaning-model");
   await card.scrollIntoViewIfNeeded();
   return card;

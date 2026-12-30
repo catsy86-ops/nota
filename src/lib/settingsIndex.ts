@@ -27,6 +27,7 @@ interface SettingsEntry {
 }
 
 const ADV = "wyglad-zaawansowane-tresc";
+const NOTE_VIEW = "wyglad-widok-tresc";
 const BACKUP_ADV = "kopia-zaawansowane-tresc";
 
 export const SETTINGS_INDEX: readonly SettingsEntry[] = [
@@ -47,16 +48,16 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Kod wyglądu", tab: "appearance", expand: ADV, words: "udostępnij wygląd import" },
   { title: "Czarne tło w ciemnym (OLED)", tab: "appearance", expand: ADV, words: "ciemny bateria" },
   { title: "Otwieraj na", tab: "appearance", words: "start pierwszy ekran ostatni dział" },
-  { title: "Gęstość", tab: "appearance", words: "zwarte kafle odstępy" },
-  { title: "Liczba kolumn", tab: "appearance", prefix: true, words: "kafle siatka szerokość" },
-  { title: "Działy na pasku", tab: "appearance", words: "ukryj widoki nawigacja menu" },
+  { title: "Gęstość", tab: "appearance", expand: NOTE_VIEW, words: "zwarte kafle odstępy" },
+  { title: "Liczba kolumn", tab: "appearance", expand: NOTE_VIEW, prefix: true, words: "kafle siatka szerokość" },
+  { title: "Działy na pasku", tab: "appearance", expand: "wyglad-dzialy-tresc", words: "ukryj widoki nawigacja menu" },
   { title: "Dolny pasek", tab: "appearance", words: "telefon nawigacja" },
-  { title: "Karty na Dziś", tab: "appearance", words: "dziś pulpit" },
-  { title: "Gęstość interfejsu (komputer)", tab: "appearance", words: "zwarty odstępy" },
-  { title: "Domyślny układ siatki", tab: "appearance", words: "kafle lista kolumny" },
-  { title: "Domyślne sortowanie i grupowanie", tab: "appearance", words: "kolejność notatek" },
+  { title: "Karty na Dziś", tab: "appearance", expand: "wyglad-dzis-tresc", words: "dziś pulpit" },
+  { title: "Gęstość interfejsu (komputer)", tab: "appearance", expand: ADV, words: "zwarty odstępy" },
+  { title: "Domyślny układ siatki", tab: "appearance", expand: NOTE_VIEW, words: "kafle lista kolumny" },
+  { title: "Domyślne sortowanie i grupowanie", tab: "appearance", expand: NOTE_VIEW, words: "kolejność notatek" },
   { title: "Ruch i animacje", tab: "appearance", words: "ograniczony ruch animacja" },
-  { title: "Efekty i zabawa", tab: "appearance", words: "wibracje konfetti dźwięk" },
+  { title: "Efekty i zabawa", tab: "appearance", expand: "wyglad-efekty-tresc", words: "wibracje konfetti dźwięk" },
   { title: "Branże", tab: "work", words: "praca hydraulik elektryk zawód fach domyślna budowa" },
   { title: "Praca i Grafik", tab: "work", words: "zmiany hydraulik" },
   { title: "Status powiadomień w przeglądarce", tab: "notifications", only: "web", words: "powiadomienia zgoda przypomnienia" },
@@ -71,8 +72,8 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Wystawiam faktury", tab: "work", words: "firma działalność ksef księgowa faktura ukryj" },
   { title: "Faktury (KSeF): seria numeracji", tab: "work", only: "invoices", words: "numer faktury ksef drugi telefon praca" },
   { title: "Faktury (KSeF): zaszyfrowany plik", tab: "work", only: "invoices", words: "eksport faktur ksef hasło praca" },
-  { title: "Praca pod robotę", tab: "work", words: "pogoda jedna ręka jesteś przy budowie położenie lokalizacja dolny pasek" },
-  { title: "Sprawdź odcisk protokołu", tab: "work", words: "protokół podpis sha oryginał praca" },
+  { title: "Praca pod robotę", tab: "work", expand: "praca-robota-tresc", words: "pogoda jedna ręka jesteś przy budowie położenie lokalizacja dolny pasek" },
+  { title: "Sprawdź odcisk protokołu", tab: "work", expand: "praca-odcisk-tresc", words: "protokół podpis sha oryginał praca" },
   { title: "Twoje imię w Pracy", tab: "work", words: "podpis nazwisko" },
   { title: "Domyślny kolor nowej notatki", tab: "general" },
   { title: "Autozapis", tab: "general", prefix: true, words: "autosave zapis automatyczny" },
@@ -86,7 +87,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { title: "Prywatne notatki", tab: "general", words: "skarbiec hasło blokada sejf" },
   { title: "Zakładka do zapisu stron", tab: "general", only: "browser", words: "clipper przeglądarka strony" },
   { title: "Dyktowanie głosem", tab: "general", words: "mikrofon mowa" },
-  { title: "Funkcje w przygotowaniu", tab: "general", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
+  { title: "Funkcje w przygotowaniu", tab: "general", expand: "ogolne-proby-tresc", words: "eksperymenty flagi funkcje próbne poziomica spadek nfc streszczenie" },
   { title: "Trwałość danych w tej przeglądarce", tab: "backup", also: ["Dane na tym telefonie"], words: "pamięć miejsce" },
   { title: "Kopia zapasowa", tab: "backup", words: "backup pobierz wyślij eksport zaszyfruj hasło" },
   { title: "Kopia w folderze telefonu", tab: "backup", only: "native", words: "backup automatyczna dokumenty odinstalowanie nowy telefon" },

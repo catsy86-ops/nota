@@ -86,6 +86,19 @@ export function AdvancedBlock({ id, contents, open, onOpenChange, className, chi
 }
 
 /**
+ * Sekcja z długą listą, zwinięta: tytuł zostaje nagłówkiem, a przycisk mówi, co jest ustawione („widoczne 8 z 9”).
+ * Opis pokazuje się dopiero po rozwinięciu. Po zamknięciu Ustawień wraca do zwiniętej.
+ */
+export function FoldedSection({ id, title, state, description, children }: { id: string; title: string; state: string; description?: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Section title={title} description={open ? description : undefined}>
+      <AdvancedBlock id={id} contents={state} open={open} onOpenChange={setOpen}><div className="space-y-2">{children}</div></AdvancedBlock>
+    </Section>
+  );
+}
+
+/**
  * Label + description + switch row shared by every settings tab. Przełącznik ma nazwę dostępną
  * (etykieta z `aria-labelledby`), żeby czytnik ekranu mówił, czym jest.
  */

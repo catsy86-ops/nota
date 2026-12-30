@@ -5,6 +5,7 @@ test("ukrycie „Długi” w Ustawieniach → Wygląd: znika z paska, a /dlugi d
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/?settings=wyglad");
+  await page.getByRole("button", { name: /^Pokaż: widoczne/ }).click();
   await page.getByRole("switch", { name: "Długi" }).click();
   await expect(page.getByRole("switch", { name: "Długi" })).not.toBeChecked();
   await page.keyboard.press("Escape");

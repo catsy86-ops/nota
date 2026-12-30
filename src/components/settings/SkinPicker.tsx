@@ -26,8 +26,9 @@ interface SkinPickerProps {
 // Każdy styl ma oba schematy (4.1); najpierw ten, w którym powstał i który jest domyślny.
 const SCHEME_BADGE = { light: "Jasny + ciemny", dark: "Ciemny + jasny" } as const;
 
-/** Style schowane pod „Więcej stylów” (plan motywów 3.5): mniej używane, ale nadal w galerii. */
-const MORE_SKINS: readonly Skin[] = ["matrix"];
+/** Propozycje przed rozwinięciem „Wszystkie style” (U3.3): domyślny i trzy różne od siebie; obecny styl jest zawsze. */
+const SUGGESTED: readonly Skin[] = ["zeszyt", "hydraulika", "plan", "zorza"];
+const SHORT_LIST = 5;
 
 /** Filtr galerii (plan 15 stylów, 0.5): przy 15 stylach jedna długa lista jest za długa na telefonie. */
 type SkinFilter = "all" | "light" | "dark" | "ambient";
@@ -46,18 +47,21 @@ function matches(s: Skin, f: SkinFilter): boolean {
 
 export function SkinPicker({ value, onChange }: SkinPickerProps) {
   const accents = useAccentMap();
-  // Schowany styl pojawia się od razu, gdy jest wybrany; inaczej po rozwinięciu „Więcej stylów”.
-  const [moreOpen, setMoreOpen] = useState(() => MORE_SKINS.includes(value));
+  const [all, setAll] = useState(false);
+  // Krótka lista jest stała, dopóki galeria jest otwarta: wybór nie przestawia miniatur pod palcem.
+  const [short] = useState(() => [value, ...SUGGESTED.filter((s) => s !== value)].slice(0, SHORT_LIST));
   const [filter, setFilter] = useState<SkinFilter>("all");
-  // Pod filtrem „Więcej stylów” nie chowa niczego — filtr sam zawęża listę.
-  const visibleSkins = SKINS.filter((s) => matches(s, filter) && (filter !== "all" || !MORE_SKINS.includes(s) || moreOpen));
+  // Styl zmieniony gdzie indziej (kod wyglądu, „Cofnij”) dochodzi na koniec krótkiej listy.
+  const visibleSkins = all ? SKINS.filter((s) => matches(s, filter)) : short.includes(value) ? short : [...short, value];
   // Gdy wybrany styl nie pasuje do filtra, punkt `Tab` dostaje pierwsza widoczna miniatura.
   const tabStop = visibleSkins.includes(value) ? value : visibleSkins[0];
   return (
     <LayoutGroup id="skin-picker">
-      <div className="mb-3">
-        <Segmented label="Pokaż style" options={FILTERS} value={filter} onChange={(v) => { if (v) setFilter(v); }} />
-      </div>
+      {all && (
+        <div className="mb-3">
+          <Segmented label="Pokaż style" options={FILTERS} value={filter} onChange={(v) => { if (v) setFilter(v); }} />
+        </div>
+      )}
       <div role="radiogroup" aria-label="Styl aplikacji" className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {visibleSkins.map((s, i) => {
           const meta = SKIN_META[s];
@@ -76,10 +80,10 @@ export function SkinPicker({ value, onChange }: SkinPickerProps) {
               onKeyDown={(e) => moveRadio(e, visibleSkins, value, onChange)}
               data-skin-option={s}
               onClick={() => { if (!active) { haptic("selection"); onChange(s); } }}
-              // Bez filtra Zeszyt (domyślny) bierze całą szerokość u góry; pozostałe układają się w siatkę po 2 albo 3.
+              // Bez filtra pierwsza miniatura (Zeszyt, a na krótkiej liście obecny styl) bierze całą szerokość u góry; na komputerze krótka lista ma same równe miniatury.
               className={cn(
-                "pressable lift-hover group relative rounded-card p-1.5 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
-                i === 0 && filter === "all" && "col-span-2 sm:col-span-3",
+                "pressable lift-hover group relative flex flex-col justify-start rounded-card p-1.5 text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                i === 0 && filter === "all" && (all ? "col-span-2 sm:col-span-3" : "col-span-2 sm:col-span-1"),
               )}
             >
               {active && (
@@ -95,7 +99,7 @@ export function SkinPicker({ value, onChange }: SkinPickerProps) {
                 aria-hidden
                 className={cn(
                   "skin-thumb relative block aspect-[16/10] rounded-card shadow-elevation-1 ring-1 ring-foreground/10 transition-shadow duration-base group-hover:shadow-elevation-2",
-                  i === 0 && filter === "all" && "aspect-[16/7]",
+                  i === 0 && filter === "all" && (all ? "aspect-[16/7]" : "aspect-[16/7] sm:aspect-[16/10]"),
                 )}
                 style={{ backgroundColor: p.bg, color: p.ink }}
               >
@@ -130,14 +134,14 @@ export function SkinPicker({ value, onChange }: SkinPickerProps) {
           );
         })}
       </div>
-      {!moreOpen && filter === "all" && (
+      {!all && (
         <button
           type="button"
-          onClick={() => setMoreOpen(true)}
+          onClick={() => setAll(true)}
           aria-expanded={false}
           className="pressable mt-3 w-full rounded-card border border-dashed border-border/70 px-3 py-2 text-sm text-muted-foreground hover:text-foreground coarse:min-h-11"
         >
-          Więcej stylów ({MORE_SKINS.length})
+          Wszystkie style ({SKINS.length})
         </button>
       )}
     </LayoutGroup>

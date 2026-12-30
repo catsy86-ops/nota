@@ -5,6 +5,7 @@ test("wyłączenie „Trening mózgu” na Dziś ukrywa kartę i zostaje po odś
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/?settings=wyglad");
+  await page.getByRole("button", { name: /^Pokaż: włączone \d+ z 12/ }).click();
   await page.getByRole("switch", { name: "Trening mózgu" }).click();
   await expect(page.getByRole("switch", { name: "Trening mózgu" })).not.toBeChecked();
   await page.keyboard.press("Escape");
@@ -21,6 +22,7 @@ test("DZ5: ukryta karta terminów znika z Dziś, a przesunięcie zmienia kolejno
   await page.addInitScript(() => localStorage.setItem("kaczy.tour.seen.v1", "1"));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?settings=wyglad");
+  await page.getByRole("button", { name: /^Pokaż: włączone \d+ z 12/ }).click();
   await page.getByRole("switch", { name: "Zaległe i dzisiejsze terminy" }).click();
   await page.getByRole("button", { name: "Przesuń w górę: Przegląd tygodnia" }).click();
   await page.goto("/dzis");

@@ -8,7 +8,7 @@ import { haptic } from "@/lib/haptics";
 import { showAchievementStamp } from "@/lib/achievementStamp";
 import { bubbles, celebrate, dayDoneReward, emojiShower, fireworks, hearts, rainbow, sparkle } from "@/lib/celebrate";
 import { cn } from "@/lib/utils";
-import { Section } from "./SettingsShared";
+import { FoldedSection } from "./SettingsShared";
 import { cardVariant } from "@/components/ui/card";
 
 function previewEffect(key: EffectKey) {
@@ -35,18 +35,17 @@ function previewEffect(key: EffectKey) {
 /** Efekty i zabawa: przełączniki i podgląd. Przeniesione z Ogólne (faza 2b), żeby Ogólne było krótsze. */
 export function EffectsSettings() {
   const settings = useEffectsSettings();
-  const keys = Object.keys(EFFECT_LABELS) as EffectKey[];
+  // Przechył za kursorem nic nie robi na dotyku — tam go nie pokazujemy.
+  const touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  const keys = (Object.keys(EFFECT_LABELS) as EffectKey[]).filter((key) => !(touch && key === "cardTilt"));
   return (
-    <div className="space-y-4">
-      <div className="pt-2"><Section title="Efekty i zabawa" description="Małe mikrointerakcje i sezonowe kolory. Wszystko respektuje tryb ograniczonego ruchu." /></div>
-      <div className="space-y-3">
+    <FoldedSection id="wyglad-efekty-tresc" title="Efekty i zabawa" state={`włączone ${keys.filter((k) => settings[k]).length} z ${keys.length}`} description="Małe mikrointerakcje i sezonowe kolory. Wszystko respektuje tryb ograniczonego ruchu.">
         {keys.map((key) => {
           const meta = EFFECT_LABELS[key];
           const enabled = settings[key];
           const id = `effect-${key}`;
           return (
-            // Przechył za kursorem nic nie robi na dotyku — tam go nie pokazujemy.
-            <div key={key} className={cn(cardVariant("inset"), "flex items-center justify-between gap-4 px-4 py-3", key === "cardTilt" && "[@media(pointer:coarse)]:hidden")}>
+            <div key={key} className={cn(cardVariant("inset"), "flex items-center justify-between gap-4 px-4 py-3")}>
               <div className="flex items-start gap-3 min-w-0">
                 <span className="text-2xl leading-none shrink-0" aria-hidden>{meta.emoji}</span>
                 <div className="min-w-0">
@@ -65,7 +64,6 @@ export function EffectsSettings() {
             </div>
           );
         })}
-      </div>
-    </div>
+    </FoldedSection>
   );
 }

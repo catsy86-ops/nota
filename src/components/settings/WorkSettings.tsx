@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useShifts } from "@/lib/shifts";
 import { ShiftSettingsDialog } from "@/components/shifts/ShiftSettingsDialog";
 import { Button } from "@/components/ui/button";
-import { Section, ToggleRow } from "./SettingsShared";
+import { FoldedSection, Section, ToggleRow } from "./SettingsShared";
 import { setSiteArrival, useSiteArrival } from "@/lib/study/siteArrivalPrefs";
 import { WorkSetupToggles } from "@/components/study/WorkSetupCard";
 import { setWeatherOn, useWeatherOn } from "@/lib/study/weatherPrefs";
@@ -95,7 +95,7 @@ export function WorkSettings() {
       </Section>
 
       <WorkSettingsLink />
-      <Section title="Praca pod robotę" description="To samo, co karta na Budowie: skróty, które na budowie oszczędzają stuknięcia.">
+      <FoldedSection id="praca-robota-tresc" title="Praca pod robotę" state="skróty, położenie, pogoda" description="To samo, co karta na Budowie: skróty, które na budowie oszczędzają stuknięcia.">
         <WorkSetupToggles arrival={false} />
         <ToggleRow
           label="Podpowiedź „Jesteś przy budowie”"
@@ -115,10 +115,10 @@ export function WorkSettings() {
           checked={oneHand}
           onCheck={setOneHand}
         />
-      </Section>
-      <Section title="Sprawdź odcisk protokołu">
+      </FoldedSection>
+      <FoldedSection id="praca-odcisk-tresc" title="Sprawdź odcisk protokołu" state="kod ze stopki PDF">
         <FingerprintCheck />
-      </Section>
+      </FoldedSection>
     </div>
   );
 }

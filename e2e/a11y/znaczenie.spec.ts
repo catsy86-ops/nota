@@ -15,6 +15,7 @@ for (const [size, viewport] of [["390", { width: 390, height: 844 }], ["1440", {
       }, theme);
       await page.emulateMedia({ reducedMotion: "reduce", colorScheme: theme });
       await page.goto("/?settings=ogolne");
+      await page.getByRole("button", { name: /^Pokaż: włączone 1 z 6/ }).click();
       const card = page.getByTestId("meaning-model");
       await card.scrollIntoViewIfNeeded();
       await expect(card.getByRole("button", { name: /Pobierz model/ })).toBeVisible();

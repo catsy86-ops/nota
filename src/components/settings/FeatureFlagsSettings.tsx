@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { lazyOptional } from "@/lib/lazyOptional";
 import { FEATURE_IDS, setFeature, useFeatureFlags, type FeatureId } from "@/lib/featureFlags";
-import { Section, ToggleRow } from "./SettingsShared";
+import { FoldedSection, ToggleRow } from "./SettingsShared";
 
 // Faza 9: karta modelu (przy wyłączonej fladze tylko „Usuń model”, gdy jest) — moduł AI ładuje się leniwie.
 const MeaningSettings = lazyOptional(() => import("./MeaningSettings").then((m) => ({ default: m.MeaningSettings })));
@@ -19,11 +19,8 @@ const FEATURE_COPY: Record<FeatureId, { label: string; desc: string }> = {
 export function FeatureFlagsSettings() {
   const flags = useFeatureFlags();
   return (
-    <Section title="Funkcje w przygotowaniu">
-      <p className="ui-hint">
-        Funkcje działają, ale czekają na próbę na telefonie. Domyślnie są wyłączone.
-      </p>
-      <div className="space-y-2">
+    <FoldedSection id="ogolne-proby-tresc" title="Funkcje w przygotowaniu" state={`włączone ${FEATURE_IDS.filter((id) => flags[id]).length} z ${FEATURE_IDS.length}`}
+      description="Funkcje działają, ale czekają na próbę na telefonie. Domyślnie są wyłączone.">
         {FEATURE_IDS.map((id) => (
           <div key={id} className="space-y-2">
             <ToggleRow
@@ -39,7 +36,6 @@ export function FeatureFlagsSettings() {
             )}
           </div>
         ))}
-      </div>
-    </Section>
+    </FoldedSection>
   );
 }

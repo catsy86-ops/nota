@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Sun, Moon, Monitor, Clock, Zap, Accessibility, HardHat, CircleOff, Contrast, Bell, BriefcaseBusiness, CalendarRange, CalendarDays, ChevronDown, Flower2, Highlighter, Inbox, Leaf, Minus, RotateCcw, Snowflake, Sparkles, Waves, Square, SquareRoundCorner, Squircle, StickyNote, History } from "lucide-react";
+import { Sun, Moon, Monitor, Clock, Zap, Accessibility, HardHat, CircleOff, Contrast, Bell, BriefcaseBusiness, CalendarRange, CalendarDays, Flower2, Highlighter, Inbox, Leaf, Minus, RotateCcw, Snowflake, Sparkles, Waves, Square, SquareRoundCorner, Squircle, StickyNote, History } from "lucide-react";
 import { Select } from "@/components/ui/select";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -12,7 +12,7 @@ import { scrollToStartWithin } from "@/lib/scrollBehavior";
 import { SEASON_META, useSeasonPref, type SeasonPref } from "@/lib/seasonTheme";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { AdvancedBlock, Section, SettingsGroup, ToggleRow } from "./SettingsShared";
+import { AdvancedBlock, FoldedSection, Section, SettingsGroup, ToggleRow } from "./SettingsShared";
 import { EffectsSettings } from "./EffectsSettings";
 import { Segmented } from "@/components/ui/segmented";
 import { SkinPicker } from "./SkinPicker";
@@ -67,9 +67,9 @@ const HIDEABLE_LABELS: Record<HideableView, string> = {
   cwiczenia: "Ćwiczenia",
   plans: "Plany",
 };
+import { useTodayCards } from "@/lib/todayCards";
 import { SKIN_META } from "@/lib/skinGallery";
 import { setSiteMode, useSiteMode, type SiteMode } from "@/lib/siteMode";
-import { cardVariant } from "@/components/ui/card";
 import { POWLOKA } from "@/lib/storage/names";
 import { themeHoursStore } from "@/lib/themeHours";
 
@@ -195,6 +195,9 @@ export function AppearanceSettings() {
   const oled = useOled();
   const sectionColors = useSectionColors();
   const uiDensity = useUiDensity();
+  const todayCards = useTodayCards();
+  const cardsOn = [...todayCards.order, "personal" as const].filter((k) => todayCards[k]).length;
+  const [noteView, setNoteView] = useState(false);
   // Przyklejony pasek części ma zmienną wysokość (zawija się na wąskim telefonie). Ta wysokość jako `scroll-padding-top` karty:
   // fokus z klawiatury i skok do grupy nie chowają już elementu pod paskiem (WCAG 2.4.11).
   const stickyRef = useRef<HTMLDivElement>(null);
@@ -271,7 +274,7 @@ export function AppearanceSettings() {
       </SettingsGroup>
 
       <SettingsGroup id="wyglad-zaawansowane" title="Zaawansowane">
-        <AdvancedBlock id="wyglad-zaawansowane-tresc" contents="kształt, ramki, poświata, tło, styl na noc, pora roku, krój, kod wyglądu" open={advanced} onOpenChange={setAdvanced} className="-mt-2">
+        <AdvancedBlock id="wyglad-zaawansowane-tresc" contents="kształt, ramki, poświata, tło, styl na noc, pora roku, krój, własny styl, kod wyglądu" open={advanced} onOpenChange={setAdvanced} className="-mt-2">
         <Section title="Kształt">
           <Segmented label="Kształt" options={shapeOptions} value={shape} onChange={setShape} />
           <p className="ui-hint mt-1.5">Zaokrąglenie przycisków, pól, kafli i okien w każdym stylu.</p>
@@ -354,6 +357,14 @@ export function AppearanceSettings() {
           )}
         </Section>
 
+        <Section title="Własny styl (eksperyment)">
+          <CustomThemeControl />
+        </Section>
+
+        <Section title="Gęstość interfejsu (komputer)">
+          <Segmented label="Gęstość interfejsu" options={uiDensityOptions} value={uiDensity} onChange={setUiDensity} />
+          <p className="ui-hint mt-1.5">Odstępy i wysokości w całej aplikacji. Działa przy myszy i klawiaturze; na telefonie cele dotyku zostają bez zmian.</p>
+        </Section>
         </AdvancedBlock>
         <Button variant="outline" size="sm" onClick={() => setLookResetOpen(true)}>
           <RotateCcw className="size-4" aria-hidden />Przywróć domyślny wygląd
@@ -361,13 +372,13 @@ export function AppearanceSettings() {
       </SettingsGroup>
 
       <SettingsGroup id="wyglad-uklad" title="Układ">
-        <Section title="Działy na pasku" description="Ukryty dział znika z paska, z „Więcej” i z palety. Dane zostają, a adres działa dalej. Notatki, Dziś, Archiwum i Kosz są zawsze widoczne.">
+        <FoldedSection id="wyglad-dzialy-tresc" title="Działy na pasku" state={`widoczne ${HIDEABLE_VIEWS.length - hiddenViews.length} z ${HIDEABLE_VIEWS.length}`} description="Ukryty dział znika z paska, z „Więcej” i z palety. Dane zostają, a adres działa dalej. Notatki, Dziś, Archiwum i Kosz są zawsze widoczne.">
           {HIDEABLE_VIEWS.map((v) => (
             <ToggleRow key={v} label={HIDEABLE_LABELS[v]} desc={hiddenViews.includes(v) ? "Ukryty" : "Widoczny"} checked={!hiddenViews.includes(v)} onCheck={(on) => setViewHidden(v, !on)} />
           ))}
           {/* D-2: Nauka to zakładka Pracy, nie dział — osobny przełącznik; chowa też licznik tematów i powtórki na Dziś. */}
-          <ToggleRow label="Nauka (zakładka Pracy)" desc={!learnTrade ? "Materiał jest o hydraulice — włącz branżę Hydraulik w Ustawieniach → Ogólne → Praca" : learnShown ? "Widoczna" : "Ukryta — postęp i pytania zostają"} checked={learnShown} disabled={!learnTrade} onCheck={(on) => learnShownStore.set(on)} />
-        </Section>
+          <ToggleRow label="Nauka (zakładka Pracy)" desc={!learnTrade ? "Materiał jest o hydraulice — włącz branżę Hydraulik w Ustawieniach → Praca" : learnShown ? "Widoczna" : "Ukryta — postęp i pytania zostają"} checked={learnShown} disabled={!learnTrade} onCheck={(on) => learnShownStore.set(on)} />
+        </FoldedSection>
 
         <Section title="Otwieraj na" description="Dział po otwarciu aplikacji z ikony i po 4 h przerwy. „Ostatni” — w zainstalowanej aplikacji ten, który był otwarty ostatnio, a po 4 h Dziś. Linki i skróty prowadzą tam, dokąd wskazują.">
           <Segmented label="Dział po otwarciu aplikacji" options={START_VIEW_OPTIONS} value={startView} onChange={(v) => startViewStore.set(v)} />
@@ -377,18 +388,11 @@ export function AppearanceSettings() {
           <Segmented label="Czwarta pozycja dolnego paska" className="max-sm:grid-cols-3!" options={BOTTOM_SLOT_OPTIONS} value={bottomSlot} onChange={(v) => setBottomSlot(v)} />
         </Section>
 
-        <Section title="Karty na Dziś" description="Zapisuje się tylko na tym urządzeniu, więc telefon i komputer mogą mieć inne karty i inną kolejność. Karta bez treści i tak się nie pokazuje.">
+        <FoldedSection id="wyglad-dzis-tresc" title="Karty na Dziś" state={`włączone ${cardsOn} z ${todayCards.order.length + 1}`} description="Zapisuje się tylko na tym urządzeniu, więc telefon i komputer mogą mieć inne karty i inną kolejność. Karta bez treści i tak się nie pokazuje.">
           <TodayCardsSettings />
-        </Section>
+        </FoldedSection>
 
-        <Section title="Własny styl (eksperyment)">
-          <CustomThemeControl />
-        </Section>
-
-        <Section title="Gęstość interfejsu (komputer)">
-          <Segmented label="Gęstość interfejsu" options={uiDensityOptions} value={uiDensity} onChange={setUiDensity} />
-          <p className="ui-hint mt-1.5">Odstępy i wysokości w całej aplikacji. Działa przy myszy i klawiaturze; na telefonie cele dotyku zostają bez zmian.</p>
-        </Section>
+        <AdvancedBlock id="wyglad-widok-tresc" contents="widok notatek: układ, sortowanie, gęstość, kolumny, czas czytania, backlinki" open={noteView} onOpenChange={setNoteView}>
         <Section title="Domyślny układ siatki">
           <div className="grid grid-cols-3 gap-2">
             {(["masonry", "grid", "list", "board", "table", "gallery"] as Layout[]).map((l) => (
@@ -475,6 +479,7 @@ export function AppearanceSettings() {
           checked={prefs.showBacklinks}
           onCheck={(v) => setViewPref("showBacklinks", v)}
         />
+        </AdvancedBlock>
 
         <Button variant="ghost" size="sm" disabled={changedViewPrefs().length === 0} onClick={() => setResetOpen(true)}>
           Przywróć domyślne

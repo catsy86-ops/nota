@@ -23,6 +23,7 @@ test("styl Neon: ciemne kolory domyślnie, jasność per styl, wybór przeżywa 
   await expect(html).not.toHaveClass(/\bdark\b/);
 
   await openAppearance(page);
+  await page.getByRole("button", { name: /^Wszystkie style/ }).click();
   const neon = page.locator('[data-skin-option="neon"]');
   await neon.click();
   await expect(neon).toHaveAttribute("aria-checked", "true");
@@ -40,6 +41,7 @@ test("styl Neon: ciemne kolory domyślnie, jasność per styl, wybór przeżywa 
 
 test("jasność w stylu: Neon jasny ma własny kolor paska, Zeszyt zostaje przy swojej jasności", async ({ page }) => {
   await openAppearance(page);
+  await page.getByRole("button", { name: /^Wszystkie style/ }).click();
   await page.locator('[data-skin-option="neon"]').click();
   await page.getByRole("radiogroup", { name: "Jasność" }).getByRole("radio", { name: "Jasny" }).click();
   const html = page.locator("html");
@@ -53,6 +55,7 @@ test("jasność w stylu: Neon jasny ma własny kolor paska, Zeszyt zostaje przy 
 
 test("przełącznik jasny/ciemny w nagłówku zmienia schemat stylu, nie styl", async ({ page }) => {
   await openAppearance(page);
+  await page.getByRole("button", { name: /^Wszystkie style/ }).click();
   await page.locator('[data-skin-option="miedz"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-skin", "miedz");
   await page.keyboard.press("Escape");

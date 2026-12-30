@@ -593,7 +593,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 - Hydraulika jako styl flagowy: pokrętło „+” i poziom wody w rurze (Fala 3, 3.1 planu motywów, 2026-10-30)
 - Hydraulika: kształtki zamiast ikon na dolnym pasku (Fala 3, 3.1, część 2, 2026-10-30)
 - Styl na noc wg słońca: wschód i zachód w wybranym mieście (Fala 3, 3.2 planu motywów, 2026-10-30)
-- Galeria stylów: „Więcej stylów” i gęstość całego interfejsu (Fala 3, 3.5 częściowo; Fala 4, 4.2, 2026-10-30)
+- Galeria stylów: krótka lista i gęstość całego interfejsu (Fala 3, 3.5 częściowo; Fala 4, 4.2, 2026-10-30)
 - Wygląd: plan dopracowania 2026-11-01, Fazy 3–7
 - Wygląd — baza porównawcza: metryki i kontrast tokenów (W0.2–W0.3 planu warstwy wizualnej, 2026-11-19)
 - Wygląd — trzeci poziom tekstu, cienie z barwy stylu, jedna skala cieni i warstw (W1.1–W1.4 planu warstwy wizualnej, 2026-11-19)
