@@ -155,8 +155,15 @@ export function setSiteShortages(id: string, shortages: Shortage[], base?: reado
 
 /** Lista etapów budowy po zmianie (odhaczenie, dodanie, usunięcie); `base` jak przy brakach. */
 export function setSiteStages(id: string, stages: SiteStage[], base?: readonly SiteStage[]) {
+  const prev = findSite(getStudy(), id);
   const from = siteListBase(id, "stages", base);
   if (from === null) return;
+  // Pierwszy zapis etapów: domyślna lista wchodzi osobno, a tu zapisuje się tylko różnica wobec niej.
+  const defaults = prev && prev.stages === undefined ? siteStages(prev) : null;
+  if (defaults && yStudy.seedStages(id, defaults)) {
+    yStudy.setSiteList(id, "stage", cleanStages(stages) ?? [], defaults);
+    return;
+  }
   yStudy.setSiteList(id, "stage", cleanStages(stages) ?? [], from);
 }
 

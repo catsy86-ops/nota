@@ -325,3 +325,9 @@ describe("pilne terminy (A6 planu powiadomień)", () => {
     ]);
   });
 });
+
+it("raport dla szefa nie liczy wpisów zleceń własnych (B6)", () => {
+  const journal = [entry({ siteId: "moje" })];
+  expect(buildPushSchedule({ now: WED_NOON, notes: [], journal }).length).toBeGreaterThan(0);
+  expect(buildPushSchedule({ now: WED_NOON, notes: [], journal, jobs: new Map([["moje", { status: "agreed" }]]) })).toEqual([]);
+});

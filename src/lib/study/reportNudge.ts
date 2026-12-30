@@ -40,6 +40,10 @@ export function reportDueMinute(shifts: ShiftData | null | undefined, key: strin
   return toMinutes(REPORT_NUDGE_FALLBACK);
 }
 
+/** Wpisy z budów szefa: przypomnienie mówi „wyślij szefowi”, a zlecenia własne do jego raportu nie wchodzą (H3.6). */
+export const bossEntries = <E extends JournalEntry>(journal: readonly E[], jobs: ReadonlyMap<string, unknown> | undefined): readonly E[] =>
+  jobs?.size ? journal.filter((e) => !jobs.has(entrySiteId(e))) : journal;
+
 interface ReportNudge {
   /** Dzień raportu („2026-10-14”). */
   dayKey: string;

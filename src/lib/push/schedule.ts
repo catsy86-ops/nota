@@ -4,7 +4,7 @@ import { eveningNudgeFor } from "@/lib/shifts/eveningNudge";
 import { dayType, isWorkType, SHIFT_ALARM_DEFAULT_MIN, type ShiftData, type ShiftType } from "@/lib/shifts/model";
 import { shiftSpan } from "@/lib/shifts/time";
 import { REMINDER_ORDER_DAYS, REMINDER_PROBLEM_DAYS } from "@/lib/study/reminders";
-import { reportDueMinute } from "@/lib/study/reportNudge";
+import { bossEntries, reportDueMinute } from "@/lib/study/reportNudge";
 import { entriesPl } from "@/lib/study/journalView";
 import { dayKeyOf, shiftKey } from "@/lib/study/report";
 import { JOURNAL_REPORT_PARAM, reportParam } from "@/lib/study/reportLink";
@@ -305,7 +305,7 @@ const sitesPl = (n: number) => (n > 1 ? ` na ${n} budowach` : "");
 
 /** Raport dnia (dziś po zmianie) i tygodnia (w piątek po zmianie) — z wpisów, które już są. */
 function reportItems(input: PushInput, now: number): PushItem[] {
-  const journal = input.journal ?? [];
+  const journal = bossEntries(input.journal ?? [], input.jobs);
   const out: PushItem[] = [];
   const today = dayKeyOf(now);
   const siteCount = (list: readonly JournalEntry[]) => new Set(list.map((e) => entrySiteId(e))).size;

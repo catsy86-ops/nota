@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { isNight, isNightHours, scheduledSkin, setSkinSchedule, skinScheduleStore, type SkinSchedule } from "@/lib/skinSchedule";
 import { setSkin, skinStore } from "@/lib/skins";
+import { applyAppearanceValues, resetAppearance } from "@/lib/appearanceCode";
 
 const base: SkinSchedule = { enabled: true, day: "zeszyt", night: "zorza", mode: "hours", city: "warszawa", from: "20:00", to: "07:00" };
 const at = (h: number, m = 0) => new Date(2026, 9, 27, h, m);
@@ -67,4 +68,17 @@ describe("styl na noc — wg słońca (plan motywów 3.2)", () => {
   it("nieznane miasto wraca do Warszawy, a wartość sun z zapisu zostaje", () => {
     expect(isNight({ ...warsaw, city: "nieistniejace" }, sunny(2026, 5, 21, 22), false)).toBe(true);
   });
+});
+
+it("„Domyślny wygląd” wyłącza styl na noc, a „Cofnij” go oddaje (O4)", () => {
+  // Pora od 00:00 do 23:59 to zawsze noc, więc działa styl nocny.
+  setSkinSchedule({ ...base, day: "neon", night: "zorza", from: "00:00", to: "23:59" });
+  expect(skinStore.get()).toBe("zorza");
+  const before = resetAppearance();
+  expect(skinScheduleStore.get().enabled).toBe(false);
+  expect(skinStore.get()).toBe("zeszyt");
+  applyAppearanceValues(before, { replace: true });
+  expect(skinScheduleStore.get()).toMatchObject({ enabled: true, day: "neon", night: "zorza" });
+  expect(skinStore.get()).toBe("zorza");
+  setSkinSchedule({ ...base, enabled: false });
 });

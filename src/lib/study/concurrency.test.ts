@@ -1,3 +1,4 @@
+import { siteStages } from "./stages";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createYStudy, type JournalEntry } from "./yStudy";
@@ -142,4 +143,38 @@ it("późniejsza zmiana wyceny dalej unieważnia podpis", async () => {
   y.saveItem("s", { ...item, id: "b", price: 500 });
   undo(() => y.saveItem("s", result!));
   expect(valid(y, sig)).toBe(false);
+});
+
+describe("pierwsze odhaczenie domyślnych etapów na dwóch telefonach (B2)", () => {
+  const defaults = siteStages(null);
+  const card = (id: string) => ({ id, name: "Lipowa 5", address: "", investor: "", created: 1 });
+  const tick = (y: ReturnType<typeof createYStudy>, i: number, done: number) => {
+    expect(y.seedStages("s1", defaults)).toBe(true);
+    y.setSiteList("s1", "stage", defaults.map((s, k) => (k === i ? { ...s, done } : s)), defaults);
+  };
+
+  it("zostają oba odhaczenia, w obu kolejnościach scalenia", () => {
+    const base = new Y.Doc();
+    createYStudy(base).saveSite(card("s1"));
+    const docs = [new Y.Doc(), new Y.Doc()];
+    for (const d of docs) Y.applyUpdate(d, Y.encodeStateAsUpdate(base));
+    const [a, b] = docs.map((d) => createYStudy(d));
+    tick(a, 0, 5000);
+    tick(b, 1, 6000);
+    const [ua, ub] = docs.map((d) => Y.encodeStateAsUpdate(d));
+    Y.applyUpdate(docs[0], ub);
+    Y.applyUpdate(docs[1], ua);
+    for (const y of [a, b]) {
+      expect(siteStages(y.dump().sites.s1).map((s) => s.done)).toEqual(defaults.map((_s, i) => (i === 0 ? 5000 : i === 1 ? 6000 : undefined)));
+    }
+    expect(a.dump()).toEqual(b.dump());
+  });
+
+  it("lista usunięta wcześniej nie udaje zapisanej: `false`, gdy pozycji nie da się dodać drugi raz", () => {
+    const y = createYStudy(new Y.Doc());
+    y.saveSite(card("s1"));
+    tick(y, 0, 5000);
+    y.setSiteList("s1", "stage", [], defaults);
+    expect(y.seedStages("s1", defaults)).toBe(false);
+  });
 });

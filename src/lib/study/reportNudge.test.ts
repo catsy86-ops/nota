@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_SHIFT_DATA, type ShiftData } from "@/lib/shifts/model";
-import { dailyReportNudge, reportDueMinute, REPORT_NUDGE_FALLBACK, weekKeyOf, weeklyReportNudge } from "./reportNudge";
+import { bossEntries, dailyReportNudge, reportDueMinute, REPORT_NUDGE_FALLBACK, weekKeyOf, weeklyReportNudge } from "./reportNudge";
 import { parseReportParam, reportParam } from "./reportLink";
 import type { JournalEntry } from "./yStudy";
 
@@ -90,5 +90,14 @@ describe("parametr adresu raportu", () => {
     ]) expect(parseReportParam(reportParam(req))).toEqual(req);
     expect(reportParam({ range: "week", allSites: true })).toBe("tydzien-wszystkie");
     expect(parseReportParam("cokolwiek")).toEqual({ range: "day", allSites: false });
+  });
+});
+
+describe("bossEntries (B6)", () => {
+  it("pomija wpisy zleceń własnych; bez zleceń oddaje cały dziennik", () => {
+    const journal = [{ ...e("a", at(14, 9)), siteId: "szef" }, { ...e("b", at(14, 10)), siteId: "moje" }];
+    expect(bossEntries(journal, new Map([["moje", {}]])).map((x) => x.id)).toEqual(["a"]);
+    expect(bossEntries(journal, new Map())).toBe(journal);
+    expect(dailyReportNudge(bossEntries([journal[1]], new Map([["moje", {}]])), shifts, at(14, 23), null)).toBeNull();
   });
 });

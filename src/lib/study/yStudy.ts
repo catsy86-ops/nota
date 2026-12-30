@@ -17,7 +17,9 @@ import {
   composeSiteLists, itemKey, itemSiteId, LIST_FIELD, listItemId, listItemValue, metaKey, sameItem, SITE_LIST_KINDS, stripLists,
   type SiteListKind, type StageItem,
 } from "./siteItems";
+import type { SiteStage } from "./stages";
 import { mergeStored } from "@/lib/extraFields";
+import { fnv1a } from "@/lib/fnv1a";
 
 /** Pola znane tej wersji (D1.1): reszta wpisu z dokumentu przechodzi przy nadpisaniu (`mergeStored`). */
 const ROUNDS_KNOWN = ["rounds", "best"] as const;
@@ -599,6 +601,30 @@ export function createYStudy(doc: Y.Doc) {
   }
 
   /**
+   * Domyślne etapy budowy zapisane pierwszy raz (B2 przeglądu 2026-12-29). Dwa telefony bez zasięgu zapisywały każdy
+   * swoją całą listę i po scaleniu ginęło jedno odhaczenie. Tu lista powstaje jako aktualizacja Yjs o identyfikatorze
+   * klienta wyliczonym z jej treści: na obu telefonach identyczna, więc scala się w jedną, a zmiany idą po niej osobno.
+   * `false` — listy nie ma w dokumencie w tej postaci (np. zapisano ją i usunięto wcześniej) i trzeba zapisać całą.
+   */
+  function seedStages(siteId: string, list: readonly SiteStage[]): boolean {
+    const items = list.map((s, order) => [itemKey(siteId, "stage", s.id), { ...(listItemValue("stage", s) as object), order }] as const);
+    const seed = new Y.Doc();
+    seed.clientID = parseInt(fnv1a(JSON.stringify([siteId, items])), 16);
+    const map = seed.getMap<unknown>("studySiteItems");
+    seed.transact(() => {
+      for (const [k, v] of items) map.set(k, v);
+      map.set(metaKey(siteId, "stage"), true);
+    });
+    const update = Y.encodeStateAsUpdate(seed);
+    seed.destroy();
+    transact(() => {
+      migrateCardLists(siteId);
+      if (!siteItems.has(metaKey(siteId, "stage"))) Y.applyUpdate(doc, update, STUDY_ORIGIN);
+    });
+    return items.every(([k, v]) => JSON.stringify(siteItems.get(k)) === JSON.stringify(v));
+  }
+
+  /**
    * Dodaje własne pytanie albo punkt. Id nadaje wywołujący (`c-…`), a nowy wpis
    * nie nadpisuje istniejącego o tym samym id.
    */
@@ -700,7 +726,7 @@ export function createYStudy(doc: Y.Doc) {
   return {
     get, dump, subscribe, isMerged,
     setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordAnswers, recordExam,
-    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
+    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, seedStages, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
     addCustom, updateCustom, removeCustom, restoreCustom,
     replaceAll, mergeIn,
   };

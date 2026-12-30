@@ -9,6 +9,8 @@ interface PersistedStore<T> {
    * also depends on something external (e.g. an OS media-query listener). */
   notify(): void;
   use(): T;
+  /** Wartość z dysku, gdy ktoś podmienił zapis obok magazynu, a zdarzenie `storage` jeszcze nie doszło. */
+  saved(): T;
 }
 
 interface PersistedStoreOptions<T> {
@@ -95,5 +97,5 @@ export function createPersistedStore<T>(
     return useSyncExternalStore(subscribe, get, () => defaults);
   }
 
-  return { get, set, subscribe, notify: emit, use };
+  return { get, set, subscribe, notify: emit, use, saved: read };
 }

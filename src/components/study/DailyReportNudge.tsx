@@ -6,8 +6,9 @@ import { pushKey } from "@/lib/push/shown";
 import { useShifts, useShiftsReady } from "@/lib/shifts";
 // Warstwa danych, nie `store.ts`: ten importuje materiał do nauki, który nie musi się ładować przy starcie.
 import { useStudyReady, yStudy } from "@/lib/study/data";
+import { getJobs } from "@/lib/study/jobsStore";
 import { entriesPl } from "@/lib/study/journalView";
-import { dailyReportNudge, REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY, weeklyReportNudge } from "@/lib/study/reportNudge";
+import { bossEntries, dailyReportNudge, REPORT_NUDGE_KEY, WEEK_REPORT_NUDGE_KEY, weeklyReportNudge } from "@/lib/study/reportNudge";
 import { JOURNAL_REPORT_PARAM, reportParam, requestJournalReport, type JournalReportRequest } from "@/lib/study/reportLink";
 import { reportNudgesStore } from "@/lib/study/reportNudgePrefs";
 import { dismissReportNudgeCard, showReportNudgeCard } from "@/lib/study/reportNudgeCard";
@@ -60,7 +61,7 @@ export default function DailyReportNudge({ onOpenWork }: { onOpenWork: () => voi
       if (!reportNudgesStore.get()) return;
       const now = new Date();
       // Piątek po pracy (albo weekend): raport tygodnia zamiast dnia — obejmuje też dzisiejsze wpisy.
-      const journal = withoutDemoEntries(journalRef.current);
+      const journal = bossEntries(withoutDemoEntries(journalRef.current), getJobs());
       const week = weeklyReportNudge(journal, shiftsRef.current, now, read(WEEK_REPORT_NUDGE_KEY));
       if (week) {
         write(WEEK_REPORT_NUDGE_KEY, week.weekKey);

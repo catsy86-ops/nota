@@ -55,7 +55,7 @@ export function EffectsSettings() {
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {key !== "seasonalTheme" && key !== "dailyQuote" && key !== "cardTilt" && (
+                {key !== "seasonalTheme" && key !== "dailyQuote" && key !== "cardTilt" && key !== "themeFade" && (
                   <Button type="button" size="sm" variant="outline" disabled={!enabled} onClick={() => previewEffect(key)} className={cn("h-8 px-2.5 gap-1.5 coarse:h-11", key === "haptics" && "pointer-fine:hidden")}>
                     <Play className="size-3.5" /><span className="text-xs">Podgląd</span>
                   </Button>

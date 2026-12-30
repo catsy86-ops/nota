@@ -142,11 +142,12 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
               <FaultPhotos label="Przed" refs={f.images} onZoom={setZoom} />
               <FaultPhotos label="Po" refs={f.after ?? []} onZoom={setZoom} />
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <label className={cn("pressable inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border/60 px-2.5 text-xs font-medium hover:bg-muted coarse:h-11", busy === f.id && "pointer-events-none opacity-60")}>
+                {/* Przy komplecie nie zaczynamy robienia zdjęcia, którego nie byłoby gdzie zapisać. */}
+                {(f.after?.length ?? 0) >= FAULT_AFTER_MAX ? <span className="min-w-0 flex-1">Komplet zdjęć po naprawie ({FAULT_AFTER_MAX})</span> : <label className={cn("pressable inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-control border border-border/60 px-2.5 text-xs font-medium hover:bg-muted coarse:h-11", busy === f.id && "pointer-events-none opacity-60")}>
                   <Camera className="size-4" aria-hidden />{busy === f.id ? "Zapisuję…" : "Zdjęcie po naprawie"}
                   <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={busy !== null}
                     onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void addAfterPhoto(f.id, file); }} />
-                </label>
+                </label>}
                 <Button type="button" size="sm" onClick={() => markFixed(f)} aria-label={`Naprawione: ${title}`} className="coarse:h-11">
                   <Check className="size-4" aria-hidden />Naprawione
                 </Button>

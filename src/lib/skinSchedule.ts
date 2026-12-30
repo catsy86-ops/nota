@@ -28,21 +28,21 @@ const DEFAULTS: SkinSchedule = { enabled: false, day: "zeszyt", night: "zorza", 
 
 const isTime = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 
-export const skinScheduleStore = createPersistedStore<SkinSchedule>(APPEARANCE.skinSchedule, DEFAULTS, {
-  merge: (defaults, stored) => {
-    if (!stored || typeof stored !== "object") return defaults;
-    const s = stored as Partial<SkinSchedule>;
-    return {
-      enabled: s.enabled === true,
-      day: isSkin(s.day) ? s.day : defaults.day,
-      night: isSkin(s.night) ? s.night : defaults.night,
-      mode: s.mode === "system" ? "system" : s.mode === "sun" ? "sun" : "hours",
-      city: typeof s.city === "string" ? cityById(s.city).id : defaults.city,
-      from: isTime(s.from) ? s.from : defaults.from,
-      to: isTime(s.to) ? s.to : defaults.to,
-    };
-  },
-});
+function mergeSchedule(defaults: SkinSchedule, stored: unknown): SkinSchedule {
+  if (!stored || typeof stored !== "object") return defaults;
+  const s = stored as Partial<SkinSchedule>;
+  return {
+    enabled: s.enabled === true,
+    day: isSkin(s.day) ? s.day : defaults.day,
+    night: isSkin(s.night) ? s.night : defaults.night,
+    mode: s.mode === "system" ? "system" : s.mode === "sun" ? "sun" : "hours",
+    city: typeof s.city === "string" ? cityById(s.city).id : defaults.city,
+    from: isTime(s.from) ? s.from : defaults.from,
+    to: isTime(s.to) ? s.to : defaults.to,
+  };
+}
+
+export const skinScheduleStore = createPersistedStore<SkinSchedule>(APPEARANCE.skinSchedule, DEFAULTS, { merge: mergeSchedule });
 
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
@@ -90,7 +90,8 @@ if (typeof window !== "undefined") {
   skinStore.subscribe(() => {
     if (applying) return;
     const s = skinScheduleStore.get();
-    if (!s.enabled) return;
+    // Styl czyta się z dysku przed harmonogramem; bez tego stary harmonogram zapisałby się z powrotem.
+    if (!s.enabled || JSON.stringify(skinScheduleStore.saved()) !== JSON.stringify(s)) return;
     const night = isNight(s, new Date(), !!mql?.matches);
     const skin = skinStore.get();
     if ((night ? s.night : s.day) !== skin) skinScheduleStore.set({ ...s, [night ? "night" : "day"]: skin });

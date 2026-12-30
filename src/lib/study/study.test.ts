@@ -1,3 +1,4 @@
+import { siteStages, toggleStage } from "./stages";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { CHECKLIST, QUESTIONS, TOPICS, type Question } from "./content";
 import { CALC_QUESTIONS } from "./calcQuestions";
@@ -705,6 +706,17 @@ describe("dziennik — jak rozwiązano problem", () => {
 });
 
 describe("listy budowy: zapis z podstawą (cofnij, drugi telefon)", () => {
+  it("pierwsze odhaczenie zapisuje całą domyślną listę, a własna lista bez podstawy ją zastępuje (B2)", () => {
+    setSite("Lipowa 6");
+    const id = addJournalEntry({ kind: "ok", topic: null, text: "start" }, 1000)!.siteId!;
+    const site = () => siteDirectory(getStudy().sites, getStudy().journal).find((x) => x.id === id)!;
+    const list = siteStages(site());
+    setSiteStages(id, toggleStage(list, list[1].id, 7000), list);
+    expect(site().stages).toEqual(list.map((s, i) => (i === 1 ? { ...s, done: 7000 } : s)));
+    setSiteStages(id, [{ id: "s-x", name: "Moje" }]);
+    expect(site().stages).toEqual([{ id: "s-x", name: "Moje" }]);
+  });
+
   it("setSiteStages z podstawą nie gubi pozycji dodanych na innym urządzeniu", () => {
     setSite("Lipowa 7");
     const e = addJournalEntry({ kind: "ok", topic: null, text: "start" }, 1000)!;
