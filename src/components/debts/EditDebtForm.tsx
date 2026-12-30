@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { haptic } from "@/lib/haptics";
+import { pluralPl } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { localDayKey } from "@/lib/dayDone";
-import { updateDebt } from "@/lib/debts/store";
+import { updateDebt, useDebtPlans } from "@/lib/debts/store";
 import { DebtProofField } from "./DebtProof";
 import { DEBT_NOTE_LABEL, DEBT_NOTE_MAX, DEBT_PERSON_MAX, normalizeName, parseAmount, type DebtEntry, type DebtKind } from "@/lib/debts/model";
 import { cardVariant } from "@/components/ui/card";
@@ -41,7 +42,8 @@ export function EditDebtForm({ entry, people, reminders, addReminderNote, hidden
   const [due, setDue] = useState(initialDue);
   const [error, setError] = useState<{ field: "person" | "amount" | "at" | "due" | "save"; text: string } | null>(null);
   // Termin da się ustawić, gdy jest gdzie go zapisać: istniejąca notatka albo tworzenie nowej.
-  const dueEditable = hasDue(kind) && (liveNoteId ? !!reminders : !!addReminderNote);
+  const plan = useDebtPlans().find((p) => p.entryId === entry.id);
+  const dueEditable = !plan && hasDue(kind) && (liveNoteId ? !!reminders : !!addReminderNote);
 
   const save = () => {
     if (!normalizeName(person)) { setError({ field: "person", text: "Podaj, kto to jest — imię albo nazwę." }); return; }
@@ -56,7 +58,8 @@ export function EditDebtForm({ entry, people, reminders, addReminderNote, hidden
     // Termin zwrotu: zmiana w istniejącej notatce albo nowa notatka (z etykietą jak przy dodawaniu).
     // Rodzaj bez terminu („Oddał mi”, „Oddałem”) zdejmuje przypomnienie, które zostało z pożyczki.
     let undoDue = () => {};
-    const target = hasDue(kind) ? wantDue : "";
+    // Pożyczka na raty: termin przypomnienia wynika z planu rat, zostaje bez zmian.
+    const target = !hasDue(kind) ? "" : plan ? initialDue : wantDue;
     if (liveNoteId && reminders && target !== initialDue) {
       if (target) reminders.restore(liveNoteId, dueAt(target)); else reminders.clear(liveNoteId);
       undoDue = () => { if (prevDueAt !== null) reminders.restore(liveNoteId, prevDueAt); else reminders.clear(liveNoteId); };
@@ -100,6 +103,7 @@ export function EditDebtForm({ entry, people, reminders, addReminderNote, hidden
           </Field>
         )}
       </div>
+      {plan && hasDue(kind) && <p className="ui-hint">Pożyczka na raty: {plan.day}. dnia miesiąca, {plan.count} {pluralPl(plan.count, ["rata", "raty", "rat"])}. Terminy wynikają z planu rat.</p>}
       <DebtProofField entryId={entry.id} proofRef={proofRef} hidden={hidden} />
       {error?.field === "save" && <p role="alert" className="text-sm text-destructive-ink">{error.text}</p>}
       <div className="flex gap-2">

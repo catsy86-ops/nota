@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { createYStudy, type JournalEntry } from "./yStudy";
 import { createYJobs } from "./yJobs";
-import { signatureValidFor } from "./jobs";
+import { quotePrint, signatureValidFor } from "./jobs";
 import { buildFa3Xml } from "@/lib/ksef/fa3";
 import { createYInvoices, type InvoiceRecord } from "@/lib/ksef/yInvoices";
 import { sha256Hex } from "@/lib/sha256";
@@ -145,6 +145,23 @@ it("cofnięte usunięcie pozycji zostawia podpis ważny", async () => {
   undo(() => y.saveItem("s", result!));
   expect(y.get("s")!.items).toHaveLength(1);
   expect(valid(y, sig)).toBe(true);
+});
+
+it("P2: cena zmieniona bez zasięgu przed podpisem na drugim telefonie unieważnia podpis po scaleniu", () => {
+  const a = new Y.Doc(), b = new Y.Doc();
+  const ya = createYJobs(a), yb = createYJobs(b);
+  ya.setMeta("s", { status: "quote" }, 1);
+  ya.saveItem("s", item);
+  Y.applyUpdate(b, Y.encodeStateAsUpdate(a));
+  yb.saveItem("s", { ...item, price: 900 });
+  const sig = { at: Date.now() + 1000, quote: quotePrint(ya.get("s")!) };
+  expect(signatureValidFor(ya.get("s")!, sig)).toBe(true);
+  ya.setDoc("s", { number: "W/A/2026/001", sentAt: 5 });
+  expect(signatureValidFor(ya.get("s")!, sig)).toBe(true);
+  Y.applyUpdate(a, Y.encodeStateAsUpdate(b));
+  expect(ya.get("s")!.items[0].price).toBe(900);
+  expect(signatureValidFor(ya.get("s")!, sig)).toBe(false);
+  expect(signatureValidFor(ya.get("s")!, { at: sig.at })).toBe(true); // podpis sprzed odcisku: po dacie, jak dotąd
 });
 
 it("późniejsza zmiana wyceny dalej unieważnia podpis", async () => {

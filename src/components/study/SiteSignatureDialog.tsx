@@ -17,6 +17,8 @@ import { failToast } from "@/lib/study/failToast";
 import { handoverPrint } from "@/lib/study/handover";
 import { getSitePoints } from "@/lib/study/pointsStore";
 import { getStudy } from "@/lib/study/studyProjection";
+import { getJobs } from "@/lib/study/jobsStore";
+import { quotePrint } from "@/lib/study/jobs";
 
 const longDate = (at: number) => dateLong(new Date(at));
 
@@ -56,7 +58,8 @@ export function SiteSignatureDialog({ site, rooms, scope, stale, open, onOpenCha
     setSaving(true);
     try {
       const image = await imageStore.putBlob(blob);
-      setSiteSignature(site.id, { image, name: name.trim(), at: Date.now(), print: handoverPrint(getStudy().journal, site, getSitePoints(site.id), scope), ...(scope.length > 0 ? { scope: [...scope] } : {}) });
+      const job = getJobs().get(site.id);
+      setSiteSignature(site.id, { image, name: name.trim(), at: Date.now(), print: handoverPrint(getStudy().journal, site, getSitePoints(site.id), scope), ...(job ? { quote: quotePrint(job) } : {}), ...(scope.length > 0 ? { scope: [...scope] } : {}) });
       toast.success("Zapisano podpis — jest na protokole");
       onOpenChange(false);
     } catch (err) {

@@ -4,14 +4,15 @@ import type { DebtEntry } from "@/lib/debts/model";
 
 // Magazyn Długów podmieniamy atrapą: test sprawdza widok i przepływy, nie Yjs.
 const { fixture, updateMock, addMock, removeMock } = vi.hoisted(() => ({
-  fixture: { entries: [] as DebtEntry[] },
+  fixture: { entries: [] as DebtEntry[], plans: [] as unknown[] },
   updateMock: vi.fn(),
   addMock: vi.fn(),
   removeMock: vi.fn(),
 }));
 vi.mock("@/lib/debts/store", () => ({
   useDebts: () => fixture.entries,
-  useDebtPlans: () => [],
+  useDebtPlans: () => fixture.plans,
+  paidRateNote: () => undefined,
   useDebtProofs: () => new Map(),
   attachDebtProof: vi.fn(async () => "ok"),
   setDebtProof: vi.fn(() => true),

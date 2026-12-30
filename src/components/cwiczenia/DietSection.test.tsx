@@ -101,6 +101,35 @@ describe("DietSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zapisz cele" }));
     expect(setGoalsMock).toHaveBeenCalledWith({ kcal: 2200, protein: undefined });
   });
+  it("O6: nietknięty cel zapisuje się bieżący, także zmieniony w tym czasie na drugim urządzeniu", () => {
+    fixture.goals = { kcal: 2000, protein: 100 };
+    const { rerender } = render(<DietSection />);
+    fixture.goals = { kcal: 2000, protein: 150 };
+    rerender(<DietSection />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Cel kalorii (kcal)" }), { target: { value: "2200" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz cele" }));
+    expect(setGoalsMock).toHaveBeenCalledWith({ kcal: 2200, protein: 150 });
+  });
+
+  it("O9: posiłek dostaje godzinę zapisu, nie otwarcia ekranu; wybrana ręcznie zostaje", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      addMealMock.mockReturnValue({ id: "m1" });
+      vi.setSystemTime(new Date(2026, 9, 14, 7, 0));
+      render(<DietSection />);
+      const add = () => {
+        fireEvent.change(screen.getByRole("textbox", { name: "Co zjedzono" }), { target: { value: "Obiad" } });
+        fireEvent.click(screen.getByRole("button", { name: "Dodaj posiłek" }));
+      };
+      vi.setSystemTime(new Date(2026, 9, 14, 13, 30));
+      add();
+      expect(addMealMock).toHaveBeenLastCalledWith(expect.objectContaining({ time: "13:30" }));
+      fireEvent.change(screen.getByLabelText("Godzina posiłku"), { target: { value: "12:15" } });
+      add();
+      expect(addMealMock).toHaveBeenLastCalledWith(expect.objectContaining({ time: "12:15" }));
+    } finally { vi.useRealTimers(); }
+  });
+
   it("pigułka ostatniego posiłku wypełnia opis, kcal i białko (2.4)", () => {
     fixture.meals = [meal("Owsianka", { kcal: 450, protein: 15, created: 2 }), meal("Kefir", { created: 1 })];
     render(<DietSection />);

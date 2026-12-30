@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  encodeSnapshot, listDailySnapshots, parseSnapshot, readSnapshotStatus, snapshotFileName, takeDailySnapshot, unpinDailySnapshot,
+  BEFORE_DIR, encodeSnapshot, listDailySnapshots, parseSnapshot, pruneBeforeCopies, saveBeforeReplace, readSnapshotStatus, snapshotFileName, takeDailySnapshot, unpinDailySnapshot,
   SNAPSHOT_DIR, SNAPSHOT_KEEP, SNAPSHOT_LAST_KEY, type SnapshotEnv, type SnapshotSource,
 } from "./dailySnapshot";
 import { FakeDir } from "@/test/fakeOpfs";
@@ -269,5 +269,21 @@ describe("brak miejsca", () => {
     expect(files()).toEqual(["2026-11-02.nkopia", "2026-11-03.nkopia"]);
     expect(removed.filter((f) => f !== "2026-11-04.nkopia")).toEqual(["2026-11-01.nkopia"]);
     expect(readSnapshotStatus()).toMatchObject({ result: "quota" });
+  });
+});
+
+describe("kopie sprzed przywrócenia (D7)", () => {
+  const before = () => [...root.dirs.get(BEFORE_DIR)!.files.keys()].sort();
+
+  it("codzienne sprzątanie usuwa je po 30 dniach, ale nie wtedy, gdy jest nowsza", async () => {
+    await saveBeforeReplace(source("a", 1), env());
+    now = new Date(2026, 10, 25, 9, 0);
+    await saveBeforeReplace(source("b", 1), env());
+    now = new Date(2026, 11, 10, 9, 0);
+    await pruneBeforeCopies(env(), { onlyWhenQuiet: true });
+    expect(before()).toHaveLength(2);
+    now = new Date(2026, 11, 28, 9, 0);
+    await pruneBeforeCopies(env(), { onlyWhenQuiet: true });
+    expect(before()).toEqual([]);
   });
 });

@@ -50,6 +50,8 @@ Waluta euro (2026-12-29), bez zmiany `SCHEMA_VERSION`; w każdym miejscu jedyną
 
 Wpisy objęte zamówieniem (2026-12-30), bez zmiany `SCHEMA_VERSION`. Pole `ordered` (ms) we wpisie `studyJournal`: chwila zamówienia, które objęło jego materiał. Pole `orderCut` (`{ at, cut }`) w karcie `studySites`: do chwili `cut` wpis bez `ordered` liczy się jako zamówiony; ważne tylko, gdy `at` równa się `orderedAt`. Starsza wersja obu pól nie rusza i liczy zamówienie po samym `orderedAt`, jak dotąd. Gdy sama zaznaczy zamówienie, `orderedAt` przestaje się zgadzać z `at`, więc nowsza też liczy je po czasie. Jej kopia JSON gubi oba pola naraz, a wtedy działa dawna reguła. Paczka `.budowa` pola `ordered` nie niesie, bo zamówienie dotyczy tylko telefonu, który je zrobił.
 
+Pole `quote` w podpisie karty (`SiteCard.signature`, 2026-12-30), bez zmiany `SCHEMA_VERSION`: odcisk wyceny w chwili podpisu, 8 znaków szesnastkowych. Starsza wersja gubi je przy zapisie karty, a wtedy ważność podpisu liczy się po dacie, jak dotąd.
+
 ### Kopia zapasowa i pliki wymiany
 
 | Plik | Pole wersji | Wersje | Reguła |

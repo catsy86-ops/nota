@@ -10,6 +10,7 @@ import { buildFullBackup } from "@/lib/backup/build";
 import { exportToHTML, exportToJSON, exportToMarkdown } from "@/lib/backup/download";
 import { noteSchema } from "@/lib/noteSchema";
 import { VaultError, looksLikeVaultToken } from "@/lib/vault";
+import { getSaveStatus, hasUnsavedWork } from "@/lib/saveStatus";
 import type { Note } from "@/lib/types/note";
 
 // MiniSearch ładuje się osobno — wyszukiwanie w testach ma być rozmyte jak w aplikacji.
@@ -49,6 +50,24 @@ function readBlob(b: Blob): Promise<string> {
     r.readAsText(b);
   });
 }
+
+describe("ostatnia zmiana przy chowaniu aplikacji (N10)", () => {
+  it("zapis zgłoszony przy ukrytej stronie nie czeka na zegar, a w toku liczy się jako niezapisany", async () => {
+    const store = createYjsStore(`vault-n10-${crypto.randomUUID()}`);
+    const pn = createPrivateNotes(store, { iterations: IT, minIterations: IT, writeDelayMs: 60_000, versions: createVersionsStore(`v.${crypto.randomUUID()}.`) });
+    store.upsertNote(makeNote());
+    await pn.setup(PW);
+    await pn.lockNote("n1");
+    const before = store.getVault("n1");
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    try {
+      store.patchNote("n1", { content: "ostatnie słowa" });
+      expect(hasUnsavedWork()).toBe(true);
+      await vi.waitFor(() => expect(store.getVault("n1")).not.toBe(before));
+      await vi.waitFor(() => expect(getSaveStatus().dirtyDrafts).toBe(0));
+    } finally { hidden.mockRestore(); }
+  });
+});
 
 describe("privateNotes — model i sesja", () => {
   it("blokada usuwa jawną treść z dokumentu i redaguje projekcję", async () => {

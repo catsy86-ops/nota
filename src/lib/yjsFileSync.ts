@@ -123,12 +123,19 @@ export async function mergeSyncFile(file: SyncFile, store: YjsStore = yjsStore):
   return result;
 }
 
+/** Plik, którego drugie urządzenie nie wczyta (`MAX_SYNC_FILE_SIZE`) — nie powstaje, żeby nie udawał przeniesionych danych. */
+export class SyncFileTooBig extends Error {
+  constructor(readonly size: number) { super("sync file too big"); }
+}
+
 export async function exportSyncFile(): Promise<{ filename: string; size: number }> {
   await yjsStore.ready();
   const data = JSON.stringify(await buildSyncFile());
+  const size = new Blob([data]).size;
+  if (size > MAX_SYNC_FILE_SIZE) throw new SyncFileTooBig(size);
   const filename = `kaczy-sync-${format(new Date(), "yyyy-MM-dd-HHmm")}.json`;
   download(data, filename, "application/json");
-  return { filename, size: new Blob([data]).size };
+  return { filename, size };
 }
 
 const saveCopyNow = () => saveBeforeReplace({

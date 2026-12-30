@@ -105,8 +105,8 @@ function JournalReportBody({ onOpenChange, journal, sites, initialSite, initialR
   const withGeo = reportGeoStore.use();
   const defTrade = useTradePrefs().def;
   const report = useMemo(
-    () => buildJournalReport(scoped, { siteId: site, siteCard: card, sites: cards, from: range[0], to: range[1], shifts, topicTitle, geo: withGeo, defTrade }),
-    [scoped, site, card, cards, range, shifts, withGeo, defTrade],
+    () => buildJournalReport(scoped, { siteId: site, siteCard: card, sites: cards, ...(allJobs ? { whole: { journal, sites: Object.fromEntries(sites.map((x) => [x.id, x])) } } : {}), from: range[0], to: range[1], shifts, topicTitle, geo: withGeo, defTrade }),
+    [scoped, site, card, cards, allJobs, journal, sites, range, shifts, withGeo, defTrade],
   );
   /** Przełącznik ma sens tylko wtedy, gdy któryś wpis z tego zakresu ma lokalizację. */
   const hasGeo = useMemo(() => {

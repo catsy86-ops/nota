@@ -93,10 +93,16 @@ export function SiteFaultsPanel({ site, journal }: { site: SiteInfo; journal: Jo
     try {
       const company = await ensureCompany();
       if (company === null) return;
-      const [{ buildFaultsPdf, faultPhotoUrls, faultRows, faultsPdfName }, { sharePdf }] = await Promise.all([import("@/lib/study/faultsPdf"), import("@/lib/study/pdfWriter")]);
+      const [{ buildFaultsPdf, faultPhotoUrls, faultRows, faultsPdfName, missingFaultPhotos }, { sharePdf }] = await Promise.all([import("@/lib/study/faultsPdf"), import("@/lib/study/pdfWriter")]);
       const rows = faultRows(journal, site.id, today);
-      const blob = await buildFaultsPdf(site, rows, { company, photos: await faultPhotoUrls(rows), now: Date.now() });
-      if ((await sharePdf(blob, faultsPdfName(site.name))) === "downloaded") toast.success("Zapisano listę usterek PDF", rows.skipped ? { description: `Bez ${rows.skipped} zdjęć ponad limit — są w karcie budowy.` } : undefined);
+      const photos = await faultPhotoUrls(rows);
+      const missing = missingFaultPhotos(rows, photos);
+      const blob = await buildFaultsPdf(site, rows, { company, photos, now: Date.now() });
+      const outcome = await sharePdf(blob, faultsPdfName(site.name));
+      if (outcome === "cancelled") return;
+      // Także po wysłaniu: bez tego wykonawca nie wie, że odbiorca dostał listę bez części zdjęć.
+      if (missing > 0) toast.warning(`Lista usterek PDF bez części zdjęć: ${missing}`, { description: "Zdjęć jest za dużo na jeden plik albo nie ma ich na tym urządzeniu. Zostają w karcie budowy." });
+      else if (outcome === "downloaded") toast.success("Zapisano listę usterek PDF");
     } catch {
       pdfFailed("Nie udało się zrobić listy usterek PDF");
     } finally {

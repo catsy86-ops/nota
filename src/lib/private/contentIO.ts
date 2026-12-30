@@ -7,7 +7,7 @@ import { othersSeenSince, PRIVATE_FIELDS_SCHEMA, writeFormatAllowed } from "@/li
 import { decryptNoteString, encryptNoteStringV2, VaultError } from "@/lib/vault";
 import { REMOTE_LIMITS } from "@/lib/safeProjection";
 import { expiredOrphans, hasVaultFiles, manifestRawRefs, mergeVaultManifests } from "@/lib/vaultBlobRefs";
-import type { VaultSession } from "@/lib/private/session";
+import { setWritePending, type VaultSession } from "@/lib/private/session";
 
 type Late = { json: string; epoch: number };
 
@@ -27,6 +27,7 @@ export interface ContentIODeps {
 export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentIODeps) {
   const { writeDelayMs, now, tryRetired, adoptRecovered } = deps;
   let chain: Promise<void> = Promise.resolve();
+  let writing = 0;
   let compactTimer: ReturnType<typeof setTimeout> | null = null;
 
 
@@ -58,6 +59,9 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
   function schedule(id: string) {
     const t = s.timers.get(id);
     if (t) clearTimeout(t);
+    setWritePending(true);
+    // Edytor oddaje ostatni tekst dopiero przy chowaniu strony, już po `flush` z `privateNotes.ts`; zegar mógłby wtedy nie zdążyć.
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") { s.timers.delete(id); void writeNow(id); return; }
     s.timers.set(id, setTimeout(() => { s.timers.delete(id); void writeNow(id); }, writeDelayMs));
   }
 
@@ -98,33 +102,39 @@ export function createContentIO(s: VaultSession, store: YjsStore, deps: ContentI
 
   /** `touch` = `false`: zapis bez zmiany daty notatki (porządki, nie edycja). */
   function writeNow(id: string, touch = true): Promise<void> {
-    return enqueue(async () => {
-      const k = s.key;
-      const entry = s.cache.get(id);
-      if (!k || !entry || !entry.dirty) return;
-      // Przegląd K6.2, M-3: inne urządzenie mogło w międzyczasie dodać plik — jego wpis (z kluczem) dołączamy, zanim
-      // nasz zapis „ostatni wygrywa” zastąpi tamten żeton.
-      const content = withRemote(entry.content, await remoteContent(id, entry.vault, k));
-      const print0 = s.sessionFingerprint;
-      const token = await encryptNoteWrite(k, JSON.stringify(content), id, s.sessionEpoch);
-      const current = s.cache.get(id);
-      if (!current || !store.isLocked(id)) return;
-      // Przegląd poprawek K7, M-2: klucz albo nagłówek zmienił się w trakcie szyfrowania — żeton pod starym kluczem
-      // nadpisałby notatkę czymś nieczytelnym. Zostaje „brudna”; zapis ponowi się z bieżącym kluczem.
-      // Przegląd 2026-11-30 (K8): ponowienie tylko, gdy sesja poszła dalej (nowy klucz albo własny nowy nagłówek). Obcy nagłówek
-      // przy tym samym kluczu ponawiałby się bez końca — wpis zostaje „brudny”, a decyzję (blokada) podejmuje obserwator meta.
-      if (!s.sessionStill(k, print0, true)) { if (s.key && (s.key !== k || s.sessionFingerprint !== print0)) schedule(id); return; }
-      // Przegląd K6.2: żeton i `vaultBlobs` w jednej transakcji — drugie urządzenie nie zobaczy manifestu bez listy blobów.
-      store.doc.transact(() => {
-        store.setVault(id, token, touch);
-        listBlobs(id, content, token, false);
-      });
-      // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
-      const stillSame = current.content === entry.content;
-      const nextContent = stillSame ? content : content !== entry.content ? withRemote(current.content, content) : current.content;
-      s.cache.set(id, { ...current, content: nextContent, vault: token, dirty: !stillSame });
-      if (!stillSame) schedule(id);
+    writing++;
+    return enqueue(() => writeEntry(id, touch).finally(() => {
+      writing--;
+      if (writing === 0 && s.timers.size === 0) setWritePending(false);
+    }));
+  }
+
+  async function writeEntry(id: string, touch: boolean): Promise<void> {
+    const k = s.key;
+    const entry = s.cache.get(id);
+    if (!k || !entry || !entry.dirty) return;
+    // Przegląd K6.2, M-3: inne urządzenie mogło w międzyczasie dodać plik — jego wpis (z kluczem) dołączamy, zanim
+    // nasz zapis „ostatni wygrywa” zastąpi tamten żeton.
+    const content = withRemote(entry.content, await remoteContent(id, entry.vault, k));
+    const print0 = s.sessionFingerprint;
+    const token = await encryptNoteWrite(k, JSON.stringify(content), id, s.sessionEpoch);
+    const current = s.cache.get(id);
+    if (!current || !store.isLocked(id)) return;
+    // Przegląd poprawek K7, M-2: klucz albo nagłówek zmienił się w trakcie szyfrowania — żeton pod starym kluczem
+    // nadpisałby notatkę czymś nieczytelnym. Zostaje „brudna”; zapis ponowi się z bieżącym kluczem.
+    // Przegląd 2026-11-30 (K8): ponowienie tylko, gdy sesja poszła dalej (nowy klucz albo własny nowy nagłówek). Obcy nagłówek
+    // przy tym samym kluczu ponawiałby się bez końca — wpis zostaje „brudny”, a decyzję (blokada) podejmuje obserwator meta.
+    if (!s.sessionStill(k, print0, true)) { if (s.key && (s.key !== k || s.sessionFingerprint !== print0)) schedule(id); return; }
+    // Przegląd K6.2: żeton i `vaultBlobs` w jednej transakcji — drugie urządzenie nie zobaczy manifestu bez listy blobów.
+    store.doc.transact(() => {
+      store.setVault(id, token, touch);
+      listBlobs(id, content, token, false);
     });
+    // Zmiana w trakcie szyfrowania zostaje „brudna” — kolejny zapis ją zabierze (z dołączonymi zdalnymi wpisami).
+    const stillSame = current.content === entry.content;
+    const nextContent = stillSame ? content : content !== entry.content ? withRemote(current.content, content) : current.content;
+    s.cache.set(id, { ...current, content: nextContent, vault: token, dirty: !stillSame });
+    if (!stillSame) schedule(id);
   }
 
   /** Zapisuje wszystkie oczekujące zmiany (przed blokadą, zmianą hasła, backupem). */

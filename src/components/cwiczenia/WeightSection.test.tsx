@@ -41,6 +41,15 @@ describe("Masa ciała i obwody: dzień zapisu", () => {
     expect((screen.getByLabelText("Dzień") as HTMLInputElement).value).toBe("2026-10-10");
   });
 
+  it("O8: po zapisie obwodu na dawny dzień następny idzie na dziś", () => {
+    render(<MeasuresSection />);
+    fireEvent.change(screen.getByLabelText("Dzień"), { target: { value: "2026-10-10" } });
+    fireEvent.change(screen.getByPlaceholderText("np. 88,5"), { target: { value: "90" } });
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz pomiar" }));
+    expect(setMeasure).toHaveBeenCalledWith("2026-10-10", "pas", 90);
+    expect((screen.getByLabelText("Dzień") as HTMLInputElement).value).toBe("2026-10-14");
+  });
+
   it("obwody: dzień też idzie za zegarem", () => {
     render(<MeasuresSection />);
     nextMorning();

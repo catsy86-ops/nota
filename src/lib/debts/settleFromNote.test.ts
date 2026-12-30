@@ -7,7 +7,7 @@ const { fixture, addMock, removeMock, toastMock } = vi.hoisted(() => ({
   removeMock: vi.fn(),
   toastMock: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
-vi.mock("./store", () => ({ getDebts: () => fixture.entries, getDebtPlans: () => fixture.plans ?? [], debtPlanState: () => fixture.state, payDebtRate: () => fixture.paid, addDebt: (i: unknown) => addMock(i), removeDebt: (id: unknown) => removeMock(id) }));
+vi.mock("./store", () => ({ getDebts: () => fixture.entries, getDebtPlans: () => fixture.plans ?? [], debtPlanState: () => fixture.state, payDebtRate: () => fixture.paid, paidRateNote: () => undefined, addDebt: (i: unknown) => addMock(i), removeDebt: (id: unknown) => removeMock(id) }));
 vi.mock("sonner", () => ({ toast: toastMock }));
 
 import { offerSettleFromNote } from "./settleFromNote";

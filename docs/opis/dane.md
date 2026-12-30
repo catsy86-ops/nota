@@ -557,7 +557,7 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
   - `src/lib/docReplace.ts` — `requestDocReplace` (część przed przeładowaniem). `src/lib/docReplaceCore.ts` — zamiar i wynik w `localStorage`, `performDocReplace`, `startupReplace` (hak `beforeOpen` w `createYjsStore`), pokolenie dokumentu (`docGeneration`, `watchDocGeneration`), sygnał `announceDocReplace`.
   - `src/lib/yjs/docFile.ts` — `readDocState`, `replacePersistedDoc` (wymiana bazy IndexedDB jedną transakcją; oba reeksportowane z `yjsStore.ts`); `src/lib/yjsStore.ts` — `insertNoteCopies`, opcja `beforeOpen`.
   - `src/lib/private/noteOps.ts` (przez fasadę `privateNotes`) — `reencryptCopy`, `sealCopy`, `copySession`, `adoptCopy`.
-  - `src/lib/dailySnapshot.ts` — `readSnapshotFile`, `saveBeforeReplace` (katalog `kopie-przed-przywroceniem/`).
+  - `src/lib/dailySnapshot.ts` — `readSnapshotFile`, `saveBeforeReplace` (katalog `kopie-przed-przywroceniem/`). `pruneBeforeCopies` usuwa kopie starsze niż 30 dni także przy kopii dziennej, ale nie wtedy, gdy skarbiec jest uszkodzony albo jest młodsza kopia (niedawna wymiana lub naprawa).
   - `src/lib/tabSync.ts` (pole `g` w wiadomościach), `src/lib/sync/relayRuntime.ts` (`clearRelayState`), `src/main.tsx`.
   - UI: `src/components/settings/DailySnapshotRestore.tsx` (`Row`, `ReplaceWholeDocument`), `src/components/DocReplaceBanners.tsx` (`DocReplaceNotice`, `DataLossBanner`), `src/components/SyncSettings.tsx`.
 - **Jak działa — ścieżka domyślna:** kopia jest czytana i sprawdzana (nagłówek, skrót), a `readDocState` składa z niej notatki. Kopie powstają w jednej transakcji pod `MIGRATION_LOCK`. Każda dostaje nowy id i nie jest przypięta, w koszu ani w archiwum. Nie ma przypomnienia ani jego reguł (`reminderRule`, `reminderRepeat`, `reminderBase`, `snoozedUntil`), aliasów, gwiazdki „ulubiona”, rodzica ani daty notatki dziennej. Gdyby je zachować, oryginał i kopia dzwoniłyby dwa razy, a `[[linki]]` rozwiązywałyby się dwuznacznie. Drugie przywracanie z tego samego dnia trafia do tego samego folderu.
@@ -1149,7 +1149,7 @@ Z-15.5, 2026-11-18 — commit po tym wpisie.
 ## Dane: scalanie z pliku i eksport notatek (2026-12-28)
 
 - **Scal z pliku.** Przed scaleniem zapisuje się kopia obecnego stanu; jest na liście „Kopie dzienne na tym urządzeniu”. Usunięcia z drugiego urządzenia też przechodzą, a dymek podaje liczbę nowych i usuniętych notatek. Gdy kopia nie powstanie (brak miejsca albo obsługi w przeglądarce), scalanie idzie dalej, a dymek to mówi.
-  - Kod: `mergeWithCopy`, `importSyncFile` (`src/lib/yjsFileSync.ts`), `mergeSyncState` → `removedNotes` (`yjsStore.ts`), `SyncFileSection.tsx`.
+  - Kod: `mergeWithCopy`, `importSyncFile` (`src/lib/yjsFileSync.ts`), `mergeSyncState` → `removedNotes` (`yjsStore.ts`), `SyncFileSection.tsx`. `exportSyncFile` nie zapisuje pliku ponad 100 MB (`SyncFileTooBig`), bo drugie urządzenie by go nie wczytało.
 - **Eksportuj notatki (JSON).** Plik `notki-notatki-….json` ma same notatki, więc nie liczy się jako kopia i nie wycisza przypomnienia.
   - Kod: `ImportExportMenu.tsx`, `exportToJSON`.
 - **Testy.** `yjsFileSync.test.ts`, `ImportExportMenu.test.tsx`, `backup/downloadComplete.test.ts`, `useBackupReminders.test.ts`, `e2e/file-sync.spec.ts`.

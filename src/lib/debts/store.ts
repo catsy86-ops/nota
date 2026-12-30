@@ -4,7 +4,7 @@ import { localDayKey } from "@/lib/dayDone";
 import { cleanDebt, DEBT_NOTE_MAX, DEBT_PERSON_MAX, normalizeName, parseAmount, personKey, type DebtEntry, type DebtKind } from "./model";
 import { createYDebts } from "./yDebts";
 import type { DebtProof } from "./proofs";
-import { cleanPlan, planState, PLAN_MAX_RATES, PLAN_MIN_RATES, rateAmounts, rateDue, rateEntryId, syncPlanNote, type DebtPlan, type PlanState } from "./plans";
+import { cleanPlan, planState, PLAN_MAX_RATES, PLAN_MIN_RATES, rateAmounts, rateDue, rateEntryId, reopenPlanNote, syncPlanNote, type DebtPlan, type PlanState } from "./plans";
 
 /**
  * Długi żyją w dokumencie Yjs notatek (`yDebts.ts`). Komponenty czytają przez
@@ -32,14 +32,15 @@ export function getDebtPlans(): DebtPlan[] {
  * zmiany wpisów (§2.1, zasada 6), więc czyta stan świeży, nie z pamięci podręcznej. Notatki prywatnej nie czyta
  * (`readPlainNote` → `null`) — wtedy skutek jest pomijany.
  */
-function syncPlanNotes(): void {
+function syncPlanNotes(finished: ReadonlySet<string>): void {
   const entries = yDebts.get(true);
   for (const plan of yDebts.plans(true)) {
     const loan = entries.find((e) => e.id === plan.entryId);
     if (!loan?.dueNoteId) continue;
     const state = planState(plan, entries);
     if (!state) continue;
-    const patch = syncPlanNote(plan, state, yjsStore.readPlainNote(loan.dueNoteId));
+    const note = yjsStore.readPlainNote(loan.dueNoteId);
+    const patch = syncPlanNote(plan, state, note) ?? (finished.has(plan.id) ? reopenPlanNote(plan, state, note) : null);
     if (patch) yjsStore.patchNote(loan.dueNoteId, patch);
   }
 }
@@ -48,8 +49,10 @@ function syncPlanNotes(): void {
 function withPlans<T>(fn: () => T): T {
   let out!: T;
   yDebts.transact(() => {
+    const before = yDebts.get(true);
+    const finished = new Set(yDebts.plans(true).filter((p) => planState(p, before)?.finished).map((p) => p.id));
     out = fn();
-    if (yDebts.plans(true).length > 0) syncPlanNotes();
+    if (yDebts.plans(true).length > 0) syncPlanNotes(finished);
   });
   return out;
 }
@@ -105,11 +108,24 @@ export function debtPlanState(plan: DebtPlan): PlanState | null {
   return planState(plan, yDebts.get());
 }
 
+export interface PaidRate {
+  entry: DebtEntry;
+  k: number;
+  count: number;
+  /** Wpłata w całości albo części pokryła starszy dług tej osoby (`allocate`), więc rata `k` nadal czeka. */
+  olderFirst: boolean;
+  undo: () => void;
+}
+
+/** Wyjaśnienie do dymku po „Rata wpłacona”; `undefined`, gdy rata naprawdę jest zapłacona. */
+export const paidRateNote = (paid: Pick<PaidRate, "olderFirst">): string | undefined =>
+  paid.olderFirst ? "Wpłata najpierw spłaca starszy dług tej osoby, więc ta rata nadal czeka." : undefined;
+
 /**
  * „Rata wpłacona”: zwykły wpis spłaty na brakującą część następnej raty. Id wyliczone z planu i numeru raty —
  * dwa telefony naraz zapisują ten sam klucz (jeden wpis). Zajęty klucz (wcześniejszą spłatę usunięto) → id losowe.
  */
-export function payDebtRate(planId: string): { entry: DebtEntry; k: number; count: number; undo: () => void } | null {
+export function payDebtRate(planId: string): PaidRate | null {
   const plan = yDebts.plans(true).find((p) => p.id === planId);
   if (!plan) return null;
   const entries = yDebts.get(true);
@@ -139,7 +155,8 @@ export function payDebtRate(planId: string): { entry: DebtEntry; k: number; coun
       yjsStore.patchNote(noteId, { reminder: before.reminder, reminderDay: before.reminderDay, reminderBase: before.reminderBase });
     }
   });
-  return { entry, k: state.next.k, count: plan.count, undo };
+  const olderFirst = (planState(plan, yDebts.get(true))?.paid ?? 0) - state.paid < entry.amount;
+  return { entry, k: state.next.k, count: plan.count, olderFirst, undo };
 }
 
 /** Wpisy bez subskrypcji — dla akcji spoza widoku (2.3: „Gotowe” w Terminach). */

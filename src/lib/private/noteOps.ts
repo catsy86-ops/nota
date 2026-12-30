@@ -7,7 +7,7 @@ import { encryptNoteWrite } from "@/lib/private/noteCipher";
 import { METADATA_IN_CIPHERTEXT_SCHEMA, PRIVATE_FIELDS_SCHEMA, writeFormatAllowed } from "@/lib/formatSchema";
 import { decryptNoteString } from "@/lib/vault";
 import { hasVaultFiles } from "@/lib/vaultBlobRefs";
-import type { VaultSession } from "@/lib/private/session";
+import { setWritePending, type VaultSession } from "@/lib/private/session";
 import type { LockNoteResult } from "@/lib/private/types";
 
 export interface NoteOpsDeps {
@@ -70,7 +70,7 @@ export function createNoteOps(s: VaultSession, store: YjsStore, deps: NoteOpsDep
     // K6.2 (§4.6): pliki skarbca nie mają jawnej postaci — zdjęcie blokady zgubiłoby ich klucze (`has-files`).
     if (hasVaultFiles(entry.content.files)) return false;
     const t = s.timers.get(id);
-    if (t) { clearTimeout(t); s.timers.delete(id); }
+    if (t) { clearTimeout(t); s.timers.delete(id); if (s.timers.size === 0) setWritePending(false); }
     // C-14: pola z przyszłości nie mieszczą się w jawnym modelu — idą do osobnego klucza dokumentu.
     const ok = store.unlockNote(id, { ...entry.content, ...(entry.content.meta ?? {}), ...(mergePrivateFields(entry.content.fields, store.leftoverFields(id)) ?? {}) }, futureFieldsJson(entry.content));
     s.cache.delete(id);

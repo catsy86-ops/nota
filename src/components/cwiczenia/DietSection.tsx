@@ -6,6 +6,7 @@ import { Camera, Salad, Star, Trash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AnimatedNumber } from "@/components/ui/animated-number";
+import { useNow } from "@/lib/dayClock";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey } from "@/lib/week";
 import { byMealOrder, favoriteId, mealKey, proteinRangeFor, rangeAverage, DIET_KCAL_MAX, DIET_PROTEIN_MAX, DIET_TEXT_MAX, recentMeals, repeatDayInputs, summarizeDay, summarizeRange, type DaySummary, type DietGoals, type Meal, type MealFavorite, type MealTemplate } from "@/lib/diet/model";
@@ -142,7 +143,10 @@ function nowHHMM(): string {
 
 function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: { favorites: MealFavorite[]; recent: MealTemplate[]; yesterdayCount: number; onRepeatYesterday: () => void }) {
   const [text, setText] = useState("");
-  const [time, setTime] = useState(nowHHMM);
+  // Godzina idzie za zegarem, dopóki nikt jej nie zmieni: ekran bywa otwarty od rana.
+  useNow();
+  const [pickedTime, setTime] = useState<string | null>(null);
+  const time = pickedTime ?? nowHHMM();
   const [kcal, setKcal] = useState("");
   const [protein, setProtein] = useState("");
   useHoldAutoUpdate(text.trim() !== "" || kcal.trim() !== "" || protein.trim() !== "");
@@ -189,7 +193,7 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
     setText("");
     setKcal("");
     setProtein("");
-    setTime(nowHHMM());
+    setTime(null);
   };
 
   // C4.1: ulubiony zapisuje się od razu — z godziną i dniem z formularza; „Cofnij” usuwa wpis.
@@ -198,7 +202,7 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
     const meal = addMeal({ text: f.text, day, time: time || undefined, kcal: f.kcal, protein: f.protein });
     if (!meal) { toast.error("Nie udało się dodać posiłku", { description: "Lista posiłków może być pełna. Usuń stare wpisy i spróbuj ponownie." }); return; }
     setDay(undefined);
-    setTime(nowHHMM());
+    setTime(null);
     toastWithUndo(`Dodano posiłek${entryDayPhrase(forDay)}`, () => removeMeal(meal.id), { description: meal.text });
   };
 
@@ -256,8 +260,11 @@ function AddMealForm({ favorites, recent, yesterdayCount, onRepeatYesterday }: {
 }
 
 function GoalsForm({ goals }: { goals: DietGoals }) {
-  const [kcal, setKcal] = useState(goals.kcal ? String(goals.kcal) : "");
-  const [protein, setProtein] = useState(goals.protein ? String(goals.protein) : "");
+  // `null` = pole nietknięte: pokazuje i zapisuje bieżący cel, także zmieniony w tym czasie na drugim urządzeniu.
+  const [kcalDraft, setKcal] = useState<string | null>(null);
+  const [proteinDraft, setProtein] = useState<string | null>(null);
+  const kcal = kcalDraft ?? amountText(goals.kcal);
+  const protein = proteinDraft ?? amountText(goals.protein);
   const kcalValue = parseAmountField(kcal, DIET_KCAL_MAX);
   const proteinValue = parseAmountField(protein, DIET_PROTEIN_MAX, 1);
   const valid = kcalValue !== null && proteinValue !== null;
@@ -273,6 +280,8 @@ function GoalsForm({ goals }: { goals: DietGoals }) {
         e.preventDefault();
         if (!valid) return;
         setDietGoals({ kcal: kcalValue ?? undefined, protein: proteinValue ?? undefined });
+        setKcal(null);
+        setProtein(null);
       }}
     >
       <p className="ui-hint font-medium">Cele dzienne (puste = bez celu)</p>
@@ -284,7 +293,7 @@ function GoalsForm({ goals }: { goals: DietGoals }) {
         <p className="ui-hint flex flex-wrap items-center gap-2" data-testid="protein-from-weight">
           <span>Przy masie {String(lastKg).replace(".", ",")} kg: {range.min}–{range.max} g białka dziennie (1,6–2,2 g na kg).</span>
           {goals.protein !== range.mid && (
-            <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={() => { setProtein(String(range.mid)); setDietGoals({ kcal: goals.kcal, protein: range.mid }); toast.success(`Cel białka: ${range.mid} g`); }}>
+            <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={() => { setProtein(null); setDietGoals({ kcal: goals.kcal, protein: range.mid }); toast.success(`Cel białka: ${range.mid} g`); }}>
               Przyjmij {range.mid} g
             </Button>
           )}

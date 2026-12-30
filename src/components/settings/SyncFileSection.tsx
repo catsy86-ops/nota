@@ -2,7 +2,7 @@ import { SYNC_FILE_ID } from "./syncFileId";
 import { FileDown, GitMerge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { exportSyncFile, importSyncFile } from "@/lib/yjsFileSync";
+import { exportSyncFile, importSyncFile, SyncFileTooBig } from "@/lib/yjsFileSync";
 import { Section } from "./SettingsShared";
 import { pluralPl } from "@/lib/plural";
 
@@ -10,7 +10,11 @@ async function exportSyncNow() {
   try {
     await exportSyncFile();
     toast.success("Plik synchronizacji pobrany — wczytaj go na drugim urządzeniu");
-  } catch {
+  } catch (err) {
+    if (err instanceof SyncFileTooBig) {
+      toast.error("Danych jest za dużo na plik synchronizacji", { description: `Plik miałby ${Math.ceil(err.size / 1024 / 1024)} MB, a drugie urządzenie wczyta najwyżej 100 MB. Połącz urządzenia kodem w Synchronizacji.` });
+      return;
+    }
     toast.error("Nie udało się zapisać pliku synchronizacji");
   }
 }

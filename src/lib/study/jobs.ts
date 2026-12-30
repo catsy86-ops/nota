@@ -3,7 +3,8 @@ import { dateDMon } from "@/lib/dateFormat";
 import { cleanAmount, round2, toGr } from "./billing";
 import { safeLine } from "@/lib/safeText";
 import { extraOf, keepV, tooNew } from "@/lib/extraFields";
-import { applyQuoteDoc, type DocTotals, type QuoteDoc } from "./quoteDoc";
+import { fnv1a } from "@/lib/fnv1a";
+import { applyQuoteDoc, CONTENT_FIELDS, type DocTotals, type QuoteDoc } from "./quoteDoc";
 
 /**
  * Zlecenia własne — fuchy (H3.4, plan 2026-10-29). Fucha to zwykła karta budowy (wpisy, zdjęcia,
@@ -288,14 +289,28 @@ export function sortJobs<T extends Pick<Job, "status" | "term" | "statusAt">>(li
  * ostatniej zmianie zakresu, marży albo pozycji — inaczej klient „potwierdzałby” treść, której nie widział.
  * Podpis jest jeden na kartę (ten sam co na protokole odbioru); złożony pod odbiorem części pomieszczeń nie dotyczy zlecenia.
  */
-export const signatureValidFor = (job: Pick<JobMeta, "created" | "changedAt">, sig: { at: number; scope?: readonly string[] } | null | undefined) =>
-  !!sig && !sig.scope && sig.at >= (job.changedAt ?? job.created);
+export const signatureValidFor = (job: QuoteContent & Pick<JobMeta, "created" | "changedAt">, sig: QuoteSignature | null | undefined) =>
+  !!sig && !sig.scope && sig.at >= (job.changedAt ?? job.created) && (sig.quote === undefined || sig.quote === quotePrint(job));
+
+type QuoteContent = Pick<Job, "scope" | "margin" | "items" | "doc">;
+type QuoteSignature = { at: number; scope?: readonly string[]; quote?: string };
+
+/**
+ * Odcisk treści, którą klient widzi na wycenie (P2 przeglądu 2026-12-29). Sama chwila podpisu nie wystarcza: telefon bez
+ * zasięgu mógł zmienić cenę przed podpisem na drugim, a po scaleniu podpis stałby pod treścią, której klient nie widział.
+ * Bez pól, które zmieniają się po podpisie same (numer, daty wysłania, wpłata zaliczki).
+ */
+export const quotePrint = (job: QuoteContent): string => fnv1a(JSON.stringify([
+  job.scope ?? "", job.margin ?? 0,
+  job.items.map((i) => [i.kind, i.name, i.qty, i.unit, i.price]),
+  CONTENT_FIELDS.map((f) => job.doc?.[f] ?? null),
+]));
 
 /**
  * Podpis ważny jako potwierdzenie wykonania: dodatkowo złożony po oznaczeniu „Zrobione” — podpis pod samą wyceną nie może
  * stać się odbiorem robót (audyt P3). Zlecenie zapłacone przed tą zmianą nie ma chwili wykonania i zostaje przy dawnej zasadzie.
  */
-export function signatureConfirmsWork(job: Pick<JobMeta, "status" | "statusAt" | "doneAt" | "created" | "changedAt">, sig: { at: number; scope?: readonly string[] } | null | undefined): boolean {
+export function signatureConfirmsWork(job: QuoteContent & Pick<JobMeta, "status" | "statusAt" | "doneAt" | "created" | "changedAt">, sig: QuoteSignature | null | undefined): boolean {
   if (!sig || !signatureValidFor(job, sig)) return false;
   const done = doneTime(job);
   return done === undefined ? job.status === "paid" : sig.at >= done;

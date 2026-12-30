@@ -186,6 +186,15 @@ export function syncPlanNote(plan: DebtPlan, state: PlanState, note: PlanNote | 
 }
 
 /**
+ * Zakończony plan znów ma ratę do zapłaty (usunięto albo zmniejszono spłatę): termin, który zdjęła ostatnia wpłata, wraca
+ * na dzień tej raty o 9:00. `null` — plan dalej zakończony albo notatka ma już termin, jest w koszu czy straciła serię.
+ */
+export function reopenPlanNote(plan: DebtPlan, state: PlanState, note: PlanNote | null): PlanNotePatch | null {
+  if (!state.next || !note || note.trashed || note.reminder !== null || ruleOf(note).kind !== "monthly") return null;
+  return { reminder: new Date(`${state.next.due}T09:00:00`).getTime(), reminderDay: plan.day, reminderBase: undefined };
+}
+
+/**
  * Przypomnienie przy pożyczce na raty: kwota najbliższej raty, a przy zaległych ich suma — nie cały dług. Inne otwarte
  * pożyczki tej osoby dochodzą do kwoty, wtedy bez jednego terminu. `null` = nie ma rat do przypomnienia (`personReminder`).
  */

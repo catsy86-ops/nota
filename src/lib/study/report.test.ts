@@ -102,6 +102,27 @@ describe("raport z dziennika", () => {
   });
 });
 
+describe("raport samych własnych zleceń (B10)", () => {
+  const fucha = siteKey("Fucha"), szef = siteKey("Lipowa 5");
+  const card = (name: string, minutes?: number) => ({ name, ...(minutes ? { hours: [{ id: "2026-10-14", minutes }] } : {}) });
+  const all = [e("s", at(14, 9), "ok", "Lipowa 5", "U szefa"), e("f", at(14, 18), "ok", "Fucha", "Wieczorem")];
+  const build = (fuchaMinutes?: number) => buildJournalReport(all.filter((x) => x.site === "Fucha"), {
+    siteId: null, from: "2026-10-14", to: "2026-10-16", shifts, today: "2026-10-20",
+    sites: { [fucha]: card("Fucha", fuchaMinutes) },
+    whole: { journal: all, sites: { [fucha]: card("Fucha", fuchaMinutes), [szef]: card("Lipowa 5") } },
+  });
+
+  it("dzień u szefa bez zlecenia nie wchodzi, a wspólny liczy tylko godziny zlecenia", () => {
+    const r = build(120);
+    expect(r.days.map((d) => d.key)).toEqual(["2026-10-14"]);
+    expect(r.workMinutes).toBe(120);
+  });
+
+  it("bez wpisanych godzin zlecenia zmiana u szefa nie jest mu doliczana", () => {
+    expect(build().workMinutes).toBe(0);
+  });
+});
+
 describe("raport — materiał do zamówienia", () => {
   const withFittings: JournalEntry[] = [
     e("p1", at(10, 8), "ok", "Lipowa 5", "Piony", { fittings: [{ name: "Kolano 16", qty: 4 }] }),

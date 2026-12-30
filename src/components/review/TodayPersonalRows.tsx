@@ -11,7 +11,7 @@ import { cardVariant } from "@/components/ui/card";
 import { haptic } from "@/lib/haptics";
 import { amountText, useHideAmounts } from "@/lib/debts/hideAmounts";
 import { overdueRates } from "@/lib/debts/plans";
-import { payDebtRate, useDebtPlans, useDebts } from "@/lib/debts/store";
+import { paidRateNote, payDebtRate, useDebtPlans, useDebts } from "@/lib/debts/store";
 
 /**
  * Plan Dziś 4.3 i 4.4: krótkie wiersze z działów osobistych — „Skrzynka: 5 do posortowania” z „Porządkuj”
@@ -37,7 +37,7 @@ export function TodayPersonalRows({ inboxCount, onOpenInbox, onOpenCwiczenia, on
     const paid = payDebtRate(planId);
     if (!paid) { haptic("warn"); toast.error("Nie udało się zapisać raty"); return; }
     haptic("success");
-    toast.success(`Rata ${paid.k} z ${paid.count}: ${amountText(paid.entry.amount, hidden)}`, { action: { label: "Cofnij", onClick: paid.undo } });
+    toast.success(`Rata ${paid.k} z ${paid.count}: ${amountText(paid.entry.amount, hidden)}`, { description: paidRateNote(paid), action: { label: "Cofnij", onClick: paid.undo } });
   };
 
   const parts: string[] = [];

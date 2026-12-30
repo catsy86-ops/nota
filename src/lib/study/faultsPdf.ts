@@ -71,6 +71,10 @@ export async function faultPhotoUrls(
   return photos;
 }
 
+/** Ile zdjęć usterek nie trafi do pliku: ponad limit albo bez bajtów na tym urządzeniu. */
+export const missingFaultPhotos = (rows: ReturnType<typeof faultRows>, photos: ReadonlyMap<string, string>): number =>
+  rows.skipped + [...rows.open, ...rows.fixed].flatMap((r) => [...r.before, ...r.after]).filter((ref) => !photos.has(ref)).length;
+
 export async function buildFaultsPdf(site: Pick<SiteInfo, "name" | "address" | "investor">, rows: ReturnType<typeof faultRows>, opts: { company: string; photos: ReadonlyMap<string, string>; now: number }): Promise<Blob> {
   const w = await PdfWriter.create();
   w.header(opts.company, "Lista usterek");
@@ -78,6 +82,9 @@ export async function buildFaultsPdf(site: Pick<SiteInfo, "name" | "address" | "
   if (site.address) w.line(`Adres: ${site.address}`);
   if (site.investor) w.line(`Inwestor: ${site.investor}`);
   w.line(`Stan na ${dateDmy(opts.now)}: do naprawy ${rows.open.length}, naprawione ${rows.fixed.length}`);
+
+  const missing = missingFaultPhotos(rows, opts.photos);
+  if (missing > 0) w.line(`Zdjęcia, których nie ma w tym pliku: ${missing}`);
 
   const photos = (refs: readonly string[], label: string): PdfPhoto[] => refs.flatMap((ref) => { const dataUrl = opts.photos.get(ref); return dataUrl ? [{ dataUrl, caption: label }] : []; });
   const section = (title: string, list: readonly FaultRow[], empty: string) => {

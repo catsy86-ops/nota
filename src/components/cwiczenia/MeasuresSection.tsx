@@ -33,6 +33,7 @@ export function MeasuresSection() {
     if (cm === null) { toast.error(`Podaj obwód od ${MEASURE_MIN_CM} do ${MEASURE_MAX_CM} cm`); return; }
     if (!setMeasure(day, part, cm)) { toast.error("Nie udało się zapisać pomiaru"); return; }
     setText("");
+    setPicked(null);
   }
 
   function remove(d: string) {

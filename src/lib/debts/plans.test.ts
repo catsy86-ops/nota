@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import { getNextReminderTime } from "@/lib/reminderRepeat";
 import { localDayKey } from "@/lib/dayDone";
 import { balances, DEBT_KINDS, KIND_SIGN, type DebtEntry, type DebtKind } from "./model";
-import { allocate, cleanPlan, overdueRates, planState, rateAmounts, rateDue, rateEntryId, rateReminder, ratesBefore, syncPlanNote, type DebtPlan } from "./plans";
+import { allocate, cleanPlan, overdueRates, planState, rateAmounts, rateDue, rateEntryId, rateReminder, ratesBefore, reopenPlanNote, syncPlanNote, type DebtPlan } from "./plans";
 import { createYDebts } from "./yDebts";
 
 const plan = (over: Partial<DebtPlan> = {}): DebtPlan => ({ id: "p-1", entryId: "loan", count: 6, day: 10, first: "2026-01-10", created: 1, ...over });
@@ -124,6 +124,14 @@ describe("syncPlanNote", () => {
     const note = { reminder: at("2026-01-10", 8), reminderRepeat: "monthly" as const };
     expect(syncPlanNote(plan(), state(10000), note)).toEqual({ reminder: at("2026-02-10", 8), reminderDay: 10, reminderBase: undefined });
     expect(syncPlanNote(plan(), state(0), { ...note, reminder: at("2026-03-10") })).toBeNull();
+  });
+
+  it("usunięta ostatnia wpłata: zdjęty termin wraca na ratę, która znów czeka (O3)", () => {
+    const off = { reminder: null, reminderRepeat: "monthly" as const };
+    expect(reopenPlanNote(plan(), state(50000), off)).toEqual({ reminder: at("2026-06-10"), reminderDay: 10, reminderBase: undefined });
+    expect(reopenPlanNote(plan(), state(60000), off)).toBeNull();
+    expect(reopenPlanNote(plan(), state(50000), { ...off, trashed: true })).toBeNull();
+    expect(reopenPlanNote(plan(), state(50000), { ...off, reminder: at("2026-07-01") })).toBeNull();
   });
 
   it("jednorazowa, w koszu albo brak notatki — bez zmian; zakończony — termin zdjęty", () => {

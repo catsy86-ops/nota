@@ -18,6 +18,8 @@ export interface SiteSignature {
   at: number;
   /** Odcisk treści protokołu w chwili podpisu (`handoverPrint`); brak = podpis sprzed 2026-12-23. */
   print?: string;
+  /** Odcisk wyceny w chwili podpisu (`quotePrint`); brak = bez zlecenia albo podpis sprzed 2026-12-30. */
+  quote?: string;
   /** Odbiór częściowy: id pomieszczeń, pod którymi klient się podpisał (audyt P13); brak = cała budowa. */
   scope?: string[];
 }
@@ -40,6 +42,7 @@ export function cleanSignature(raw: unknown): SiteSignature | undefined {
     ? safeLine(s.name).slice(0, SIGNATURE_NAME_MAX)
     : "";
   const print = isPrint(s.print) ? s.print : undefined;
+  const quote = isPrint(s.quote) ? s.quote : undefined;
   const scope = Array.isArray(s.scope) ? s.scope.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 80).slice(0, SIGNATURE_SCOPE_MAX) : [];
-  return { image: s.image, name, at: s.at, ...(print ? { print } : {}), ...(scope.length > 0 ? { scope } : {}) };
+  return { image: s.image, name, at: s.at, ...(print ? { print } : {}), ...(quote ? { quote } : {}), ...(scope.length > 0 ? { scope } : {}) };
 }

@@ -37,6 +37,11 @@ export interface ReportOptions {
    * tylko karta wybranej budowy (dzień z kilkoma budowami wyjdzie wtedy jako „nierozdzielony”).
    */
   sites?: Readonly<Record<string, Pick<SiteCard, "name" | "hours" | "stages" | "plan" | "trade" | "shortages" | "archived">>>;
+  /**
+   * Raport samych własnych zleceń (B10 przeglądu 2026-12-29): wszystkie wpisy i karty, także budów szefa. Dzień z Grafiku dzieli się
+   * wtedy między wszystkie budowy, a do raportu wchodzi tylko część zleceń z `sites`.
+   */
+  whole?: { journal: readonly JournalEntry[]; sites: Readonly<Record<string, Pick<SiteCard, "name" | "hours">>> };
   /** Branża wpisów bez budowy (domyślna z Ustawień); bez niej — hydraulik. */
   defTrade?: TradeId;
   /** Dni lokalne „2026-10-14”, oba włącznie. */
@@ -236,6 +241,14 @@ function splitWork(journal: readonly JournalEntry[], opts: ReportOptions, key: s
     // Dzień wolny w Grafiku, ale godziny wpisane ręcznie przy budowie (B10 audytu 2026-12-23) — liczą się godziny.
     const set = opts.siteId === "" ? 0 : setMinutesOn(opts, key);
     return set > 0 ? { label: opts.siteId ? "Godziny na budowie" : "Godziny na budowach", minutes: set } : work;
+  }
+  if (opts.whole && opts.siteId === null) {
+    const all = dayHours(opts.whole.journal, opts.whole.sites, work.minutes, key, dayKeyOf).sites;
+    const own = all.filter((s) => opts.sites?.[s.siteId]);
+    if (own.length === 0) return null;
+    if (own.length < all.length) {
+      return { label: "Godziny na zleceniach", minutes: own.reduce((sum, s) => sum + (s.minutes ?? 0), 0), bySite: own.map((s) => ({ site: s.site, minutes: s.minutes })) };
+    }
   }
   const day = dayHours(journal, hoursCards(opts), work.minutes, key, dayKeyOf);
   if (opts.siteId === null) {

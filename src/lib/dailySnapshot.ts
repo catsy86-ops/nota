@@ -5,6 +5,7 @@ import { APP_VERSION } from "@/content/changelog";
 import { SCHEMA_VERSION } from "@/lib/formatSchema";
 import { MIGRATION_LOCK, withExclusiveLock, withLockIfFree } from "@/lib/tabLock";
 import { localDayKey } from "@/lib/dayDone";
+import { storeHeaderState } from "@/lib/private/headerState";
 import { logDiag } from "@/lib/diagnostics";
 import { DANE, SIGNALS } from "@/lib/storage/names";
 
@@ -375,6 +376,19 @@ export async function readSnapshotFile(ref: string, env: SnapshotEnv = browserEn
   return { header: parsed.header, body: parsed.body };
 }
 
+const stamp = (d: Date) => `${localDayKey(d)}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+
+/** Usuwa kopie sprzed wymiany starsze niż 30 dni. Woła je też codzienna kopia, bo następnej wymiany może nie być nigdy. */
+export async function pruneBeforeCopies(env: SnapshotEnv = browserEnv, { onlyWhenQuiet = false }: { /** Nic nie usuwa, gdy jakaś kopia jest młodsza: po niedawnej wymianie albo naprawie skarbca starsze mogą być jeszcze potrzebne. */ onlyWhenQuiet?: boolean } = {}): Promise<void> {
+  const dir = await snapshotDir(env, BEFORE_DIR);
+  if (!dir) return;
+  // Wiek z nazwy pliku (bez czytania i liczenia skrótu każdej kopii — mogą mieć dziesiątki MB).
+  const cutoff = `${BEFORE_PREFIX}${stamp(new Date(env.now().getTime() - BEFORE_KEEP_MS))}`;
+  const files = (await fileNames(dir)).filter((f) => f.startsWith(BEFORE_PREFIX));
+  if (onlyWhenQuiet && files.some((f) => f >= cutoff)) return;
+  for (const file of files) if (file < cutoff) await remove(dir, file);
+}
+
 /**
  * Kopia bieżącego stanu przed wymianą dokumentu (§1.6 p. 1), w osobnym katalogu poza rotacją. Zapis, odczyt
  * i sprawdzenie skrótu; kopie starsze niż 30 dni są przy okazji usuwane (`prune: false` — zostają). Zwraca `ref`. Każdy błąd rzuca —
@@ -384,7 +398,6 @@ export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = 
   const dir = await snapshotDir(env, BEFORE_DIR);
   if (!dir) throw new Error("Brak miejsca na kopię w tej przeglądarce");
   const now = env.now();
-  const stamp = (d: Date) => `${localDayKey(d)}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
   const name = `${BEFORE_PREFIX}${stamp(now)}${tag}${EXT}`;
   const { bytes, header } = await encodeSnapshot(src.encode(), { createdAt: now.getTime(), notes: src.notes(), total: src.total?.(), sv: await sha256Hex(src.stateVector()) });
   await env.write(dir, name, bytes);
@@ -394,11 +407,7 @@ export async function saveBeforeReplace(src: SnapshotSource, env: SnapshotEnv = 
     throw new Error("Kopia obecnych danych nie przeszła sprawdzenia");
   }
   if (!prune) return `${BEFORE_DIR}/${name}`;
-  // Wiek z nazwy pliku (bez czytania i liczenia skrótu każdej kopii — mogą mieć dziesiątki MB).
-  const cutoff = `${BEFORE_PREFIX}${stamp(new Date(now.getTime() - BEFORE_KEEP_MS))}`;
-  for (const file of await fileNames(dir)) {
-    if (file.startsWith(BEFORE_PREFIX) && file !== name && file < cutoff) await remove(dir, file);
-  }
+  await pruneBeforeCopies(env);
   return `${BEFORE_DIR}/${name}`;
 }
 
@@ -511,6 +520,8 @@ export function startDailySnapshots(): void {
         // Brak miejsca kończy dzień (nie próbujemy przy każdym schowaniu karty); błąd — najwyżej MAX_ERRORS razy.
         if (r === "error") errors++;
         if (r !== "busy" && (r !== "error" || errors >= MAX_ERRORS)) doneDay = day;
+        // Uszkodzony skarbiec: któraś z tych kopii może mieć jego nagłówek (`private/repair.ts`).
+        if ((r === "written" || r === "exists" || r === "unchanged") && storeHeaderState(yjsStore) !== "corrupt") return pruneBeforeCopies(browserEnv, { onlyWhenQuiet: true }).catch((err: unknown) => logDiag("warn", "snapshot", "nie usunięto starych kopii", err));
       })
       .finally(() => { running = false; });
   };

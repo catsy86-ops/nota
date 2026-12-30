@@ -3,7 +3,7 @@ import { haptic } from "@/lib/haptics";
 import { amountText, getHideAmounts } from "./hideAmounts";
 import { balances, personKey } from "./model";
 import { formatAmount } from "./model";
-import { addDebt, debtPlanState, getDebtPlans, getDebts, payDebtRate, removeDebt } from "./store";
+import { addDebt, debtPlanState, getDebtPlans, getDebts, paidRateNote, payDebtRate, removeDebt } from "./store";
 
 /**
  * 2.3 „Gotowe” w Terminach przy notatce zwrotu: pytanie „Oznaczyć jako oddane?” i wpis spłaty na kwotę
@@ -31,7 +31,7 @@ export function offerSettleFromNote(noteId: string): boolean {
           const paid = payDebtRate(plan.id);
           if (!paid) { haptic("warn"); toast.error("Nie udało się zapisać raty"); return; }
           haptic("success");
-          toast.success(`Rata ${paid.k} z ${paid.count}: ${getHideAmounts() ? entry.person : formatAmount(paid.entry.amount)}`, { action: { label: "Cofnij", onClick: paid.undo } });
+          toast.success(`Rata ${paid.k} z ${paid.count}: ${getHideAmounts() ? entry.person : formatAmount(paid.entry.amount)}`, { description: paidRateNote(paid), action: { label: "Cofnij", onClick: paid.undo } });
         },
       },
     });

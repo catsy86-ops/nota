@@ -1,7 +1,11 @@
 import type { YjsStore } from "@/lib/yjsStore";
 import { logSecurity } from "@/lib/diagnostics";
 import { isValidMeta, type VaultMeta } from "@/lib/vault";
+import { setDraftDirty } from "@/lib/saveStatus";
 import type { Entry, VaultPhase, VaultSnapshot } from "@/lib/private/types";
+
+/** Zapis notatek prywatnych w toku: zamknięcie karty pyta, a aktualizacja aplikacji czeka (`saveStatus.ts`). */
+export const setWritePending = (on: boolean) => setDraftDirty("private-notes", on);
 
 /**
  * Stan sesji skarbca wspólny dla modułów `privateNotes` (O-1, krok 3).

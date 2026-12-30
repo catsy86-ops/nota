@@ -10,7 +10,7 @@ import {
 import { toast } from "@/lib/notify";
 import { pluralPl } from "@/lib/plural";
 import { kdfMeta, refuseEpochOnly } from "@/lib/private/keyChain";
-import type { VaultSession } from "@/lib/private/session";
+import { setWritePending, type VaultSession } from "@/lib/private/session";
 import { VaultThrottledError } from "@/lib/private/types";
 
 export interface LifecycleDeps {
@@ -296,6 +296,7 @@ export function createLifecycle(s: VaultSession, store: YjsStore, deps: Lifecycl
     s.removedBlobs.clear();
     for (const [, t] of s.timers) clearTimeout(t);
     s.timers.clear();
+    setWritePending(false);
     clearRetiredSession();
     s.emit();
   }
@@ -309,6 +310,7 @@ export function createLifecycle(s: VaultSession, store: YjsStore, deps: Lifecycl
     s.decrypting.clear();
     for (const [, t] of s.timers) clearTimeout(t);
     s.timers.clear();
+    setWritePending(false);
     clearRetiredSession();
     s.emit();
   }

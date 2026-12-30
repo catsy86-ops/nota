@@ -6,7 +6,7 @@ import { haptic } from "@/lib/haptics";
 import { amountText } from "@/lib/debts/hideAmounts";
 import type { PersonDebts } from "@/lib/debts/model";
 import { planState } from "@/lib/debts/plans";
-import { payDebtRate, useDebtPlans } from "@/lib/debts/store";
+import { paidRateNote, payDebtRate, useDebtPlans } from "@/lib/debts/store";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
 
@@ -31,7 +31,7 @@ export function DebtPlans({ person, hidden }: { person: PersonDebts; hidden: boo
       const paid = payDebtRate(planId);
       if (!paid) { haptic("warn"); toast.error("Nie udało się zapisać raty"); return; }
       haptic("success");
-      toast.success(`Rata ${paid.k} z ${paid.count}: ${amountText(paid.entry.amount, hidden)}`, { action: { label: "Cofnij", onClick: paid.undo } });
+      toast.success(`Rata ${paid.k} z ${paid.count}: ${amountText(paid.entry.amount, hidden)}`, { description: paidRateNote(paid), action: { label: "Cofnij", onClick: paid.undo } });
     } finally {
       setBusy(null);
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dataUrlToBytes } from "@/lib/imageStore";
 import { jpegWithGps, latin1, XMP_MARK } from "@/test/fixtures/photoMeta";
-import { FAULT_PDF_PHOTO_MAX_SIDE, faultPhotoUrls } from "./faultsPdf";
+import { FAULT_PDF_PHOTO_MAX_SIDE, faultPhotoUrls, missingFaultPhotos } from "./faultsPdf";
 
 const row = (before: string[], after: string[] = []) => ({ no: 1, title: "", meta: "", before, after });
 
@@ -16,6 +16,12 @@ describe("zdjęcia w PDF usterek (D11 audytu Pracy 2026-12-23)", () => {
     expect([...photos.values()].map((u) => dataUrlToBytes(u).bytes.length)).toEqual([10, 10, 10, 10]);
     expect(sides).toEqual(Array(4).fill(FAULT_PDF_PHOTO_MAX_SIDE));
     expect(most).toBe(1);
+  });
+
+  it("B8: liczy zdjęcia ponad limit i te, których nie ma na urządzeniu", () => {
+    const rows = { open: [row(["a", "b"], ["c"])], fixed: [], skipped: 3 };
+    expect(missingFaultPhotos(rows, new Map([["a", "x"], ["c", "x"]]))).toBe(4);
+    expect(missingFaultPhotos({ ...rows, skipped: 0 }, new Map([["a", "x"], ["b", "x"], ["c", "x"]]))).toBe(0);
   });
 
   it("małe zdjęcie (bez miniatury) idzie w oryginale, ale bez GPS; brak bajtów jest pomijany", async () => {
