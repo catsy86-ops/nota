@@ -152,8 +152,10 @@ export interface ShiftData {
   types: ShiftType[];
   /** dayKey („2026-10-09”) → wpis dnia. */
   days: Record<string, DayEntry>;
-  /** Domyślna stawka za godzinę (zł). 0 = nie licz zarobku. */
+  /** Obecna domyślna stawka za godzinę (zł). 0 = nie licz zarobku. Stawka miesiąca: `hourlyRateIn`. */
   hourlyRate: number;
+  /** Poprzednie stawki: ostatni miesiąc `YYYY-MM`, w którym obowiązywała, → zł/h (T2). Brak = zawsze obecna. */
+  rateUntil?: Record<string, number>;
   /** Dodatek nocny w zł/h (ręcznie). 0 = z minimalnej stawki roku (art. 151⁸ KP) — `nightAllowance.ts`. */
   nightRate: number;
   /**
@@ -360,7 +362,7 @@ function toEntry(v: unknown): DayEntry | null {
  * Pola, których ta wersja nie zna, zostają — zapis ze starszej aplikacji
  * nie kasuje danych dopisanych przez nowszą.
  */
-/** Wypłaty brutto per miesiąc: tylko klucze `YYYY-MM` z dodatnią, rozsądną kwotą (B5). */
+/** Kwoty per miesiąc (wypłaty brutto, poprzednie stawki): tylko klucze `YYYY-MM` z dodatnią, rozsądną kwotą (B5). */
 export function cleanPaidGross(raw: unknown): Record<string, number> {
   const out: Record<string, number> = {};
   if (!raw || typeof raw !== "object") return out;
@@ -368,6 +370,13 @@ export function cleanPaidGross(raw: unknown): Record<string, number> {
     if (MONTH_RE.test(month) && typeof v === "number" && Number.isFinite(v) && v > 0 && v <= BONUS_MAX_AMOUNT) out[month] = Math.round(v * 100) / 100;
   }
   return out;
+}
+
+/** Domyślna stawka w miesiącu `YYYY-MM`: najbliższa poprzednia, która wtedy jeszcze obowiązywała, albo obecna. */
+export function hourlyRateIn(data: Pick<ShiftData, "hourlyRate" | "rateUntil">, month: string): number {
+  let until: string | undefined;
+  for (const m of Object.keys(data.rateUntil ?? {})) if (m >= month && (until === undefined || m < until)) until = m;
+  return until === undefined ? data.hourlyRate : data.rateUntil![until];
 }
 
 export function migrate(stored: unknown): ShiftData {
@@ -380,6 +389,7 @@ export function migrate(stored: unknown): ShiftData {
       if (entry) days[key] = entry;
     }
   }
+  const rateUntil = cleanPaidGross(s.rateUntil);
   const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
   return {
     ...s,
@@ -387,6 +397,7 @@ export function migrate(stored: unknown): ShiftData {
     types: Array.isArray(s.types) ? s.types.filter(isShiftType).map(cleanType) : EMPTY_SHIFT_DATA.types,
     days,
     hourlyRate: Math.max(0, num(s.hourlyRate, 0)),
+    rateUntil: Object.keys(rateUntil).length > 0 ? rateUntil : undefined,
     nightRate: Math.max(0, num(s.nightRate, 0)),
     workSystem: s.workSystem === "equivalent" ? "equivalent" : "basic",
     fte: typeof s.fte === "number" && s.fte > 0 && s.fte <= 1 ? s.fte : 1,

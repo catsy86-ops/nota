@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { readEveningNudgeTime, shiftStore, useShifts, writeEveningNudgeTime } from "@/lib/shifts";
+import { format } from "date-fns";
+import { readEveningNudgeTime, setDayShift, setHourlyRate, shiftStore, useShifts, writeEveningNudgeTime } from "@/lib/shifts";
 import { yjsStore } from "@/lib/yjsStore";
 import { ShiftSettingsDialog } from "./ShiftSettingsDialog";
 
@@ -34,6 +35,22 @@ describe("ShiftSettingsDialog — ustawienia zapisują się od razu", () => {
     expect(shiftStore.get().hourlyRate).toBe(32.5);
     expect(pole).toBeInvalid();
     expect(pole).toHaveAccessibleDescription("Wpisz kwotę, np. 32,50");
+  });
+
+  it("podwyżka zostawia minione miesiące ze starą stawką, a jej koniec można przesunąć", () => {
+    const now = new Date();
+    const month = (back: number) => format(new Date(now.getFullYear(), now.getMonth() - back, 1), "yyyy-MM");
+    for (const back of [0, 1, 2]) setDayShift(`${month(back)}-10`, "e");
+    setHourlyRate(30);
+    render(<Okno />);
+    expect(screen.queryByTestId("past-rates")).toBeNull();
+    fireEvent.focus(screen.getByLabelText(/^Stawka za godzinę/));
+    for (const v of ["3", "", "4", "40"]) wpisz(/^Stawka za godzinę/, v);
+    expect(shiftStore.get()).toMatchObject({ hourlyRate: 40, rateUntil: { [month(1)]: 30 } });
+    fireEvent.change(screen.getByLabelText(/^Do kiedy stawka 30/), { target: { value: month(2) } });
+    expect(shiftStore.get().rateUntil).toEqual({ [month(2)]: 30 });
+    fireEvent.click(screen.getByRole("button", { name: /^Usuń stawkę 30/ }));
+    expect(shiftStore.get().rateUntil).toBeUndefined();
   });
 
   it("dodatek nocny to osobna kwota", () => {

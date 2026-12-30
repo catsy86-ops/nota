@@ -58,6 +58,8 @@ Klucze `a␁budowa␁dzień` i `l␁budowa␁dzień` w mapie `studyEntryCheck` (
 
 Klucze `f␁budowa␁pole` w mapie `studyJobs` (2026-12-30), bez zmiany `SCHEMA_VERSION`: `state` (`[status, statusAt, doneAt]`), `scope`, `term`, `margin`, `paidAmount`, `null` = puste. Wpis `j␁budowa` dalej ma wszystkie pola i dostaje `sig`, odcisk tych pól. Starsza wersja przepisuje `j` ze starym `sig`, więc niezgodny odcisk znaczy, że ważny jest `j`; następny zapis nowej wersji wyrównuje klucze.
 
+Klucze `rateUntil:YYYY-MM` w mapach `shiftMeta` (2026-12-30), bez zmiany `SCHEMA_VERSION`: stawka za godzinę obowiązująca do tego miesiąca włącznie. `hourlyRate` dalej znaczy obecną stawkę. Starsza wersja kluczy nie rusza i liczy minione miesiące obecną stawką, jak dotąd; jej kopia ich nie zawiera.
+
 ### Kopia zapasowa i pliki wymiany
 
 | Plik | Pole wersji | Wersje | Reguła |

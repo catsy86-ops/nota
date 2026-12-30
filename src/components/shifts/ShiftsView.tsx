@@ -14,7 +14,7 @@ import type { Note } from "@/hooks/useNotes";
 import { addDaysToKey, parseDayKey, startOfWeekKey, weekRangeLabel } from "@/lib/week";
 import { buildSiteTimesheetCsv } from "@/lib/study/siteTimesheet";
 import { getStudy } from "@/lib/study/store";
-import { DEFAULT_SHIFT_TYPES, nightRateFor, activeScheduleId, addDefaultShiftTypes, icsScope, applyPatternToStore, copyMonth, copyRange, defaultPatternStart, useScheduleData, useSchedules, monthSummaryToDate, shortRests, patternOverlapInStore, redoShifts, undoShifts, useShiftUndoState, buildShiftsIcs, buildTimesheetCsv, cancelledShiftDays, copyWeekToNext, exportableShiftDays, exportedAfter, monthSummary, planWeekCopy, restoreDays, shiftStore, subscribeShiftDay, takeShiftDay, useShifts, useShiftsReady, type DayEntry, type ShiftHours, type ShiftType, type WeekCopyPlan, isWorkType } from "@/lib/shifts";
+import { DEFAULT_SHIFT_TYPES, hourlyRateIn, nightRateFor, activeScheduleId, addDefaultShiftTypes, icsScope, applyPatternToStore, copyMonth, copyRange, defaultPatternStart, useScheduleData, useSchedules, monthSummaryToDate, shortRests, patternOverlapInStore, redoShifts, undoShifts, useShiftUndoState, buildShiftsIcs, buildTimesheetCsv, cancelledShiftDays, copyWeekToNext, exportableShiftDays, exportedAfter, monthSummary, planWeekCopy, restoreDays, shiftStore, subscribeShiftDay, takeShiftDay, useShifts, useShiftsReady, type DayEntry, type ShiftHours, type ShiftType, type WeekCopyPlan, isWorkType } from "@/lib/shifts";
 import { download } from "@/lib/downloadBlob";
 import { IS_TOUCH, TAP, modShortcut } from "@/lib/platform";
 import { createPersistedStore } from "@/lib/persistedStore";
@@ -564,7 +564,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
 
         </div>
         <div className="order-10 @container short:col-span-full">
-          <ShiftSummary summary={summary} sundays={sundays} yearOvertime={yearOvertime} hourlyRate={data.hourlyRate} nightRate={nightRateFor(shownMonth.getFullYear(), shownMonth.getMonth(), data.nightRate)} workSystem={data.workSystem} settlementMonths={data.settlementMonths} fte={data.fte} monthLabel={format(shownMonth, "LLLL yyyy", { locale: pl })} monthKey={format(shownMonth, "yyyy-MM")} onOpenSettings={() => setSettingsOpen(true)} onOpenDay={setOpenDay} onOpenMonth={(key) => { const [y, mo] = key.split("-").map(Number); setMonth(new Date(y, mo - 1, 1)); }} toDate={toDate} estimate={estimate} timeOff={timeOff} compact={mobile} />
+          <ShiftSummary summary={summary} sundays={sundays} yearOvertime={yearOvertime} hourlyRate={hourlyRateIn(data, format(shownMonth, "yyyy-MM"))} nightRate={nightRateFor(shownMonth.getFullYear(), shownMonth.getMonth(), data.nightRate)} workSystem={data.workSystem} settlementMonths={data.settlementMonths} fte={data.fte} monthLabel={format(shownMonth, "LLLL yyyy", { locale: pl })} monthKey={format(shownMonth, "yyyy-MM")} onOpenSettings={() => setSettingsOpen(true)} onOpenDay={setOpenDay} onOpenMonth={(key) => { const [y, mo] = key.split("-").map(Number); setMonth(new Date(y, mo - 1, 1)); }} toDate={toDate} estimate={estimate} timeOff={timeOff} compact={mobile} />
         </div>
       </aside>
 

@@ -1,4 +1,4 @@
-import { absenceKindOf, replacedMinutes, type ShiftData } from "./model";
+import { absenceKindOf, hourlyRateIn, replacedMinutes, type ShiftData } from "./model";
 import { monthSummary } from "./summary";
 
 /** Zasiłek chorobowy (L4) — 80% podstawy wymiaru, domyślnie (art. 92 KP). */
@@ -46,7 +46,7 @@ export function absenceEstimate(data: ShiftData, year: number, month: number): A
     base += s.basePay;
     worked += s.minutes;
   }
-  const avgRate = worked > 0 ? base / (worked / 60) : data.hourlyRate;
+  const avgRate = worked > 0 ? base / (worked / 60) : hourlyRateIn(data, prefix.slice(0, -1));
 
   const line = (keys: string[], factor: number): AbsenceLine => {
     const minutes = keys.reduce((acc, k) => acc + (replacedMinutes(data, data.days[k]) ?? Math.round(DAY_MIN * data.fte)), 0);

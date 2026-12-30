@@ -256,9 +256,14 @@ export const deleteBonus = (id: string): ShiftBonus | null => yShifts.deleteBonu
 
 const positive = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 
-export function setHourlyRate(rate: number): void {
-  yShifts.setMeta("hourlyRate", positive(rate));
+/** Nowa stawka od bieżącego miesiąca; minione zostają ze swoją (T2). */
+export function setHourlyRate(rate: number, now: Date = new Date()): void {
+  yShifts.changeRate(positive(rate), `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
 }
+
+/** Koniec poprzedniej stawki: inny miesiąc albo `null`, gdy ma zniknąć. */
+export const moveRateUntil = (from: string, to: string | null): void => yShifts.moveRateUntil(from, to);
+export const restoreRateUntil = (month: string, rate: number): void => yShifts.restoreRateUntil(month, rate);
 
 /** Dodatek nocny w zł/h; 0 = liczony z minimalnej stawki roku. */
 export function setNightRate(rate: number): void {

@@ -28,11 +28,13 @@ type Meta = "hourlyRate" | "nightRate" | "workSystem" | "settlementMonths" | "se
 /** Origin transakcji Grafiku — odróżnia lokalne zmiany od tych z sieci i z migracji. */
 /** Zmiany bez cofania: import, przywracanie kopii, migracje i Cofnij z tostu. Nie trafiają na stos Ctrl+Z. */
 const PAID_GROSS_PREFIX = "paidGross:";
+/** Poprzednia stawka obowiązująca do tego miesiąca włącznie (T2): `rateUntil:YYYY-MM` → zł/h. */
+const RATE_UNTIL_PREFIX = "rateUntil:";
 
 /** Wypłaty z mapy `meta` (B5), oczyszczone tak samo jak w `migrate`. */
-function readPaidGross(meta: Y.Map<unknown>): Record<string, number> {
+function readMonths(meta: Y.Map<unknown>, prefix: string): Record<string, number> {
   const raw: Record<string, unknown> = {};
-  meta.forEach((v, k) => { if (k.startsWith(PAID_GROSS_PREFIX)) raw[k.slice(PAID_GROSS_PREFIX.length)] = v; });
+  meta.forEach((v, k) => { if (k.startsWith(prefix)) raw[k.slice(prefix.length)] = v; });
   return cleanPaidGross(raw);
 }
 
@@ -96,7 +98,8 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       patterns: meta.get("patternsInit") ? objectValues(patterns).sort(byOrder) : undefined,
       days: Object.fromEntries(days.entries()),
       bonuses: objectValues(bonuses),
-      paidGross: readPaidGross(meta),
+      paidGross: readMonths(meta, PAID_GROSS_PREFIX),
+      rateUntil: readMonths(meta, RATE_UNTIL_PREFIX),
     });
     return snapshot;
   }
@@ -288,6 +291,34 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
     });
   }
 
+  /**
+   * Nowa stawka obowiązuje od miesiąca `month` (`YYYY-MM`). Poprzednia zostaje przy wcześniejszych miesiącach, jeśli są
+   * w nich jakieś dni i nie mają już swojej. Pole zapisuje się przy każdym znaku, więc zapamiętuje się tylko stawka sprzed
+   * pisania, a powrót do niej zdejmuje wpis.
+   */
+  function changeRate(rate: number, month: string): void {
+    const { hourlyRate: prev, rateUntil = {}, days: worked } = get();
+    if (prev === rate) return;
+    const [y, m] = month.split("-").map(Number);
+    const last = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+    const covered = Object.keys(rateUntil).filter((k) => k >= last);
+    transact(() => {
+      if (covered.length === 1 && rateUntil[last] === rate) meta.delete(RATE_UNTIL_PREFIX + last);
+      else if (covered.length === 0 && prev > 0 && Object.keys(worked).some((day) => day < month)) meta.set(RATE_UNTIL_PREFIX + last, prev);
+      meta.set("hourlyRate", rate);
+    });
+  }
+
+  /** Przesuwa koniec poprzedniej stawki na miesiąc `to`; `null` ją usuwa i te miesiące biorą następną. */
+  function moveRateUntil(from: string, to: string | null): void {
+    const rate = get().rateUntil?.[from];
+    if (rate !== undefined) transact(() => { meta.delete(RATE_UNTIL_PREFIX + from); if (to) meta.set(RATE_UNTIL_PREFIX + to, rate); });
+  }
+
+  function restoreRateUntil(month: string, rate: number): void {
+    transact(() => meta.set(RATE_UNTIL_PREFIX + month, rate));
+  }
+
   function setMeta(key: Meta, value: number | WorkSystem | SettlementMonths | boolean): void {
     transact(() => { if (meta.get(key) !== value) meta.set(key, value); });
   }
@@ -311,7 +342,8 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       meta.set("sundayFrom", data.sundayFrom);
       meta.set("nightFrom", data.nightFrom);
       if (data.alarmBeforeMin !== undefined) meta.set("alarmBeforeMin", data.alarmBeforeMin);
-      for (const k of Array.from(meta.keys())) if (k.startsWith(PAID_GROSS_PREFIX)) meta.delete(k);
+      for (const k of Array.from(meta.keys())) if (k.startsWith(PAID_GROSS_PREFIX) || k.startsWith(RATE_UNTIL_PREFIX)) meta.delete(k);
+      for (const [month, v] of Object.entries(cleanPaidGross(data.rateUntil))) meta.set(RATE_UNTIL_PREFIX + month, v);
       for (const [month, v] of Object.entries(cleanPaidGross(data.paidGross))) meta.set(PAID_GROSS_PREFIX + month, v);
       meta.set("typesInit", true);
       meta.set("patternsInit", true);
@@ -361,6 +393,9 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       for (const [month, v] of Object.entries(cleanPaidGross(data.paidGross))) {
         if (!meta.has(PAID_GROSS_PREFIX + month)) meta.set(PAID_GROSS_PREFIX + month, v);
       }
+      for (const [month, v] of Object.entries(cleanPaidGross(data.rateUntil))) {
+        if (!meta.has(RATE_UNTIL_PREFIX + month)) meta.set(RATE_UNTIL_PREFIX + month, v);
+      }
     }, "shifts-migration");
   }
 
@@ -380,7 +415,7 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       return () => events.forEach((e) => undoManager.off(e, listener));
     },
     saveShiftType, deleteShiftType, restoreShiftType, addDefaultShiftTypes, addPresetOnce,
-    savePattern, deletePattern, saveBonus, deleteBonus, setMeta, replaceAll, mergeIn,
+    savePattern, deletePattern, saveBonus, deleteBonus, setMeta, changeRate, moveRateUntil, restoreRateUntil, replaceAll, mergeIn,
   };
 }
 

@@ -79,6 +79,7 @@ export default tseslint.config(
       "src/lib/imageSync.test.ts",
       "src/lib/shifts/yShifts.ts",
       "src/lib/shifts/yShifts.test.ts",
+      "src/lib/shifts/rateUntil.test.ts",
       // Analizator planów: mapa `plans` (wzór yPoints) i jej test scalania dwóch dokumentów.
       "src/lib/plans/yPlans.ts",
       "src/lib/plans/yPlans.test.ts",

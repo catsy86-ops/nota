@@ -1,4 +1,4 @@
-import { dayType, isAbsence, isDayOff, isWorkType, replacedMinutes, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftType } from "./model";
+import { dayType, hourlyRateIn, isAbsence, isDayOff, isWorkType, replacedMinutes, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftType } from "./model";
 import { settlementPeriod } from "./settlement";
 export { settlementPeriod };
 import { dstShiftMinutes, entryMinutesOn, isNightHour, nightMinutes, shiftMinutes, shiftSpan, wallToWork, workToWall } from "./time";
@@ -120,7 +120,7 @@ function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
     const planned = shiftMinutes(type);
     // Równoważny: norma dobowa to godziny z grafiku, najwyżej 12 h; podstawowy: 8 h.
     const limit = data.workSystem === "equivalent" ? Math.min(12 * 60, Math.max(8 * 60, planned)) : 8 * 60;
-    spans.push({ key, start: new Date(y, m - 1, d, 0, span.from).getTime(), len: entryMinutesOn(type, entry, key), limit, type, rate: type.rate ?? data.hourlyRate });
+    spans.push({ key, start: new Date(y, m - 1, d, 0, span.from).getTime(), len: entryMinutesOn(type, entry, key), limit, type, rate: type.rate ?? hourlyRateIn(data, key.slice(0, 7)) });
   }
   spans.sort((a, b) => a.start - b.start);
 
@@ -261,6 +261,7 @@ function monthCore(data: ShiftData, year: number, month: number, otSpans: Overti
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const c: MonthCore = { minutes: 0, night: 0, base: 0, daysWorked: 0, absenceDays: 0, normMinutes: 0, overtimeNormMinutes: 0, totals: new Map(), dailyOvertime: 0, daily100: 0, premium100: 0, premium50: 0 };
   let absenceMinutes = 0;
+  const rate = hourlyRateIn(data, prefix.slice(0, -1));
 
   for (const [key, entry] of Object.entries(data.days)) {
     if (!key.startsWith(prefix)) continue;
@@ -286,7 +287,7 @@ function monthCore(data: ShiftData, year: number, month: number, otSpans: Overti
     const nightPlan = nightMinutes(type, data.nightFrom, entry.extraMin);
     // Zmiana czasu wypada o 2–3 w nocy, więc dodatkowa/brakująca godzina jest godziną nocną.
     c.night += nightPlan > 0 ? Math.max(0, nightPlan + dstShiftMinutes(type, key, entry.extraMin ?? 0)) : 0;
-    c.base += (m / 60) * (type.rate ?? data.hourlyRate);
+    c.base += (m / 60) * (type.rate ?? rate);
   }
 
   // Niepełny etat: norma proporcjonalna (art. 130 KP), nieobecność zdejmuje swoje godziny z obu.
@@ -357,6 +358,7 @@ export function monthSummary(data: ShiftData, year: number, month: number): Mont
   const otSpans = overtimeSpansOf(data);
   const days = premiumRules(data);
   const c = monthCore(data, year, month, otSpans, days);
+  const rate = hourlyRateIn(data, monthPrefix(year, month).slice(0, -1));
   const p = settlementPeriod(year, month, data.settlementMonths, data.settlementStart);
   // Miesiąc liczony od początku okresu — okres może przechodzić przez Nowy Rok.
   const index = (year - p.year) * 12 + month - p.startMonth;
@@ -378,7 +380,7 @@ export function monthSummary(data: ShiftData, year: number, month: number): Mont
   // a nie ogólną stawką — rodzaje z własną stawką zmieniają wartość godziny.
   const periodMinutes = sum((m) => m.minutes);
   const periodBase = sum((m) => m.base);
-  const periodRate = periodMinutes > 0 && periodBase > 0 ? periodBase / (periodMinutes / 60) : data.hourlyRate;
+  const periodRate = periodMinutes > 0 && periodBase > 0 ? periodBase / (periodMinutes / 60) : rate;
   // Dodatek 100% (noc, niedziela, święto, przekroczenie normy okresu) i 50% (reszta nadgodzin dobowych) — osobno w rachunku.
   const premium100 = round2(c.premium100 + (periodOvertime / 60) * periodRate);
   const premium50 = round2(c.premium50);
@@ -391,7 +393,7 @@ export function monthSummary(data: ShiftData, year: number, month: number): Mont
   // Podstawa liczona jak w rachunku: każda pozycja rodzaju zaokrąglona osobno, żeby suma linii zgadzała się z `earnings` co do grosza.
   const basePay = round2(byType
     .filter((t) => !isAbsence(t.type))
-    .reduce((acc, t) => acc + round2((t.minutes / 60) * (t.type.rate ?? data.hourlyRate)), 0));
+    .reduce((acc, t) => acc + round2((t.minutes / 60) * (t.type.rate ?? rate)), 0));
   const overtimePremium = round2(premium100 + premium50);
 
   return {

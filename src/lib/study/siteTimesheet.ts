@@ -1,5 +1,5 @@
 import { csvFixed2 } from "@/lib/format/money";
-import type { ShiftData } from "@/lib/shifts/model";
+import { hourlyRateIn, type ShiftData } from "@/lib/shifts/model";
 import { cell } from "@/lib/shifts/timesheet";
 import type { JournalEntry } from "./journalEntry";
 import { dayHours, hoursDay, type DayHours, type SiteHours } from "./siteHours";
@@ -31,8 +31,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function buildSiteTimesheetCsv({ shifts, sites: allSites, journal: allJournal, year, month, exclude }: SiteTimesheetInput): string {
   const sites = exclude?.size ? Object.fromEntries(Object.entries(allSites).filter(([id]) => !exclude.has(id))) : allSites;
   const journal = exclude?.size ? allJournal.filter((e) => !exclude.has(entrySiteId(e))) : allJournal;
-  const rate = shifts.hourlyRate > 0 ? shifts.hourlyRate : 0;
   const monthKey = `${year}-${pad(month + 1)}`;
+  const rate = Math.max(0, hourlyRateIn(shifts, monthKey));
   const crew = new Set(Object.values(sites).flatMap((c) => (c.hours ?? []).filter((h) => h.id.startsWith(monthKey)).map((h) => h.id.slice(hoursDay(h).length)))).size > 1;
   const detail: (string | number)[][] = [["Data", "Budowa", "Godziny", "Koszt (zł)", ...(crew ? ["Osoba"] : [])]];
   const perSite = new Map<string, { name: string; minutes: number }>();

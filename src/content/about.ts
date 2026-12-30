@@ -196,6 +196,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Kalendarz i Grafik",
       items: [
+        "Podwyżka od wybranego miesiąca: wcześniejsze zostają ze starą stawką",
         "Notatka z Grafiku, na przykład adres budowy, w panelu dnia w Kalendarzu",
         "Karta „Teraz w pracy” z następną zmianą",
         "Pasek wypłaty: wpisz kwotę brutto i porównaj ją z szacunkiem",
@@ -315,6 +316,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Grafik",
     items: [
       "Wiele grafików, rodzaje zmian, cykle i szablony tygodnia, malowanie pędzlem",
+      "Stawka od wybranego miesiąca, bez przeliczania minionych",
       "Rozliczenie godzin: nadgodziny, dodatek nocny i za 100%, okres rozliczeniowy, niepełny etat",
       "Ostrzeżenia Kodeksu pracy o wolnych niedzielach i limicie nadgodzin",
       "Cofnij i ponów, wydruk, eksport i udostępnianie grafiku",

@@ -2,18 +2,21 @@ import { Select } from "@/components/ui/select";
 import { cardVariant } from "@/components/ui/card";
 import { useId, useState, type ReactNode } from "react";
 import { ShiftsIcsImport } from "./ShiftsIcsImport";
+import { X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { Dialog, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
-import { EVENING_NUDGE_HOURS, FTE_OPTIONS, NIGHT_HOURS, NIGHT_STARTS, SETTLEMENT_MONTHS, setFte, setHourlyRate, setLeaveDays, setAlarmBeforeMin, setNightFrom, setNightRate, nightRateFor, SHIFT_ALARM_DEFAULT_MIN, SHIFT_ALARM_OPTIONS, formatMoney, setOvertimeFrom, setSettlementMonths, setSettlementStart, setSundayFrom, setWorkSystem, type SettlementMonths, type ShiftData, type WorkSystem } from "@/lib/shifts";
+import { EVENING_NUDGE_HOURS, FTE_OPTIONS, NIGHT_HOURS, NIGHT_STARTS, SETTLEMENT_MONTHS, setFte, setHourlyRate, setLeaveDays, setAlarmBeforeMin, moveRateUntil, restoreRateUntil, setNightFrom, setNightRate, nightRateFor, SHIFT_ALARM_DEFAULT_MIN, SHIFT_ALARM_OPTIONS, formatMoney, setOvertimeFrom, setSettlementMonths, setSettlementStart, setSundayFrom, setWorkSystem, type SettlementMonths, type ShiftData, type WorkSystem } from "@/lib/shifts";
 import { readEveningNudgeTime, writeEveningNudgeTime } from "@/lib/shifts";
 import { requestNotificationPermissionOnIntent } from "@/lib/notificationPermission";
 import { parseMoney } from "@/lib/shifts/money";
 import { cn } from "@/lib/utils";
 import { PERIOD_LABELS, WORK_SYSTEM_LABELS } from "./labels";
 
-type Settings = Pick<ShiftData, "alarmBeforeMin" | "hourlyRate" | "nightRate" | "workSystem" | "settlementMonths" | "settlementStart" | "fte" | "leaveDays" | "overtimeFrom" | "sundayFrom" | "nightFrom">;
+type Settings = Pick<ShiftData, "alarmBeforeMin" | "days" | "hourlyRate" | "rateUntil" | "nightRate" | "workSystem" | "settlementMonths" | "settlementStart" | "fte" | "leaveDays" | "overtimeFrom" | "sundayFrom" | "nightFrom">;
 
 interface ShiftSettingsDialogProps {
   open: boolean;
@@ -43,6 +46,7 @@ export function ShiftSettingsDialog({ open, onOpenChange, settings: s }: ShiftSe
 
         <div className="space-y-4">
           <RateField value={s.hourlyRate} />
+          <PastRates rateUntil={s.rateUntil} days={s.days} />
           <RateField value={s.nightRate} label="Dodatek nocny" onSave={setNightRate}
             hint={`Puste — 20% stawki z minimalnego wynagrodzenia; liczona osobno dla każdego miesiąca (w tym: ${formatMoney(nightRateFor(new Date().getFullYear(), new Date().getMonth(), 0))}/h, art. 151⁸ KP).`} />
           <Field label="System czasu pracy">
@@ -184,6 +188,40 @@ function EveningNudgeField() {
         {EVENING_NUDGE_HOURS.map((h) => <option key={h} value={`${h}:00`}>{`codziennie o ${h}:00`}</option>)}
       </Select>
     </Field>
+  );
+}
+
+const monthLabel = (month: string) => format(new Date(`${month}-01T12:00`), "MMMM yyyy", { locale: pl });
+
+/** Poprzednie stawki (T2): nowa obowiązuje od bieżącego miesiąca, a tu zmienisz, do kiedy liczyła się stara. */
+function PastRates({ rateUntil = {}, days }: Pick<ShiftData, "rateUntil" | "days">) {
+  const past = Object.keys(rateUntil).sort().reverse();
+  if (past.length === 0) return null;
+  const now = format(new Date(), "yyyy-MM");
+  // Miesiące, w których jest co liczyć, bieżący i te już wybrane.
+  const months = [...new Set([...Object.keys(days).map((d) => d.slice(0, 7)).filter((m) => m <= now), now, ...past])].sort().reverse();
+  return (
+    <div className="grid gap-1.5" data-testid="past-rates">
+      <p className="ui-hint">Nowa stawka liczy się od bieżącego miesiąca. Wcześniejsze miesiące zostają ze starą:</p>
+      {past.map((m) => {
+        const rate = formatMoney(rateUntil[m]);
+        return (
+          <div key={m} className="flex items-center gap-2 text-sm">
+            <span className="shrink-0 tabular-nums">{rate}/h do</span>
+            <Select aria-label={`Do kiedy stawka ${rate}`} value={m} onChange={(e) => moveRateUntil(m, e.target.value)} className="min-w-0 flex-1">
+              {months.filter((o) => o === m || !past.includes(o)).map((o) => <option key={o} value={o}>{monthLabel(o)}</option>)}
+            </Select>
+            <Button type="button" variant="ghost" size="icon" className="coarse:size-11" aria-label={`Usuń stawkę ${rate}`} onClick={() => {
+              const old = rateUntil[m];
+              moveRateUntil(m, null);
+              toast(`Usunięto stawkę ${rate}`, { description: "Te miesiące liczą się teraz z następnej stawki.", action: { label: "Cofnij", onClick: () => restoreRateUntil(m, old) } });
+            }}>
+              <X className="size-4" />
+            </Button>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
