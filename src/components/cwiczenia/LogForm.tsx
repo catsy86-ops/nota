@@ -1,5 +1,5 @@
 import { useHoldAutoUpdate } from "@/hooks/useHoldAutoUpdate";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EntryDayPicker } from "./EntryDayPicker";
 import { entryDayPhrase } from "@/lib/entryDay";
 import { Select } from "@/components/ui/select";
@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { localDayKey } from "@/lib/dayDone";
 import { loadSession, saveSession } from "@/lib/training/sessionDraft";
+import { loadLogDraft, logDraftHasContent, saveLogDraft, type LogDraft } from "@/lib/training/logDraft";
 import { afterBack, afterLogged, afterSkipped, currentExerciseId, isFinished, sessionMinutes, startSession, type TrainingSession } from "@/lib/training/session";
 import { cn } from "@/lib/utils";
 import { CUSTOM_HINT_MAX, CUSTOM_NAME_MAX, CUSTOM_PREFIX, EQUIPMENT_LIST, EXERCISES, exerciseById, MUSCLE_GROUP_LABELS, MUSCLE_GROUPS, type Equipment, type MuscleGroup } from "@/lib/training/catalog";
@@ -100,15 +101,16 @@ const sessionRows = (sess: TrainingSession): SetRow[] => Array.from({ length: se
 export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[]; plans: PlanDay[]; onSaved: () => void }) {
   // 1.10: trening w toku wraca po ubiciu aplikacji i po wyjściu z zakładki — ćwiczenie i serie ustawiamy od razu.
   const [restored] = useState(loadSession);
-  const [exerciseId, setExerciseId] = useState(() => (restored && currentExerciseId(restored)) || EXERCISES[0].id);
-  const [rows, setRows] = useState<SetRow[]>(() => (restored ? sessionRows(restored) : [emptyRow(), emptyRow(), emptyRow()]));
-  const [note, setNote] = useState("");
+  // Wpisane, a niezapisane serie wracają razem z nim; szkic ma pierwszeństwo przed pustym formularzem sesji.
+  const [draft] = useState(loadLogDraft);
+  const [exerciseId, setExerciseId] = useState(() => draft?.exerciseId ?? ((restored && currentExerciseId(restored)) || EXERCISES[0].id));
+  const [rows, setRows] = useState<SetRow[]>(() => draft?.rows ?? (restored ? sessionRows(restored) : [emptyRow(), emptyRow(), emptyRow()]));
+  const [note, setNote] = useState(draft?.note ?? "");
   useHoldAutoUpdate(note.trim() !== "" || JSON.stringify(rows) !== JSON.stringify(rows.map(emptyRow)));
   /** C2.3: zapas po ostatniej serii (0–4+), niewymagany; ponowne stuknięcie czyści. */
-  const [rir, setRir] = useState<number | undefined>(undefined);
-  /** Dzień zapisu: dziś albo wczoraj (zapomniany trening). */
+  const [rir, setRir] = useState<number | undefined>(draft?.rir);
   /** Dzień zapisu: dziś (`undefined`), wczoraj albo inny dzień (B2.11). */
-  const [day, setDay] = useState<string | undefined>(undefined);
+  const [day, setDay] = useState<string | undefined>(draft?.day);
   const forYesterday = day !== undefined;
   const custom = useCustomExercises();
   const all = useMemo(() => [...EXERCISES, ...custom], [custom]);
@@ -119,13 +121,47 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   // Q3.1: prowadzony trening — ekran nie gaśnie do końca planu.
   useWakeLock(session !== null && !isFinished(session));
   /** 2.7: serie liczone w sekundach (deska, zwis) zamiast powtórzeń; domyślnie wg ćwiczenia, do zmiany przełącznikiem. */
-  const [timed, setTimed] = useState(() => !!exerciseById(exerciseId)?.timed);
+  const [timed, setTimed] = useState(() => draft?.timed ?? !!exerciseById(exerciseId)?.timed);
+  // Ćwiczenie ze szkicu albo sesji mogło zostać usunięte: zapis z obcym id po cichu nic nie robi.
+  if (!all.some((e) => e.id === exerciseId)) setExerciseId(EXERCISES[0].id);
   // Inne ćwiczenie: domyślny tryb na czas albo powtórzenia. Korekta w renderze (poprzedni klucz w stanie), nie setState w efekcie (react-hooks/set-state-in-effect).
   const [timedFor, setTimedFor] = useState(exerciseId);
   if (timedFor !== exerciseId) {
     setTimedFor(exerciseId);
     setTimed(!!exerciseById(exerciseId)?.timed);
   }
+
+  // Każda zmiana formularza od razu na urządzenie. Pusty formularz kasuje tylko szkic, który sam miał — druga karta
+  // z pustym formularzem nie może zabrać serii wpisywanych w pierwszej.
+  const hasContent = logDraftHasContent({ rows, note });
+  const ownsDraft = useRef(draft !== null);
+  useEffect(() => {
+    if (hasContent) saveLogDraft({ exerciseId, rows, note, timed, rir, day });
+    else if (ownsDraft.current) saveLogDraft(null);
+    ownsDraft.current = hasContent;
+  }, [hasContent, exerciseId, rows, note, timed, rir, day]);
+
+  /** Pasek „Wróciły niezapisane serie”: do zapisu, odrzucenia albo wyczyszczenia pól. */
+  const [showRestored, setShowRestored] = useState(draft !== null);
+  if (showRestored && !hasContent) setShowRestored(false);
+
+  const fill = (d: Omit<LogDraft, "savedOn">) => {
+    setExerciseId(d.exerciseId);
+    // Zmiana ćwiczenia ustawia w renderze domyślny rodzaj serii — tu rodzaj jest ze szkicu.
+    setTimedFor(d.exerciseId);
+    setTimed(d.timed);
+    setRows(d.rows);
+    setNote(d.note);
+    setRir(d.rir);
+    setDay(d.day);
+  };
+  const discardDraft = () => {
+    const before = { exerciseId, rows, note, timed, rir, day };
+    const id = (session && !isFinished(session) && currentExerciseId(session)) || exerciseId;
+    fill({ exerciseId: id, rows: session && !isFinished(session) ? sessionRows(session) : [emptyRow(), emptyRow(), emptyRow()], note: "", timed: !!exerciseById(id)?.timed });
+    // Zapis także tutaj: „Cofnij” po wyjściu z zakładki nie ma już formularza, do którego mogłoby wpisać serie.
+    toastWithUndo("Odrzucono niezapisane serie", () => { saveLogDraft(before); fill(before); });
+  };
 
   /** Ustawia formularz na bieżące ćwiczenie sesji (albo zostawia, gdy plan skończony). */
   const showCurrent = (sess: TrainingSession) => {
@@ -213,6 +249,9 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
     const [record, ...moreRecords] = newRecords(entries.filter((e) => e.exerciseId === exerciseId), sets);
     // Wczoraj: bez godziny — teraźniejsza godzina nic by nie znaczyła.
     if (!addTrainingEntry(day ? { exerciseId, sets, note, day } : { exerciseId, sets, note, time: nowHHMM() })) return;
+    // Od razu, nie dopiero w efekcie: szkic po zapisanych seriach kusiłby do zapisania ich drugi raz.
+    saveLogDraft(null);
+    setShowRestored(false);
     if (day) toast.success(`Zapisano trening${entryDayPhrase(day)}`);
     setDay(undefined);
     setRir(undefined);
@@ -250,6 +289,12 @@ export function LogForm({ entries, plans, onSaved }: { entries: TrainingEntry[];
   return (
     <form className="space-y-3 border-t border-dashed border-border pt-4 first:border-t-0 first:pt-0" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <p className="ui-hint font-medium">Zapisz trening</p>
+      {showRestored && (
+        <div role="status" className="flex flex-wrap items-center gap-2 rounded-field border border-primary/40 bg-primary/5 px-3 py-2 text-sm" data-testid="log-draft-restored">
+          <span className="min-w-0 flex-1">Wróciły niezapisane serie{day ? ` z ${shortDay(day)}` : ""}. Dokończ je i zapisz albo odrzuć.</span>
+          <Button type="button" variant="ghost" size="sm" className="coarse:h-11" onClick={discardDraft}>Odrzuć</Button>
+        </div>
+      )}
       {plans.length > 0 && (
         <label className="block text-sm">
           <span className="sr-only">Dzień planu</span>

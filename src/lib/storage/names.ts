@@ -120,6 +120,8 @@ export const CWICZENIA = {
   restSeconds: "kaczy.training.restSeconds.v1",
   /** Fala 1 (1.10): prowadzony trening w toku — przeżywa ubicie aplikacji; wygasa po 12 h. Per urządzenie, poza kopią. */
   session: "kaczy.training.session.v1",
+  /** Wpisane, jeszcze niezapisane serie (`training/logDraft.ts`). Per urządzenie, poza kopią. */
+  logDraft: "kaczy.training.logDraft.v1",
   /** C2.5: poniedziałek tygodnia, w którym odrzucono „tydzień lżej” (`YYYY-MM-DD`). */
   deloadDismissed: "kaczy.training.deloadDismissed.v1",
   /** C5.1: kroki i tętno z Health Connect (APK). Wrażliwe: poza kopią, Yjs, przekaźnikiem i raportem diagnostycznym. */

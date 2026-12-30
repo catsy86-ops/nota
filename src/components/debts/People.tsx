@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { amountText } from "@/lib/debts/hideAmounts";
-import { avatarHue, initialOf, debtSide, foldName, repaidShare, type PersonDebts } from "@/lib/debts/model";
+import { avatarHue, initialOf, debtSide, repaidShare, searchPeople, type PersonDebts } from "@/lib/debts/model";
 import { cardVariant } from "@/components/ui/card";
 import { overdueFirst } from "@/lib/debts/overdue";
 import { dniPl } from "@/lib/plural";
 
-/** Powyżej tylu osób nad listą jest pole szukania (2.5). */
+/** Pole szukania jest nad dłuższą listą (2.5): powyżej tylu osób albo tylu wpisów (kilka osób z długą historią). */
 const SEARCH_FROM = 8;
+const SEARCH_FROM_ENTRIES = 20;
 
 export function People({ people, overdue, onOpen, hidden, onStart }: { people: PersonDebts[]; /** Dni po terminie według klucza osoby (DL2). */ overdue: ReadonlyMap<string, number>; onOpen: (key: string) => void; hidden: boolean; onStart?: () => void }) {
   const [query, setQuery] = useState("");
@@ -29,23 +30,27 @@ export function People({ people, overdue, onOpen, hidden, onStart }: { people: P
     );
   }
   // 2.5: szukanie przy dłuższej liście; wynik obejmuje też rozliczonych (bez zwijania).
-  const q = foldName(query);
-  const found = q ? people.filter((p) => foldName(p.name).includes(q)) : people;
+  const q = query.trim();
+  const hits = searchPeople(people, q);
+  const found = hits.map((h) => h.person);
+  const notes = new Map(hits.flatMap((h) => (h.entry ? [[h.person.key, h.entry.note] as const] : [])));
+  // Z wpisanym tekstem pole zostaje, choćby lista właśnie się skróciła — inaczej filtru nie dałoby się zdjąć.
+  const searchable = query !== "" || people.length > SEARCH_FROM || people.reduce((n, p) => n + p.entries.length, 0) > SEARCH_FROM_ENTRIES;
   const active = overdueFirst(found.filter((p) => p.balance !== 0), overdue);
   const settled = found.filter((p) => p.balance === 0);
   return (
     <div className="space-y-2">
-      {people.length > SEARCH_FROM && (
+      {searchable && (
         <label className="relative block">
-          <span className="sr-only">Szukaj osoby</span>
+          <span className="sr-only">Szukaj osoby albo opisu</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Szukaj osoby" className="h-11 pl-9" />
+          <Input type="search" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Szukaj osoby albo opisu" className="h-11 pl-9" />
         </label>
       )}
-      {q && found.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground" role="status">Nikogo takiego — sprawdź imię.</p>}
-      {active.length > 0 && <PersonList people={active} overdue={overdue} onOpen={onOpen} hidden={hidden} label="Osoby i salda" />}
+      {q && found.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground" role="status">Brak wyników. Sprawdź imię albo opis.</p>}
+      {active.length > 0 && <PersonList people={active} notes={notes} overdue={overdue} onOpen={onOpen} hidden={hidden} label="Osoby i salda" />}
       {settled.length > 0 && (q ? (
-        <PersonList people={settled} onOpen={onOpen} hidden={hidden} label="Rozliczeni" />
+        <PersonList people={settled} notes={notes} onOpen={onOpen} hidden={hidden} label="Rozliczeni" />
       ) : (
         // 2.4: rozliczeni na dole, domyślnie zwinięci.
         <div className="pt-2">
@@ -68,7 +73,7 @@ export function People({ people, overdue, onOpen, hidden, onStart }: { people: P
   );
 }
 
-function PersonList({ people, overdue, onOpen, hidden, label }: { people: PersonDebts[]; overdue?: ReadonlyMap<string, number>; onOpen: (key: string) => void; hidden: boolean; label: string }) {
+function PersonList({ people, notes, overdue, onOpen, hidden, label }: { people: PersonDebts[]; /** Opis wpisu, po którym znaleziono osobę. */ notes?: ReadonlyMap<string, string>; overdue?: ReadonlyMap<string, number>; onOpen: (key: string) => void; hidden: boolean; label: string }) {
   return (
     <ul className="space-y-2" aria-label={label}>
       {people.map((p) => {
@@ -97,6 +102,7 @@ function PersonList({ people, overdue, onOpen, hidden, label }: { people: Person
                   </span>
                 )}
               </div>
+              {notes?.has(p.key) && <p className="ui-hint mt-1 truncate">Opis: {notes.get(p.key)}</p>}
               <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="shrink-0">{settled ? "Oddane w całości" : p.balance > 0 ? "Do oddania" : "Twój dług"}</span>
                 {late > 0 && (

@@ -26,6 +26,44 @@ export function axisPercent(minute: number, from: number, to: number): number {
   return ((minute - from * 60) / ((to - from) * 60)) * 100;
 }
 
+/** Pozycja terminu na osi (px). `lasting` — ma czas trwania, więc wysokość coś znaczy. */
+export interface TermBox {
+  top: number;
+  height: number;
+  lasting: boolean;
+}
+
+/**
+ * Pasy dla nachodzących terminów: grupa, w której jest termin z czasem trwania, dzieli szerokość kolumny. Same terminy bez
+ * czasu trwania zostają na całej szerokości. Kolejność wyniku jak na wejściu.
+ */
+export function termLanes(boxes: readonly TermBox[]): { lane: number; lanes: number }[] {
+  const out = boxes.map(() => ({ lane: 0, lanes: 1 }));
+  const order = boxes.map((_, i) => i).sort((a, b) => boxes[a].top - boxes[b].top || boxes[b].height - boxes[a].height || a - b);
+  let group: number[] = [];
+  let groupEnd = -Infinity;
+  const close = () => {
+    if (group.length > 1 && group.some((i) => boxes[i].lasting)) {
+      const ends: number[] = [];
+      for (const i of group) {
+        const free = ends.findIndex((end) => end <= boxes[i].top);
+        const lane = free === -1 ? ends.length : free;
+        ends[lane] = boxes[i].top + boxes[i].height;
+        out[i].lane = lane;
+      }
+      for (const i of group) out[i].lanes = ends.length;
+    }
+    group = [];
+  };
+  for (const i of order) {
+    if (boxes[i].top >= groupEnd) { close(); groupEnd = -Infinity; }
+    group.push(i);
+    groupEnd = Math.max(groupEnd, boxes[i].top + boxes[i].height);
+  }
+  close();
+  return out;
+}
+
 /** Krok przeciągania na osi (K2). */
 export const DRAG_STEP_MIN = 15;
 

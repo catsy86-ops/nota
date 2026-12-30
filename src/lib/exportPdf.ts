@@ -1,5 +1,4 @@
-import { format } from "date-fns";
-import { pl } from "date-fns/locale";
+import { dateDMonY, dateLong, timeHm } from "@/lib/dateFormat";
 import jsPDF from "jspdf";
 import type { Note } from "@/lib/types/note";
 import { embeddableImages } from "@/lib/backup/build";
@@ -50,7 +49,8 @@ export async function exportToPDF(notes: Note[]) {
   doc.setFontSize(PDF_TYPE.table);
   doc.setFont(PDF_FONT, "normal");
   doc.setTextColor(120);
-  doc.text(`Eksport: ${format(new Date(), "d MMMM yyyy, HH:mm", { locale: pl })}`, margin, y);
+  const now = new Date();
+  doc.text(`Eksport: ${dateLong(now)}, ${timeHm(now)}`, margin, y);
   doc.setTextColor(0);
   y += 12;
 
@@ -85,7 +85,7 @@ export async function exportToPDF(notes: Note[]) {
       doc.setFont(PDF_FONT, "normal");
       doc.setFontSize(PDF_TYPE.small);
       doc.setTextColor(100);
-      doc.text(`Przypomnienie: ${format(new Date(note.reminder), "d MMM yyyy, HH:mm", { locale: pl })}`, margin, y);
+      doc.text(`Przypomnienie: ${dateDMonY(note.reminder)}, ${timeHm(note.reminder)}`, margin, y);
       doc.setTextColor(0);
       y += 5;
     }

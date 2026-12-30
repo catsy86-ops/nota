@@ -62,7 +62,7 @@ export interface JobMeta {
 
 export const JOB_ENTRY_V = 1;
 // `items` i `doc` — `cleanJobMeta` dostaje też całe zlecenie (przywracanie, kopia); to nie są nieznane pola.
-const JOB_KNOWN = ["status", "statusAt", "doneAt", "scope", "term", "margin", "created", "changedAt", "paidAmount", "items", "doc", "sig"] as const;
+const JOB_KNOWN = ["status", "statusAt", "doneAt", "scope", "term", "margin", "created", "changedAt", "paidAmount", "otherCosts", "items", "doc", "sig"] as const;
 const QUOTE_ITEM_KNOWN = ["id", "kind", "name", "qty", "unit", "price", "order"] as const;
 
 export interface QuoteItem {
@@ -83,6 +83,8 @@ export interface Job extends JobMeta {
   items: QuoteItem[];
   /** Wycena jako dokument: numer, daty, VAT, rabat, uwagi, stan (`quoteDoc.ts`); brak = nic z tego nie ustawiono. */
   doc?: QuoteDoc;
+  /** Inne koszty zlecenia (wynajem, parking) w walucie wyceny; tylko do „Zysku”, nigdy do dokumentów. Klucz `x␁budowa`. */
+  otherCosts?: number;
 }
 
 const isStatus = (v: unknown): v is JobStatus => typeof v === "string" && (JOB_STATUSES as readonly string[]).includes(v);

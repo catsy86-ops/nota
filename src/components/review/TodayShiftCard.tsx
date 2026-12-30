@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import { localDayKey } from "@/lib/dayDone";
 import { useShifts, useShiftsReady } from "@/lib/shifts";
 import { shiftInk } from "@/lib/shifts/color";
-import { dayType, isWorkType } from "@/lib/shifts/model";
+import { dayShifts, isWorkType } from "@/lib/shifts/model";
 import { todayShiftDone } from "@/lib/shifts/summary";
 import { useShiftNow } from "@/lib/shifts/useShiftNow";
 import { finishShiftNow } from "@/lib/shifts/finishNow";
-import { readEveningNudgeTime } from "@/lib/shifts/eveningNudge";
+import { dayShiftNotes, readEveningNudgeTime } from "@/lib/shifts/eveningNudge";
 import { countRemindersOn, isTomorrowPreviewTime, tomorrowLine } from "@/lib/todayTomorrow";
 import { countDueToday } from "@/lib/reminderAgenda";
 import { format, formatDistanceStrict } from "date-fns";
@@ -62,7 +62,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
   const today = new Date();
   const dateLabel = dateWeekdayLong(today);
   const entry = ready ? data.days[localDayKey(today)] : undefined;
-  const type = entry ? data.types.find((t) => t.id === entry.type) : undefined;
+  const todayShifts = entry ? dayShifts(data, new Map(data.types.map((t) => [t.id, t])), localDayKey(today)) : [];
   // G2.1: „trwa teraz” albo „za X” liczone jak w karcie Teraz w Grafiku (ten sam zegar i te same zmiany).
   const { now, current, next, ended } = useShiftNow(data);
   // B3: pasek postępu bieżącej zmiany (0–1), liczony z tego samego zegara co napis.
@@ -80,7 +80,9 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
   // Dziś 1.3: zanim Grafik się wczyta — ten sam szkielet co przy leniwym ładowaniu karty, zamiast napisu.
   if (!ready) return <div aria-busy="true" aria-label="Wczytuję grafik"><CardSkeleton variant="hero" /></div>;
 
-  const t = type ? dayType(type, entry) : undefined;
+  const t = todayShifts[0]?.type;
+  const other = todayShifts[1]?.type;
+  const note = dayShiftNotes(todayShifts) || entry?.note?.trim();
   const working = !!t && isWorkType(t);
   // Znaczek: zmiana w swoim kolorze; nieobecność i wolne — spokojnie, w barwach karty.
   const badge = t ? t.short : "—";
@@ -91,7 +93,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     const terms = countRemindersOn(reminderNotes, d);
     // Bez Grafiku i bez terminów „Jutro: wolne” nic nie mówi — wiersza nie ma.
-    if (terms > 0 || Object.keys(data.days).length > 0) tomorrow = tomorrowLine(data.days[localDayKey(d)], data.types, terms);
+    if (terms > 0 || Object.keys(data.days).length > 0) tomorrow = tomorrowLine(data.days[localDayKey(d)], data.types, terms, data.second?.[localDayKey(d)]);
   }
   // Dziś 3.6: pusty dzień (bez zmiany i bez terminów) — jedna spokojna karta zamiast kilku pustych sekcji.
   const quiet = !entry && countDueToday([...reminderNotes]) === 0;
@@ -109,6 +111,12 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
               {badge}
             </span>
           )}
+          {other && (
+            <span aria-hidden data-testid="today-badge-second" className="grid size-12 shrink-0 place-items-center rounded-card font-display text-lg font-bold"
+              style={{ backgroundColor: other.color, color: shiftInk(other.color) }}>
+              {other.short}
+            </span>
+          )}
           <p className="min-w-0 text-sm @lg:text-base" data-testid="today-shift">
             {quiet ? <><span className="-ml-0.5 inline-block -rotate-2 font-display text-xl font-semibold italic text-primary-ink">Wolny dzień.</span> <span className="text-muted-foreground">Nic nie czeka.</span><span className="sr-only"> Dziś nie ma zmiany w grafiku.</span></>
               : !entry ? "Dziś nie ma zmiany w grafiku."
@@ -116,6 +124,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
               // Godziny wpisane na ten dzień wygrywają z godzinami rodzaju (tak jak w Kalendarzu); nieobecność bez godzin.
               : !isWorkType(t) ? <span className="font-semibold">{t.name}</span>
               : <><span className="font-semibold">{t.name}</span>, <span className="font-mono tabular-nums">{t.start}–{t.end}</span></>}
+            {other && <> i <span className="font-semibold">{other.name}</span>, <span className="font-mono tabular-nums">{other.start}–{other.end}</span></>}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -133,7 +142,7 @@ export function TodayShiftCard({ onOpenShifts, onDailyNote, dailyNote = null, re
           </Button>
         </div>
       </div>
-      {entry?.note?.trim() && <p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]" data-testid="today-shift-note">{entry.note.trim()}</p>}
+      {note && <p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]" data-testid="today-shift-note">{note}</p>}
       {timing && <p className="ui-meta mt-2" data-testid="today-timing">{timing}</p>}
       {progress !== null && (
         <div role="progressbar" aria-label="Postęp zmiany" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} className="mt-2 h-2 overflow-hidden rounded-full bg-muted">

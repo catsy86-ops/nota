@@ -1,5 +1,5 @@
 import { toast } from "@/lib/notify";
-import { formatDuration, setDayEntry, type ShiftOccurrence } from "@/lib/shifts";
+import { formatDuration, secondShiftKey, setDayEntry, type ShiftOccurrence } from "@/lib/shifts";
 import { toastWithUndo } from "@/lib/undoToast";
 import { haptic } from "@/lib/haptics";
 
@@ -18,9 +18,10 @@ export function finishShiftNow(occ: ShiftOccurrence): void {
   if (extra < FINISH_EXTRA_MIN || extra > FINISH_EXTRA_MAX) { toast("Tej zmiany nie da się tak zakończyć — popraw godzinę w Grafiku"); return; }
   if (extra === (occ.entry.extraMin ?? 0)) { toast("Zmiana już ma taki koniec"); return; }
   const before = occ.entry;
+  const entryKey = occ.second ? secondShiftKey(occ.dayKey) : occ.dayKey;
   const { extraMin: _drop, ...rest } = before;
-  setDayEntry(occ.dayKey, extra === 0 ? rest : { ...rest, extraMin: extra });
+  setDayEntry(entryKey, extra === 0 ? rest : { ...rest, extraMin: extra });
   const label = extra === 0 ? "zgodnie z planem" : `${extra > 0 ? "+" : "−"}${formatDuration(Math.abs(extra))} względem planu`;
-  toastWithUndo(`Zakończono zmianę: ${label}`, () => setDayEntry(occ.dayKey, before));
+  toastWithUndo(`Zakończono zmianę: ${label}`, () => setDayEntry(entryKey, before));
   haptic("success");
 }

@@ -47,7 +47,7 @@ export function WeekView({ notes, onOpenNote }: { notes: Note[]; onOpenNote: (id
   const withShifts = isViewShown(hidden, "shifts");
 
   const plan = useMemo(
-    () => weekPlan(start, withShifts ? shifts : { ...shifts, days: {} }, withWork ? { journal, sites, jobs } : null, new Date(now)),
+    () => weekPlan(start, withShifts ? shifts : { ...shifts, days: {}, second: undefined }, withWork ? { journal, sites, jobs } : null, new Date(now)),
     [start, shifts, withShifts, withWork, journal, sites, jobs, now],
   );
   const terms = useMemo(
@@ -95,7 +95,7 @@ function DayCard({ day, today, terms, titleOf, onOpenDay, onOpenNote, onOpenSite
   const date = parseDayKey(day.key);
   const isToday = day.key === today;
   const holiday = holidayName(day.key);
-  const { shift } = day;
+  const { shift, second } = day;
   const name = weekdayLong(date);
   return (
     <li data-testid="week-day" data-day={day.key} aria-current={isToday ? "date" : undefined}
@@ -110,6 +110,13 @@ function DayCard({ day, today, terms, titleOf, onOpenDay, onOpenNote, onOpenSite
             <span aria-hidden className={cn("rounded-field px-2 font-display text-sm font-bold", !shift.hours && "bg-muted text-muted-foreground")}
               style={shift.hours ? { backgroundColor: shift.color, color: shiftInk(shift.color) } : undefined}>{shift.hours ? shift.short : shift.name}</span>
             {shift.hours && <span className="font-mono text-xs tabular-nums text-muted-foreground">{shift.hours}</span>}
+          </>
+        )}
+        {second && (
+          <>
+            <span className="sr-only">, {second.name}</span>
+            <span aria-hidden className="rounded-field px-2 font-display text-sm font-bold" style={{ backgroundColor: second.color, color: shiftInk(second.color) }}>{second.short}</span>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">{second.hours}</span>
           </>
         )}
         {holiday && <span className="text-xs text-destructive-ink">{holiday}</span>}

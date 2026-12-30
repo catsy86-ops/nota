@@ -12,6 +12,7 @@ import { logDiag } from "@/lib/diagnostics";
 import { cleanNoteProps, cleanPropDefs, type PropDef } from "@/lib/noteProps";
 import { mergeSpec, REMINDER_FIELDS } from "@/lib/reminderSpec";
 import { fallbackRepeat } from "@/lib/reminderRepeat";
+import { isDurationMinutes } from "@/lib/reminderDuration";
 import { withExclusiveLock, MIGRATION_LOCK } from "@/lib/tabLock";
 import { startupReplace } from "@/lib/docReplaceCore";
 import {
@@ -226,6 +227,12 @@ export function createYjsStore(dbName: string, images: ImageStore = defaultImage
     // Zapasowy rodzaj z reguły zapisuje się także w polu sprzed zmiany (starsze wersje czytają je, nie `reminderSpec`).
     if (updates.reminderRule) y.set("reminderRepeat", fallbackRepeat(updates.reminderRule));
     if (remBefore) y.set("reminderSpec", mergeSpec(remBefore, updates));
+    // Czas trwania w osobnym kluczu (`reminderDuration.ts`); usunięty termin nie zostawia go następnemu.
+    if ("reminderDuration" in updates || updates.reminder === null) {
+      const duration = updates.reminderDuration;
+      if (!isDurationMinutes(duration)) y.delete("reminderDuration");
+      else if (y.get("reminderDuration") !== duration) y.set("reminderDuration", duration);
+    }
     if (updates.checklist !== undefined) applyChecklistDiff(y, updates.checklist);
     if (updates.images !== undefined) writeImages(y, imageRefs(updates.images));
     if (updates.attachments !== undefined) writeAttachments(y, updates.attachments);

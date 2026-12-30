@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { format } from "date-fns";
+import { dateDmHm } from "@/lib/dateFormat";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -31,7 +31,7 @@ export function LastImportUndo() {
     <Section title="Ostatni import">
       <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="last-import">
         <p className="min-w-0 flex-1 text-muted-foreground">
-          {format(last.at, "dd.MM HH:mm")} — {n} {label}. Cofnięcie jest dostępne przez dobę od importu.
+          {dateDmHm(last.at)} — {n} {label}. Cofnięcie jest dostępne przez dobę od importu.
         </p>
         <Button type="button" size="sm" variant="outline" onClick={() => setConfirmOpen(true)} className="coarse:h-11">Cofnij import</Button>
       </div>

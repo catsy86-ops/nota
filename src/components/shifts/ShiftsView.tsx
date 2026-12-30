@@ -14,7 +14,7 @@ import type { Note } from "@/hooks/useNotes";
 import { addDaysToKey, parseDayKey, startOfWeekKey, weekRangeLabel } from "@/lib/week";
 import { buildSiteTimesheetCsv } from "@/lib/study/siteTimesheet";
 import { getStudy } from "@/lib/study/store";
-import { DEFAULT_SHIFT_TYPES, hourlyRateIn, nightRateFor, activeScheduleId, addDefaultShiftTypes, icsScope, applyPatternToStore, copyMonth, copyRange, defaultPatternStart, useScheduleData, useSchedules, monthSummaryToDate, shortRests, patternOverlapInStore, redoShifts, undoShifts, useShiftUndoState, buildShiftsIcs, buildTimesheetCsv, cancelledShiftDays, copyWeekToNext, exportableShiftDays, exportedAfter, monthSummary, planWeekCopy, restoreDays, shiftStore, subscribeShiftDay, takeShiftDay, useShifts, useShiftsReady, type DayEntry, type ShiftHours, type ShiftType, type WeekCopyPlan, isWorkType } from "@/lib/shifts";
+import { DEFAULT_SHIFT_TYPES, hourlyRateIn, nightRateFor, activeScheduleId, addDefaultShiftTypes, icsScope, applyPatternToStore, copyMonth, copyRange, defaultPatternStart, useScheduleData, useSchedules, monthSummaryToDate, shortRests, patternOverlapInStore, redoShifts, undoShifts, useShiftUndoState, buildShiftsIcs, buildTimesheetCsv, cancelledShiftDays, copyWeekToNext, dayOfEntryKey, exportableShiftDays, exportedAfter, monthSummary, planWeekCopy, rawDays, restoreDays, secondShiftKey, shiftStore, subscribeShiftDay, takeShiftDay, useShifts, useShiftsReady, type DayEntry, type ShiftHours, type ShiftType, type WeekCopyPlan, isWorkType } from "@/lib/shifts";
 import { download } from "@/lib/downloadBlob";
 import { IS_TOUCH, TAP, modShortcut } from "@/lib/platform";
 import { createPersistedStore } from "@/lib/persistedStore";
@@ -155,7 +155,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
   const overlayScheduleName = schedules.find((s) => s.id === effectiveOverlay)?.name ?? "";
   // Nakładka słucha własnego dokumentu (G0.1): zmiana w drugim grafiku odświeża widok bez przełączania.
   const overlayData = useScheduleData(effectiveOverlay);
-  const overlayGrid = useMemo(() => (overlayData ? { days: overlayData.days, typesById: new Map(overlayData.types.map((t) => [t.id, t])) } : null), [overlayData]);
+  const overlayGrid = useMemo(() => (overlayData ? { days: overlayData.days, second: overlayData.second, typesById: new Map(overlayData.types.map((t) => [t.id, t])) } : null), [overlayData]);
 
   function copyRangeAction(from: string, to: string, target: string) {
     const done = copyRange(from, to, target, dayKey(new Date()));
@@ -272,13 +272,13 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
   const thisWeek = startOfWeekKey(dayKey(new Date()));
 
   // Cofnij po nadpisaniu wpisu malowaniem: przywraca poprzedni wpis dnia (z notatką i godzinami).
-  const toastReplaced = useCallback((key: string, previous: DayEntry, nextId: string) => {
+  const toastReplaced = useCallback((key: string, previous: DayEntry, nextId: string, second?: DayEntry) => {
     const [y, m, d] = key.split("-").map(Number);
     const was = typesById.get(previous.type)?.name ?? "zmiana";
     const now = typesById.get(nextId)?.name ?? "zmiana";
     // Pędzel zostawia notatkę i odchylenie (plan 1.4) — dymek mówi, co zostało, a czego nie ma.
     const kept = [previous.note && "notatka", previous.extraMin && "odchylenie", previous.inLieu && "w zamian", previous.offSchedule && "dzień wolny"].filter(Boolean);
-    toastWithUndo(`Zmieniono ${format(new Date(y, m - 1, d), "d MMMM", { locale: pl })} na ${now}`, () => restoreDays({ [key]: previous }), {
+    toastWithUndo(`Zmieniono ${format(new Date(y, m - 1, d), "d MMMM", { locale: pl })} na ${now}`, () => restoreDays({ [key]: previous, ...(second ? { [secondShiftKey(key)]: second } : {}) }), {
       description: `Było: ${was}.${kept.length ? ` Zostało: ${kept.join(", ")}.` : ""}`,
     });
   }, [typesById]);
@@ -290,7 +290,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
   const { clip, clearClip, transfer, actions, onDrop } = useShiftTransfer(setAsking);
 
   function copyWeek() {
-    const plan = planWeekCopy(shiftStore.get().days, weekStart, dayKey(new Date()));
+    const plan = planWeekCopy(rawDays(shiftStore.get()), weekStart, dayKey(new Date()));
     if (plan.copied === 0) {
       toast("Nie ma czego kopiować", { description: "Ten tydzień nie ma zmian albo następny ma już takie same." });
       return;
@@ -352,7 +352,8 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
     download(buildShiftsIcs(data, keys, { cancelled, uidPrefix: scope.uidPrefix }), `grafik-${format(shownMonth, "yyyy-MM")}.ics`, "text/calendar;charset=utf-8");
     exported.set(exportedAfter(exported.get(), keys, from));
     const removed = cancelled.length ? ` Odwołuje ${cancelled.length} ${pluralPl(cancelled.length, ["wyczyszczony dzień", "wyczyszczone dni", "wyczyszczonych dni"])}.` : "";
-    toast.success(`Pobrano ${keys.length} ${pluralPl(keys.length, ["dzień", "dni", "dni"])} grafiku (.ics)`, {
+    const n = new Set(keys.map(dayOfEntryKey)).size;
+    toast.success(`Pobrano ${n} ${pluralPl(n, ["dzień", "dni", "dni"])} grafiku (.ics)`, {
       description: `Otwórz plik, żeby dodać zmiany do kalendarza telefonu. Ponowny import aktualizuje wpisy.${removed}`,
     });
   }
@@ -511,12 +512,12 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
           {/* Telefon: pusty miesiąc pod siatką — siatka zostaje w pierwszym ekranie (Faza 3 planu wyglądu). */}
           <EmptyShifts className="max-sm:order-1 max-sm:mb-0 max-sm:mt-3" days={data.days} isWeek={isWeek} weekStart={weekStart} monthKey={monthKey} hasTemplates={weekTemplates(data.patterns).length > 0} patternInPalette={patternInPalette}
             onPattern={() => setPatternOpen(true)} onTemplate={() => setTemplateOpen(true)} onCopyPreviousMonth={copyPreviousMonth} />
-          <ShiftDnd days={data.days} typesById={typesById} onTransfer={onDrop}>
+          <ShiftDnd days={data.days} second={data.second} typesById={typesById} onTransfer={onDrop}>
             {isWeek ? (
-              <ShiftWeekView weekStart={weekStart} days={data.days} typesById={typesById} remindersByDay={remindersByDay} titleOf={titleOf}
+              <ShiftWeekView weekStart={weekStart} days={data.days} second={data.second} typesById={typesById} remindersByDay={remindersByDay} titleOf={titleOf}
                 onDay={onDay} onWeekChange={setWeekStart} describedBy="shift-brush-hint shift-move-hint" actions={actions} />
             ) : (
-              <ShiftMonthGrid month={month} days={data.days} typesById={typesById} onDay={onDay} onMonthChange={setMonth} shortRestDays={shortRestDays} overlay={overlayGrid} nightFrom={data.nightFrom} describedBy="shift-brush-hint shift-move-hint" actions={actions} />
+              <ShiftMonthGrid month={month} days={data.days} second={data.second} typesById={typesById} onDay={onDay} onMonthChange={setMonth} shortRestDays={shortRestDays} overlay={overlayGrid} nightFrom={data.nightFrom} describedBy="shift-brush-hint shift-move-hint" actions={actions} />
             )}
           </ShiftDnd>
 
@@ -606,7 +607,7 @@ function ShiftsScreen({ notes }: { notes: Note[] }) {
         onSaved={(t) => setBrush({ kind: "type", id: t.id })}
         onDeleted={() => setBrush({ kind: "inspect" })}
       />
-      <DayDialog dayKey={openDay} entry={openDay ? data.days[openDay] : undefined} types={data.types} onOpenChange={(o) => { if (!o) setOpenDay(null); }} />
+      <DayDialog dayKey={openDay} entry={openDay ? data.days[openDay] : undefined} second={openDay ? data.second?.[openDay] : undefined} types={data.types} onOpenChange={(o) => { if (!o) setOpenDay(null); }} />
       <RangeCopyDialog open={rangeOpen} onOpenChange={setRangeOpen} defaultFrom={isWeek ? weekStart : dayKey(new Date())} onCopy={copyRangeAction} />
       <PatternDialog
         open={patternOpen}

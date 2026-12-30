@@ -8,6 +8,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import type { ReminderRepeat } from "@/lib/reminderRepeat";
 import { useReminderPassed } from "@/hooks/useReminderPassed";
+import { endSuffix } from "@/lib/reminderDuration";
 import { leadShort, leadTag } from "@/lib/reminderLead";
 import type { ReminderFields, ReminderPanelProps } from "@/components/ReminderPickerPanel";
 import { loadReminderPanel, readyReminderPanel } from "@/components/reminderPanelLoader";
@@ -28,6 +29,8 @@ interface ReminderBadgeProps {
   reminderAllDay?: boolean;
   /** Alert „Wcześniej” (minuty przed terminem) — krótki dopisek na znaczniku (B2.4). */
   reminderLead?: number;
+  /** Czas trwania (`durationOf`): znacznik pokazuje też godzinę końca. */
+  duration?: number;
   interactive?: boolean;
 }
 
@@ -104,7 +107,7 @@ export function ReminderPicker({ trigger, openSignal, ...fields }: ReminderPicke
  * (edycja godziny z karty bez menu); bez tego zwykły `div` jak dotąd.
  */
 export const ReminderBadge = forwardRef<HTMLElement, ReminderBadgeProps & HTMLAttributes<HTMLElement>>(function ReminderBadge(
-  { reminder, reminderRepeat, reminderLead, interactive = false, onClick, ...rest },
+  { reminder, reminderRepeat, reminderLead, duration, interactive = false, onClick, ...rest },
   ref,
 ) {
   // Klik w odznakę na kaflu nie może otwierać notatki w edytorze (przycisk żyje w kaflu, który ma własny klik).
@@ -120,7 +123,7 @@ export const ReminderBadge = forwardRef<HTMLElement, ReminderBadgeProps & HTMLAt
     <>
       {passed ? <BellRing className="size-2.5" aria-hidden /> : <Bell className="size-2.5" aria-hidden />}
       {passed && <span className="sr-only">Zaległe: </span>}
-      <span className="font-mono tabular-nums">{formatReminderShort(reminder)}</span>
+      <span className="font-mono tabular-nums">{formatReminderShort(reminder)}{endSuffix(reminder, duration)}</span>
       {reminderRepeat && reminderRepeat !== "none" && <Repeat className="size-2.5" />}
       {/* B2.4: alert „Wcześniej” widoczny na znaczniku, nie tylko w oknie terminu. */}
       {reminderLead !== undefined && !passed && <span className="font-mono tabular-nums opacity-80" title={`Sygnał ${leadShort(reminderLead)}`}><span aria-hidden>{leadTag(reminderLead)}</span><span className="sr-only">, sygnał {leadShort(reminderLead)}</span></span>}

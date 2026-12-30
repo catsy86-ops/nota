@@ -58,7 +58,8 @@ Dział opisany w jednym miejscu; zmiany z 2026-10-20 (kopia, edycja, cofnięcie 
   - **Duży krój (4.5):** formularze są `@container`; gdy pole ma mniej niż 16rem (np. tekst 125% na 390 px), wybór rodzaju przechodzi z 2×2 na jedną kolumnę.
   - **Na telefonie formularz jest zwinięty (2.1):** przycisk „Nowy wpis” / „Zwiń formularz” (`aria-expanded`), stan zapamiętany na urządzeniu (`kaczy.debts.formOpen.v1`); lista osób jest od razu pod podsumowaniem. Na komputerze formularz zawsze widać. W arkuszu osoby „Nowy wpis: {imię}” (mianownik — „Wpis z Marek” było błędem odmiany, 2026-12-06) zamyka arkusz i otwiera formularz z tą osobą (kursor w kwocie).
   - **Rozliczeni (2.4)** są na dole w zwiniętej sekcji „Rozliczeni (N)”.
-  - **Szukanie osoby (2.5)** przy więcej niż 8 osobach: pole nad listą, bez wielkości liter i polskich znaków (`foldName`: „lukasz” znajdzie „Łukasz”); przy szukaniu rozliczeni nie są zwinięci.
+  - **Szukanie po osobie i opisie (2.5, 2026-12-30)** przy więcej niż 8 osobach albo 20 wpisach: pole nad listą, bez wielkości liter i polskich znaków (`foldName`: „lukasz” znajdzie „Łukasz”). `searchPeople` (`model.ts`) wymaga każdego słowa w nazwie albo w opisie jednego wpisu; opis, który zdecydował, stoi pod nazwą osoby. Przy szukaniu rozliczeni nie są zwinięci. Zapytanie nie jest zapamiętywane.
+  - **W palecie poleceń (2026-12-30)** grupa „Długi” (osoba i opis, bez kwot) otwiera historię osoby przez `src/lib/debts/focusPerson.ts`; nazwa nie trafia do adresu. Grupa „Faktury” (`searchInvoices` w `src/lib/ksef/invoiceSearch.ts`: numer, nabywca, NIP) otwiera kartę budowy. Ukryty dział Długi albo Praca nie pokazuje swoich wyników. Testy: `DebtsView.test.tsx`, `CommandPalette.test.tsx`.
 - **Cztery rodzaje wpisu** (siatka 2×2 w formularzu; `KindPicker` na `ToggleGroup` z `ui/` — jeden przystanek Tab, strzałki, 44 px na dotyku, plan Długów 1.4):
   - „Pożyczyłem” (`lent`) — ta osoba jest nam winna (+).
   - „Oddał mi” (`repaid`) — spłata od tej osoby (−).
@@ -1051,12 +1052,19 @@ Bez wpisów nie ma dwóch kolumn — pusty stan ma własny przycisk „Dodaj pie
   - Zapis wygasa po 12 h od startu. Skończony trening kasuje zapis, żeby podsumowanie nie wracało po odświeżeniu.
   - `cleanSession` sprawdza kształt (limity liczb, długość listy, nieznane kroki) i odrzuca datę startu z przyszłości.
 - **Ograniczenia i pułapki:**
-  - Wpisane, ale niezapisane serie (powtórzenia, ciężar, notatka) nie wracają. Wraca miejsce w planie.
+  - Wpisane, ale niezapisane serie ma osobny szkic (punkt niżej); ta sesja trzyma tylko miejsce w planie.
   - Klucz jest na urządzeniu, poza kopią i synchronizacją, jak ustawienia przerwy. Dwa telefony mają dwie niezależne sesje.
   - Pamięć trzyma ostatni zapis przez cały czas życia strony, więc wyjście z zakładki i powrót też wznawia trening.
   - Testy komponentów muszą zerować zapis (`saveSession(null)`), bo moduł przechowuje stan między testami.
 - **Testy:** `src/lib/training/sessionDraft.test.ts` (obieg, skończony trening, wygasanie, śmieci), `src/components/cwiczenia/TrainingSection.test.tsx` („wraca po ubiciu aplikacji”).
 - **Commit:** Fala 1 planu dopracowania, 2026-12-18.
+- **Niezapisane serie (2026-12-30):**
+  - Co robi: serie, uwagi, zapas, dzień i rodzaj serii wpisane w „Zapisz trening” wracają po ubiciu aplikacji i po wyjściu z zakładki. Nad formularzem stoi pasek „Wróciły niezapisane serie” z „Odrzuć” (z „Cofnij”). Zapisanie serii kasuje szkic.
+  - Gdzie jest: `src/lib/training/logDraft.ts` (`LogDraft`, `cleanLogDraft`, `saveLogDraft`, `loadLogDraft`, `logDraftHasContent`), `LogForm.tsx` (`draft`, `fill`, `discardDraft`), klucz `kaczy.training.logDraft.v1` (`CWICZENIA.logDraft`).
+  - Jak działa: każda zmiana formularza zapisuje szkic od razu, jako tekst z pól, więc wraca też niedokończone „22,”. Szkic bez serii i uwag nie powstaje. Udany zapis kasuje go w tej samej chwili, a nie po przerysowaniu, żeby tych samych serii nie zapisać dwa razy.
+  - Dzień: szkic pamięta dzień ostatniej zmiany (`savedOn`). Serie z wczoraj przywrócone dziś mają wybrane „Wczoraj”. Szkic starszy niż 60 dni (`ENTRY_DAYS_BACK`) dostaje „Dziś”.
+  - Ograniczenia: tylko na tym urządzeniu, poza kopią i synchronizacją. Jeden szkic na urządzenie: przy dwóch kartach wygrywa ostatnia zmiana, a pusty formularz nie kasuje szkicu z drugiej karty.
+  - Testy: `src/lib/training/logDraft.test.ts`, `TrainingSection.test.tsx`.
 ## Skarbiec: naprawa uszkodzonych danych (SK2 planu dopracowania, 2026-12-23)
 
 - **Co robi.** Gdy dane skarbca (nagłówek z opakowanym kluczem) są uszkodzone, Ustawienia → Prywatne notatki pokazują ramkę naprawy. „Znajdź dane do naprawy” szuka sprawnych danych na tym urządzeniu, hasło albo kod awaryjny sprawdza, ile notatek się otworzy, i dopiero „Napraw skarbiec” zapisuje. Po naprawie skarbiec od razu się odblokowuje. Kafel notatki prywatnej mówi wtedy „Skarbiec jest uszkodzony” i kieruje do Ustawień. Gdy skarbiec zapisała nowsza wersja aplikacji, zamiast naprawy jest prośba o aktualizację.
@@ -1082,3 +1090,12 @@ Bez wpisów nie ma dwóch kolumn — pusty stan ma własny przycisk „Dodaj pie
 - **Pliki dodane w chwili blokady (2.4a, 2026-12-27).** Zdjęcie albo załącznik dodany na jednym urządzeniu, gdy drugie blokowało notatkę, zostawał w dokumencie z jawną nazwą i niewidoczny. `sealLeftoverFiles` (`src/lib/private/leftoverFiles.ts`, wczytywany dopiero, gdy są takie pliki) po odblokowaniu dodaje go do plików skarbca, z polami `src` (klucz jawnego pliku) i `srcAt` w szyfrogramie. Jawny wpis usuwa późniejsze odblokowanie, z tym samym warunkiem co przy aliasach (`othersSeenSince`) i tylko wtedy, gdy zaszyfrowany plik jest już na tym urządzeniu. Szyfrowanie idzie w tle po odblokowaniu, plik po pliku, i nie zmienia daty notatki. Usunięcie takiego pliku ze skarbca od razu kasuje też jawny wpis. Plik bez bajtów na tym urządzeniu czeka na to, które je ma; plik ponad limit skarbca zostaje jawny. Dwa urządzenia, które odblokują notatkę jednocześnie offline, mogą dodać ten sam plik dwa razy.
 - **Testy.** `src/lib/private/traces.test.ts`, `src/lib/privateNotes.k63.test.ts` („jawne pliki po równoległej blokadzie”), `e2e/restore-without-vault.spec.ts` (przywrócenie bez hasła).
 - **Commit.** `19f49749` (2026-12-24).
+
+## Skarbiec — szukanie w treści prywatnych (2026-12-30)
+
+- **Co robi.** W widoku „Prywatne” (pasek boczny albo zapytanie `ma:prywatne`) przy odblokowanym skarbcu jest pole „Szukaj w treści prywatnych”. Przeszukuje tytuł, treść, listę zadań i etykiety notatek prywatnych, także z Archiwum, bez kosza, bez polskich znaków i wielkości liter. Wynik otwiera notatkę. Po zablokowaniu pole, zapytanie i wyniki znikają od razu, a po odblokowaniu pole jest puste.
+- **Gdzie jest.** `src/components/vault/PrivateSearch.tsx`, `src/lib/private/search.ts` (`searchPrivate`), wpięcie w `src/pages/Index.tsx`.
+- **Jak działa.** Treść jest w pamięci sesji skarbca już po odblokowaniu (`privateNotes.peek`), więc szukanie to zwykłe porównanie tekstu przy każdym znaku, bez indeksu. Zapytanie i wyniki są tylko w stanie komponentu `Field`, który istnieje wyłącznie w fazie `unlocked`. Faza `locking` przychodzi na początku blokady, przed zapisem oczekujących zmian, i odmontowuje go. Dotyczy to każdej blokady: ręcznej, po bezczynności, po schowaniu karty i po zmianie hasła na innym urządzeniu.
+- **Zasady, których nie wolno złamać.** Zapytanie i odszyfrowany tekst nie trafiają do `localStorage`, `sessionStorage`, IndexedDB, adresu, historii szukania, dziennika, dokumentu Yjs, Workera ani wektorów znaczenia. Dlatego to osobne pole, a nie zwykła wyszukiwarka: ta zapisuje zapytanie w adresie i w „Ostatnio szukane”, a jej silnik ma zrzut indeksu w IndexedDB. Zwykła wyszukiwarka, paleta, graf i eksport dalej pomijają notatki prywatne. Pole ma `autocomplete="off"` i `spellcheck="false"`, żeby przeglądarka nie zapamiętała tekstu ani nie wysłała go do sprawdzenia pisowni.
+- **Ograniczenia i pułapki.** Tekst wpisany do zwykłej wyszukiwarki (np. `ma:prywatne umowa`) nadal trafia do adresu. Klawiatura telefonu może uczyć się wpisywanych słów, tak samo jak przy pisaniu notatki. JavaScript nie potrafi wyzerować zwolnionej pamięci: po blokadzie aplikacja nie trzyma odwołań do tekstu, a usuwa go przeglądarka. Rysuje się do 20 wyników.
+- **Testy.** `src/lib/private/search.test.ts`, `src/components/vault/PrivateSearch.test.tsx` (blokada ręczna i wymuszona, każde z miejsc zapisu, dokument, dziennik, konsola, atrybuty pola).

@@ -1,5 +1,4 @@
-import { format } from "date-fns";
-import { pl } from "date-fns/locale";
+import { dateDMonth, dateLong } from "@/lib/dateFormat";
 
 /**
  * Tydzień od poniedziałku na kluczach dni („2026-10-09”). Klucze budowane od
@@ -40,8 +39,8 @@ export function weekRangeLabel(startKey: string): string {
   const first = parseDayKey(startKey);
   const last = parseDayKey(addDaysToKey(startKey, 6));
   if (first.getMonth() === last.getMonth()) {
-    return `${first.getDate()}–${format(last, "d MMMM yyyy", { locale: pl })}`;
+    return `${first.getDate()}–${dateLong(last)}`;
   }
-  const from = first.getFullYear() === last.getFullYear() ? format(first, "d MMMM", { locale: pl }) : format(first, "d MMMM yyyy", { locale: pl });
-  return `${from} – ${format(last, "d MMMM yyyy", { locale: pl })}`;
+  const from = first.getFullYear() === last.getFullYear() ? dateDMonth(first) : dateLong(first);
+  return `${from} – ${dateLong(last)}`;
 }

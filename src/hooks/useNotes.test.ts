@@ -356,4 +356,31 @@ describe("useNotes — odłożenie terminu serii (Z-8.1)", () => {
     expect(after.reminderBase).toBeUndefined();
     expect(after.reminderTime).toBe(480);
   });
+
+  it("zmiana godziny serii zostaje w następnych wystąpieniach", async () => {
+    const { result } = renderHook(() => useNotes());
+    await waitFor(() => expect(result.current.notes).toEqual([]));
+    let id = "";
+    act(() => { id = result.current.addNote("Leki", "", "default", [], at(10, 8)); });
+    act(() => result.current.updateNote(id, { reminderRepeat: "daily" }));
+
+    act(() => result.current.updateNote(id, { reminder: at(10, 11), reminderBase: undefined }));
+    const { nextOccurrence } = await import("@/lib/reminderRepeat");
+    const moved = result.current.notes[0];
+    expect(moved.reminderTime).toBe(11 * 60);
+    expect(nextOccurrence(moved, moved.reminder as number)).toBe(at(11, 11));
+  });
+
+  it("cofnięcie nowej godziny przy odłożonym wystąpieniu oddaje starą godzinę serii", async () => {
+    const { result } = renderHook(() => useNotes());
+    await waitFor(() => expect(result.current.notes).toEqual([]));
+    let id = "";
+    act(() => { id = result.current.addNote("Leki", "", "default", [], at(10, 8)); });
+    act(() => result.current.updateNote(id, { reminderRepeat: "daily" }));
+    act(() => result.current.updateNote(id, { reminder: at(10, 8, 10), reminderBase: at(10, 8), reminderDay: 10 }));
+
+    act(() => result.current.updateNote(id, { reminder: at(10, 11), reminderBase: undefined }));
+    act(() => result.current.updateNote(id, { reminder: at(10, 8, 10), reminderBase: at(10, 8), reminderDay: 10 }));
+    expect(result.current.notes[0].reminderTime).toBe(480);
+  });
 });

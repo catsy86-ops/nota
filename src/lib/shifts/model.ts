@@ -4,6 +4,8 @@
  * więc reszta kodu widzi zawsze tylko `ShiftData`.
  */
 
+import { parseHm } from "./time";
+
 export type ShiftKind = "work" | "absence";
 /** Rodzaj nieobecności: urlop wypoczynkowy, zwolnienie lekarskie (L4), pozostałe. */
 export type AbsenceKind = "leave" | "sick" | "other";
@@ -98,6 +100,70 @@ export interface DayEntry {
   customHours?: true;
 }
 
+/**
+ * Druga zmiana dnia leży w tej samej mapie co pierwsza, pod kluczem „RRRR-MM-DD#2”. Starsza wersja odrzuca klucze, które nie są
+ * datą: drugiej zmiany nie pokazuje, ale edycją pierwszej jej nie rusza, a usunięcie rodzaju zabiera dni z obu miejsc.
+ */
+const SECOND_SUFFIX = "#2";
+export const secondShiftKey = (dayKey: string): string => `${dayKey}${SECOND_SUFFIX}`;
+/** Dzień klucza wpisu (`RRRR-MM-DD` albo `RRRR-MM-DD#2`). */
+export const dayOfEntryKey = (entryKey: string): string => entryKey.slice(0, 10);
+export const isSecondShiftKey = (entryKey: string): boolean => entryKey.length > 10 && entryKey.endsWith(SECOND_SUFFIX);
+
+/** Wpisy dni: pierwsze zmiany i osobno drugie (najwyżej dwie na dzień). */
+export type ShiftDays = Pick<ShiftData, "days" | "second">;
+
+/** Oba wpisy pod kluczami z dokumentu — do kopiowania i przenoszenia całych dni (`move.ts`). */
+export function rawDays({ days, second }: ShiftDays): Record<string, DayEntry> {
+  if (!second) return days;
+  const out = { ...days };
+  for (const [k, e] of Object.entries(second)) out[secondShiftKey(k)] = e;
+  return out;
+}
+
+/** Wpisy wszystkich dni po kolei; druga zmiana dnia stoi zaraz za pierwszą. */
+export function allEntries({ days, second }: ShiftDays): { key: string; entry: DayEntry; second?: true }[] {
+  const out: { key: string; entry: DayEntry; second?: true }[] = [];
+  for (const [key, entry] of Object.entries(days)) {
+    out.push({ key, entry });
+    const other = second?.[key];
+    if (other) out.push({ key, entry: other, second: true });
+  }
+  return out;
+}
+
+/** Zmiana dnia z rodzajem, w którym są już godziny tego dnia. */
+export interface DayShift {
+  type: ShiftType;
+  entry: DayEntry;
+  /** Druga zmiana dnia (`secondShiftKey`). */
+  second?: true;
+}
+
+/**
+ * Zmiany jednego dnia (zero, jedna albo dwie) w kolejności godzin; wpis nieznanego rodzaju odpada. Druga zmiana jest zawsze
+ * pracą: gdy jej rodzaj zamieni się w nieobecność albo dzień wolny, nie liczy się nigdzie.
+ */
+export function dayShifts(data: ShiftDays, typesById: ReadonlyMap<string, ShiftType>, key: string): DayShift[] {
+  const out: DayShift[] = [];
+  const first = data.days[key];
+  const base = first && typesById.get(first.type);
+  if (base) out.push({ type: dayType(base, first), entry: first });
+  const other = data.second?.[key];
+  const otherBase = other && typesById.get(other.type);
+  if (otherBase && isWorkType(otherBase)) out.push({ type: dayType(otherBase, other), entry: other, second: true });
+  if (out.length === 2 && isWorkType(out[0].type) && parseHm(out[1].type.start) < parseHm(out[0].type.start)) out.reverse();
+  return out;
+}
+
+/** Rodzaj z godzinami dnia, a w dniu z dwiema zmianami także druga — dla widoków, które znają jedną zmianę na dzień. */
+export type DayShiftType = ShiftType & { second?: ShiftType };
+
+export function dayShiftType(shifts: readonly DayShift[]): DayShiftType | undefined {
+  if (shifts.length === 0) return undefined;
+  return shifts.length === 1 ? shifts[0].type : { ...shifts[0].type, second: shifts[1].type };
+}
+
 const BASIC_DAY_MIN = 8 * 60;
 
 /**
@@ -152,6 +218,8 @@ export interface ShiftData {
   types: ShiftType[];
   /** dayKey („2026-10-09”) → wpis dnia. */
   days: Record<string, DayEntry>;
+  /** dayKey → druga zmiana tego dnia; brak pola = żaden dzień nie ma dwóch. Zawsze razem z wpisem w `days`. */
+  second?: Record<string, DayEntry>;
   /** Obecna domyślna stawka za godzinę (zł). 0 = nie licz zarobku. Stawka miesiąca: `hourlyRateIn`. */
   hourlyRate: number;
   /** Poprzednie stawki: ostatni miesiąc `YYYY-MM`, w którym obowiązywała, → zł/h (T2). Brak = zawsze obecna. */
@@ -382,13 +450,20 @@ export function hourlyRateIn(data: Pick<ShiftData, "hourlyRate" | "rateUntil">, 
 export function migrate(stored: unknown): ShiftData {
   const s = (stored && typeof stored === "object" ? stored : {}) as Record<string, unknown>;
   const days: Record<string, DayEntry> = {};
-  if (s.days && typeof s.days === "object") {
-    for (const [key, v] of Object.entries(s.days as Record<string, unknown>)) {
-      if (!DAY_KEY.test(key)) continue;
-      const entry = toEntry(v);
-      if (entry) days[key] = entry;
+  const second: Record<string, DayEntry> = {};
+  // Druga zmiana: pole `second` (kopia) albo klucz z dopiskiem w `days` (dokument).
+  const read = (raw: unknown, keyOf: (key: string) => [Record<string, DayEntry>, string] | null) => {
+    if (!raw || typeof raw !== "object") return;
+    for (const [key, v] of Object.entries(raw as Record<string, unknown>)) {
+      const slot = keyOf(key);
+      const entry = slot && toEntry(v);
+      if (entry) slot[0][slot[1]] = entry;
     }
-  }
+  };
+  read(s.second, (key) => (DAY_KEY.test(key) ? [second, key] : null));
+  read(s.days, (key) => (DAY_KEY.test(key) ? [days, key] : isSecondShiftKey(key) && DAY_KEY.test(dayOfEntryKey(key)) ? [second, dayOfEntryKey(key)] : null));
+  // Pierwszą zmianę mogła usunąć starsza wersja — druga zostaje wtedy jedyną zmianą dnia.
+  for (const [key, entry] of Object.entries(second)) if (!days[key]) { days[key] = entry; delete second[key]; }
   const rateUntil = cleanPaidGross(s.rateUntil);
   const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
   return {
@@ -396,6 +471,7 @@ export function migrate(stored: unknown): ShiftData {
     version: 2,
     types: Array.isArray(s.types) ? s.types.filter(isShiftType).map(cleanType) : EMPTY_SHIFT_DATA.types,
     days,
+    second: Object.keys(second).length > 0 ? second : undefined,
     hourlyRate: Math.max(0, num(s.hourlyRate, 0)),
     rateUntil: Object.keys(rateUntil).length > 0 ? rateUntil : undefined,
     nightRate: Math.max(0, num(s.nightRate, 0)),

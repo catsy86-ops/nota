@@ -4,6 +4,9 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { MemoryRouter } from "react-router-dom";
 import { NotesProvider } from "@/hooks/NotesProvider";
 import { setViewHidden } from "@/lib/hiddenViews";
+import { addDebt } from "@/lib/debts/store";
+import { takeDebtPerson } from "@/lib/debts/focusPerson";
+import { issueInvoice } from "@/lib/ksef/invoicesStore";
 import { markNoteOpened } from "@/lib/lastOpened";
 import { useSavedFilters } from "@/lib/savedFilters";
 import type { Folder, Note } from "@/lib/types/note";
@@ -159,6 +162,47 @@ describe("CommandPalette — „Ta notatka”", () => {
     await waitFor(() => expect(onMoveToFolder).toHaveBeenCalledWith("a", "kuchnia"));
     fireEvent.click(pozycja("Przenieś do folderu", "Bez folderu"));
     await waitFor(() => expect(onMoveToFolder).toHaveBeenCalledWith("a", null));
+  });
+});
+
+describe("CommandPalette — Długi i faktury", () => {
+  it("dług znajduje się po osobie i po opisie, bez polskich znaków i bez kwoty; wybór otwiera osobę", async () => {
+    addDebt({ person: "Łukasz", kind: "lent", amount: 12_300, note: "Płytki" });
+    const { onGo } = otworz();
+    szukaj("lukasz");
+    expect(pozycje("Długi")).toEqual(["Łukasz"]);
+    szukaj("plytki");
+    expect(pozycje("Długi")).toEqual(["ŁukaszPłytki"]);
+    fireEvent.click(pozycja("Długi", /Łukasz/));
+    await waitFor(() => expect(onGo).toHaveBeenCalledWith("debts"));
+    expect(takeDebtPerson()).toBe("łukasz");
+  });
+
+  it("faktura znajduje się po numerze i nabywcy", async () => {
+    const issued = await issueInvoice("s1", {
+      issueDate: "2026-11-11", saleDate: "2026-11-10", priceMode: "gross",
+      seller: { name: "Jan Kowalski", nip: "5260250274", address1: "ul. Lipowa 5" }, buyer: { name: "Żaneta Wójcik", nip: "", address1: "ul. Polna 2" },
+      lines: [{ name: "Wymiana baterii", unit: "szt.", qtyMilli: 1000, unitPrice: 12300, rate: 8 }],
+    });
+    if (!issued.ok) throw new Error("faktura niewystawiona");
+    otworz();
+    szukaj("zaneta wojcik");
+    expect(pozycje("Faktury")).toEqual([`${issued.record.number}Żaneta Wójcik`]);
+    szukaj(issued.record.number.toLowerCase());
+    expect(pozycje("Faktury")).toHaveLength(1);
+    setViewHidden("study", true);
+    cleanup();
+    otworz();
+    szukaj("zaneta wojcik");
+    expect(screen.queryByRole("group", { name: "Faktury" })).toBeNull();
+  });
+
+  it("ukryte Długi nie pokazują się w wynikach", () => {
+    addDebt({ person: "Łukasz", kind: "lent", amount: 12_300, note: "Płytki" });
+    setViewHidden("debts", true);
+    otworz();
+    szukaj("lukasz");
+    expect(screen.queryByRole("group", { name: "Długi" })).toBeNull();
   });
 });
 

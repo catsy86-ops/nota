@@ -144,7 +144,7 @@ export async function restoreSnapshotCopies(items: SnapshotItem[], snapshot: Pic
       // Aliasy zdublowałyby rozwiązywanie [[linków]] z oryginałem; ulubiona i reguły przypomnienia należą do oryginału.
       const {
         dailyDate: _daily, periodKey: _period, parentId: _parent, aliases: _aliases, favorite: _fav,
-        reminderRepeat: _rr, reminderRule: _rule, reminderRepeatUntil: _until, reminderBase: _base, snoozedUntil: _snooze, ...rest
+        reminderRepeat: _rr, reminderRule: _rule, reminderRepeatUntil: _until, reminderBase: _base, reminderDuration: _duration, snoozedUntil: _snooze, ...rest
       } = note;
       const copy: Note = { ...rest, id, pinned: false, archived: false, trashed: false, trashedAt: null, reminder: null, order: 0, updatedAt: t };
       if (sealed) {

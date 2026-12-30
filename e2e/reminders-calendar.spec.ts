@@ -183,7 +183,7 @@ async function seedWeeklySeries(page: import("@playwright/test").Page, title: st
   // pierwszy dozwolony dzień i późną godzinę, żeby termin był w przyszłości.
   await page.locator("[role=gridcell] button:not([disabled])").first().click();
   await page.locator('input[type="time"]').fill("23:30");
-  await page.locator("select").selectOption("weekly");
+  await page.getByLabel("Powtarzaj:").selectOption("weekly");
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
 
   await page.getByRole("button", { name: /Kalendarz/ }).first().click();

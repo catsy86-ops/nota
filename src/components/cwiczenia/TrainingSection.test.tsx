@@ -4,6 +4,7 @@ import type { PlanDay, TrainingEntry } from "@/lib/training/model";
 import { localDayKey } from "@/lib/dayDone";
 import { setRestSeconds } from "@/lib/training/restPrefs";
 import { saveSession } from "@/lib/training/sessionDraft";
+import { loadLogDraft, saveLogDraft } from "@/lib/training/logDraft";
 import { addDaysToKey } from "@/lib/week";
 
 const { fixture, addEntryMock, setReminderMock, setEquipmentMock, notesMock } = vi.hoisted(() => ({
@@ -34,7 +35,7 @@ vi.mock("@/lib/training/store", () => ({
 
 const { hapticMock } = vi.hoisted(() => ({ hapticMock: vi.fn() }));
 vi.mock("@/lib/haptics", () => ({ haptic: (kind: string) => hapticMock(kind) }));
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn() }) }));
+vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() }) }));
 
 import { act } from "@testing-library/react";
 import { TrainingSection } from "./TrainingSection";
@@ -42,6 +43,7 @@ import { TrainingSection } from "./TrainingSection";
 afterEach(() => {
   cleanup();
   saveSession(null);
+  saveLogDraft(null);
   fixture.entries = [];
   fixture.plans = [];
   fixture.reminder = null;
@@ -380,6 +382,84 @@ describe("TrainingSection", () => {
     cleanup();
     render(<TrainingSection />);
     expect(screen.queryByTestId("session-banner")).toBeNull();
+  });
+
+  const pole = (name: string) => (screen.getByLabelText(name) as HTMLInputElement).value;
+  const wpisz = (name: string, value: string) => fireEvent.change(screen.getByLabelText(name), { target: { value } });
+
+  it("niezapisane serie wracają po ubiciu aplikacji, a po zapisie szkic znika", () => {
+    addEntryMock.mockReturnValue({ id: "t1" });
+    const first = render(<TrainingSection />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Ćwiczenie" }), { target: { value: "biceps-mlotkowe" } });
+    wpisz("Powtórki, seria 1", "12");
+    wpisz("Ciężar kg, seria 1", "22,");
+    wpisz("Uwagi do treningu", "lewy łokieć");
+    expect(screen.queryByTestId("log-draft-restored")).toBeNull();
+    first.unmount();
+
+    const second = render(<TrainingSection />);
+    expect(screen.getByTestId("log-draft-restored")).toBeTruthy();
+    expect((screen.getByRole("combobox", { name: "Ćwiczenie" }) as HTMLSelectElement).value).toBe("biceps-mlotkowe");
+    expect([pole("Powtórki, seria 1"), pole("Ciężar kg, seria 1"), pole("Uwagi do treningu")]).toEqual(["12", "22,", "lewy łokieć"]);
+    wpisz("Ciężar kg, seria 1", "22");
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect(addEntryMock).toHaveBeenCalledTimes(1);
+    expect(loadLogDraft()).toBeNull();
+    expect(screen.queryByTestId("log-draft-restored")).toBeNull();
+    second.unmount();
+    render(<TrainingSection />);
+    expect(pole("Powtórki, seria 1")).toBe("");
+  });
+
+  it("odrzucony zapis zostawia serie i szkic", () => {
+    addEntryMock.mockReturnValue(null);
+    render(<TrainingSection />);
+    wpisz("Powtórki, seria 1", "12");
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect(loadLogDraft()?.rows[0].reps).toBe("12");
+  });
+
+  it("„Odrzuć” czyści przywrócone serie, a „Cofnij” je oddaje", async () => {
+    const { toast } = await import("sonner");
+    vi.mocked(toast).mockClear();
+    const first = render(<TrainingSection />);
+    fireEvent.click(screen.getByRole("radio", { name: "Na czas" }));
+    wpisz("Sekundy, seria 1", "45");
+    first.unmount();
+    render(<TrainingSection />);
+    expect(pole("Sekundy, seria 1")).toBe("45");
+    fireEvent.click(screen.getByRole("button", { name: "Odrzuć" }));
+    expect(loadLogDraft()).toBeNull();
+    expect(pole("Powtórki, seria 1")).toBe("");
+    const opts = vi.mocked(toast).mock.calls.at(-1)?.[1] as unknown as { action: { onClick: () => void } };
+    act(() => opts.action.onClick());
+    expect(pole("Sekundy, seria 1")).toBe("45");
+    expect(loadLogDraft()?.timed).toBe(true);
+  });
+
+  it("serie z wczoraj, przywrócone dziś, zapisują się na wczoraj", () => {
+    addEntryMock.mockReturnValue({ id: "t1" });
+    const yesterday = addDaysToKey(localDayKey(), -1);
+    saveLogDraft({ exerciseId: "biceps-mlotkowe", rows: [{ reps: "8", kg: "" }], note: "", timed: false }, yesterday);
+    render(<TrainingSection />);
+    expect(screen.getByRole("button", { name: "Wczoraj" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect((addEntryMock.mock.calls[0][0] as { day?: string }).day).toBe(yesterday);
+  });
+
+  it("szkic usuniętego ćwiczenia zapisuje serie na istniejące, nie po cichu donikąd", () => {
+    addEntryMock.mockReturnValue({ id: "t1" });
+    saveLogDraft({ exerciseId: "wlasne-usuniete", rows: [{ reps: "8", kg: "" }], note: "", timed: false });
+    render(<TrainingSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz serie" }));
+    expect((addEntryMock.mock.calls[0][0] as { exerciseId: string }).exerciseId).not.toBe("wlasne-usuniete");
+  });
+
+  it("pusty formularz w drugiej karcie nie kasuje szkicu z pierwszej", () => {
+    render(<TrainingSection />);
+    saveLogDraft({ exerciseId: "biceps-mlotkowe", rows: [{ reps: "8", kg: "" }], note: "", timed: false });
+    fireEvent.click(screen.getByRole("button", { name: "Dodaj serię" }));
+    expect(loadLogDraft()?.rows[0].reps).toBe("8");
   });
 
   it("dzisiejsze wpisy są na liście, a progres pokazuje rekord", () => {

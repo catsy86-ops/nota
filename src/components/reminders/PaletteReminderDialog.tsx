@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ReminderQuickAddDialog } from "@/components/calendar/ReminderQuickAddDialog";
 import { useShiftOf } from "@/components/calendar/useShiftOf";
 import { useNotesContext } from "@/hooks/NotesProvider";
+import { durationOf } from "@/lib/reminderDuration";
 import { reminderFields } from "@/lib/reminderActions";
 import { ruleOf } from "@/lib/reminderRepeat";
 import { defaultReminderTimeFor, composeReminderTimestamp, formatReminderShort } from "@/lib/reminderTime";
@@ -39,7 +40,7 @@ export function PaletteReminderDialog({ noteId, onClose }: { noteId: string | nu
       shiftOf={shiftOf}
       edit={note ? {
         noteId: note.id, at, repeat: ruleOf(note), isSeries: note.reminder !== null && ruleOf(note).kind !== "none",
-        allDay: note.reminderAllDay === true, base: note.reminderBase, until: note.reminderRepeatUntil, lead: note.reminderLead,
+        allDay: note.reminderAllDay === true, base: note.reminderBase, until: note.reminderRepeatUntil, lead: note.reminderLead, duration: durationOf(note),
       } : null}
       onCreateNote={(title, when, ...rest) => {
         const id = createReminderNote(title, when, ...rest);

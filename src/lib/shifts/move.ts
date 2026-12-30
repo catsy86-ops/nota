@@ -1,4 +1,4 @@
-import type { DayEntry } from "./model";
+import { isSecondShiftKey, secondShiftKey, type DayEntry } from "./model";
 import { addDaysToKey, weekKeys } from "../week";
 import { dayDiff } from "./pattern";
 
@@ -30,38 +30,43 @@ const same = (a: DayEntry | undefined, b: DayEntry): boolean =>
   && !a.offSchedule && !a.inLieu && a.timeOff === b.timeOff && (b.plannedMin === undefined || a.plannedMin === b.plannedMin) && JSON.stringify(a.hours ?? null) === JSON.stringify(b.hours ?? null) && !!a.customHours === !!b.customHours;
 
 /**
- * Zmiany dni do zapisu przy przeniesieniu/skopiowaniu wpisu z `from` na `to`
- * (`null` = wyczyść dzień), albo `null`, gdy nie ma czego robić: ten sam dzień,
- * pusty dzień źródłowy albo kopia na dzień z identycznym wpisem.
+ * Plany niżej biorą dni z `rawDays` (druga zmiana pod `secondShiftKey`) i oddają zmiany pod tymi samymi kluczami. Dzień jedzie
+ * w całości: cel dostaje obie zmiany źródła, a jego własna druga znika, gdy źródło ma jedną.
  */
-export function planTransfer(
-  days: Record<string, DayEntry>,
-  from: string,
-  to: string,
-  mode: TransferMode,
-  todayKey: string,
-): Record<string, DayEntry | null> | null {
-  const source = days[from];
-  if (!source || from === to) return null;
-  const moved = transferredEntry(source, to, todayKey);
-  if (mode === "copy" && same(days[to], moved)) return null;
-  return mode === "move" ? { [from]: null, [to]: moved } : { [to]: moved };
+type RawDays = Record<string, DayEntry>;
+type DayChanges = Record<string, DayEntry | null>;
+
+/** Zapis dnia `to` wpisami `first` i `second`; `null`, gdy dzień ma już dokładnie to samo. */
+function placeDay(days: RawDays, first: DayEntry, second: DayEntry | undefined, to: string, todayKey: string): DayChanges | null {
+  const other = secondShiftKey(to);
+  const next = transferredEntry(first, to, todayKey);
+  const nextSecond = second && transferredEntry(second, to, todayKey);
+  if (same(days[to], next) && (nextSecond ? same(days[other], nextSecond) : !days[other])) return null;
+  return { [to]: next, ...(nextSecond ? { [other]: nextSecond } : days[other] ? { [other]: null } : {}) };
 }
 
-/** Wklejenie wpisu ze schowka na dzień `to`; `null`, gdy dzień ma już identyczny wpis. */
-export function planPaste(
-  days: Record<string, DayEntry>,
-  entry: DayEntry,
-  to: string,
-  todayKey: string,
-): Record<string, DayEntry> | null {
-  const next = transferredEntry(entry, to, todayKey);
-  return same(days[to], next) ? null : { [to]: next };
+/**
+ * Zmiany dni do zapisu przy przeniesieniu/skopiowaniu dnia z `from` na `to`
+ * (`null` = wyczyść wpis), albo `null`, gdy nie ma czego robić: ten sam dzień,
+ * pusty dzień źródłowy albo kopia na dzień z identycznym wpisem.
+ */
+export function planTransfer(days: RawDays, from: string, to: string, mode: TransferMode, todayKey: string): DayChanges | null {
+  const source = days[from];
+  if (!source || from === to) return null;
+  const second = days[secondShiftKey(from)];
+  const placed = placeDay(days, source, second, to, todayKey);
+  if (mode === "copy") return placed;
+  return { [from]: null, ...(second ? { [secondShiftKey(from)]: null } : {}), ...(placed ?? { [to]: transferredEntry(source, to, todayKey) }) };
+}
+
+/** Wklejenie dnia ze schowka na dzień `to`; `null`, gdy dzień ma już identyczny wpis. */
+export function planPaste(days: RawDays, entry: DayEntry, to: string, todayKey: string, second?: DayEntry): DayChanges | null {
+  return placeDay(days, entry, second, to, todayKey);
 }
 
 export interface WeekCopyPlan {
-  /** Dni do zapisu. */
-  changes: Record<string, DayEntry>;
+  /** Wpisy do zapisu. */
+  changes: DayChanges;
   /** Ile dni dostanie wpis. */
   copied: number;
   /** Z nich: ile ma już inny wpis, który zostanie zastąpiony. */
@@ -69,89 +74,80 @@ export interface WeekCopyPlan {
 }
 
 /**
- * Kopiuje tydzień z dniem `weekOf` o `offsetDays` dni dalej (domyślnie na
- * następny). Dzień pusty w źródle niczego w celu nie czyści — kopiowanie
- * dokłada wpisy, a nie wymazuje tego, co ktoś już zaplanował.
- */
-/**
  * Zamiana dwóch dni jednym zapisem: wpis z `from` ląduje na `to` i odwrotnie. Zwraca `null`,
  * gdy któryś dzień jest pusty albo to ten sam dzień.
  */
-export function planSwap(days: Record<string, DayEntry>, from: string, to: string, todayKey: string): WeekCopyPlan | null {
+export function planSwap(days: RawDays, from: string, to: string, todayKey: string): WeekCopyPlan | null {
   const a = days[from];
   const b = days[to];
   if (!a || !b || from === to) return null;
-  const changes: Record<string, DayEntry> = {
+  const a2 = days[secondShiftKey(from)];
+  const b2 = days[secondShiftKey(to)];
+  const changes: DayChanges = {
     [to]: transferredEntry(a, to, todayKey),
     [from]: transferredEntry(b, from, todayKey),
+    ...(a2 || b2 ? {
+      [secondShiftKey(to)]: a2 ? transferredEntry(a2, to, todayKey) : null,
+      [secondShiftKey(from)]: b2 ? transferredEntry(b2, from, todayKey) : null,
+    } : {}),
   };
   return { changes, copied: 2, overwritten: 2 };
 }
+
+/** Kopia dni według par źródło → cel; dni już takie same się pomija. */
+function planCopy(days: RawDays, pairs: Iterable<[src: string, dst: string]>, todayKey: string): WeekCopyPlan {
+  const changes: DayChanges = {};
+  let copied = 0;
+  let overwritten = 0;
+  for (const [src, dst] of pairs) {
+    const placed = placeDay(days, days[src], days[secondShiftKey(src)], dst, todayKey);
+    if (!placed) continue;
+    copied++;
+    if (days[dst]) overwritten++;
+    Object.assign(changes, placed);
+  }
+  return { changes, copied, overwritten };
+}
+
+const dayKeysOf = (days: RawDays): string[] => Object.keys(days).filter((k) => !isSecondShiftKey(k));
 
 /**
  * Kopia miesiąca `fromMonth` na `toMonth` (`RRRR-MM`) po dniach tygodnia: pn → pn, z tym samym
  * rzędem tygodnia (przesunięcie o wielokrotność 7 dni). Dzień bez pary w miesiącu docelowym się
  * pomija, a kopia nie nadpisuje dni, które już mają wpis.
  */
-export function planMonthCopy(days: Record<string, DayEntry>, fromMonth: string, toMonth: string, todayKey: string): WeekCopyPlan {
-  const changes: Record<string, DayEntry> = {};
-  let overwritten = 0;
+export function planMonthCopy(days: RawDays, fromMonth: string, toMonth: string, todayKey: string): WeekCopyPlan {
   // Przesunięcie o najbliższą wielokrotność 7 dni między pierwszymi dniami miesięcy.
   const monthGap = dayDiff(`${fromMonth}-01`, `${toMonth}-01`);
   const shift = Math.round(monthGap / 7) * 7;
-  for (const [src, entry] of Object.entries(days)) {
+  const pairs: [string, string][] = [];
+  for (const src of dayKeysOf(days)) {
     if (!src.startsWith(fromMonth)) continue;
     // Trzy kandydaty o tym samym dniu tygodnia; ten, który trafia w miesiąc docelowy.
     const dst = [shift - 7, shift, shift + 7].map((off) => addDaysToKey(src, off)).find((k) => k.startsWith(toMonth));
-    if (!dst) continue;
-    const next = transferredEntry(entry, dst, todayKey);
-    const existing = days[dst];
-    if (same(existing, next)) continue;
-    if (existing) overwritten++;
-    changes[dst] = next;
+    if (dst) pairs.push([src, dst]);
   }
-  return { changes, copied: Object.keys(changes).length, overwritten };
+  return planCopy(days, pairs, todayKey);
 }
 
 /**
  * Kopia zakresu dni `fromKey`…`toKey` (włącznie) na początek `targetKey` — przesunięcie o różnicę
  * początków. Nie nadpisuje po cichu: liczy dni, które już mają wpis (`overwritten`).
  */
-export function planRangeCopy(days: Record<string, DayEntry>, fromKey: string, toKey: string, targetKey: string, todayKey: string): WeekCopyPlan {
-  const changes: Record<string, DayEntry> = {};
-  let overwritten = 0;
+export function planRangeCopy(days: RawDays, fromKey: string, toKey: string, targetKey: string, todayKey: string): WeekCopyPlan {
   const offset = dayDiff(fromKey, targetKey);
-  for (const [src, entry] of Object.entries(days)) {
-    if (src < fromKey || src > toKey) continue;
-    const dst = addDaysToKey(src, offset);
-    const next = transferredEntry(entry, dst, todayKey);
-    const existing = days[dst];
-    if (same(existing, next)) continue;
-    if (existing) overwritten++;
-    changes[dst] = next;
-  }
-  return { changes, copied: Object.keys(changes).length, overwritten };
+  const pairs = dayKeysOf(days).filter((k) => k >= fromKey && k <= toKey).map((k): [string, string] => [k, addDaysToKey(k, offset)]);
+  return planCopy(days, pairs, todayKey);
 }
 
-export function planWeekCopy(
-  days: Record<string, DayEntry>,
-  weekOf: string,
-  todayKey: string,
-  offsetDays = 7,
-): WeekCopyPlan {
-  const changes: Record<string, DayEntry> = {};
-  let overwritten = 0;
-  for (const src of weekKeys(weekOf)) {
-    const entry = days[src];
-    if (!entry) continue;
-    const dst = addDaysToKey(src, offsetDays);
-    const next = transferredEntry(entry, dst, todayKey);
-    const existing = days[dst];
-    if (same(existing, next)) continue;
-    if (existing) overwritten++;
-    changes[dst] = next;
-  }
-  return { changes, copied: Object.keys(changes).length, overwritten };
+/**
+ * Kopiuje tydzień z dniem `weekOf` o `offsetDays` dni dalej (domyślnie na
+ * następny). Dzień pusty w źródle niczego w celu nie czyści — kopiowanie
+ * dokłada wpisy, a nie wymazuje tego, co ktoś już zaplanował.
+ */
+export function planWeekCopy(days: RawDays, weekOf: string, todayKey: string, offsetDays = 7): WeekCopyPlan {
+  const pairs = weekKeys(weekOf).filter((k) => days[k]).map((k): [string, string] => [k, addDaysToKey(k, offsetDays)]);
+  return planCopy(days, pairs, todayKey);
 }
 
 /** Klawisz na dniu w siatce — co robi (czysta funkcja: testowalna bez DOM). */

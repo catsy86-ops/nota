@@ -3,7 +3,8 @@ import { format, formatDistanceStrict } from "date-fns";
 import { pl } from "date-fns/locale";
 import { localDayKey } from "@/lib/dayDone";
 import { useShifts, useShiftsReady } from "@/lib/shifts";
-import { dayType, isWorkType } from "@/lib/shifts/model";
+import { shiftLabel } from "@/lib/shifts/eveningNudge";
+import { dayShifts, dayShiftType } from "@/lib/shifts/model";
 import { useShiftNow } from "@/lib/shifts/useShiftNow";
 
 /**
@@ -17,11 +18,10 @@ export default function WidgetShiftLine() {
   const { now, current, next } = useShiftNow(data);
   if (!ready) return null;
   const entry = data.days[localDayKey(new Date())];
-  const type = entry ? data.types.find((t) => t.id === entry.type) : undefined;
+  const type = dayShiftType(dayShifts(data, new Map(data.types.map((t) => [t.id, t])), localDayKey(new Date())));
   let shift = "Dziś nie ma zmiany";
-  if (entry && type) {
-    const t = dayType(type, entry);
-    shift = !isWorkType(t) ? t.name : `${t.name} ${t.start}–${t.end}`;
+  if (type) {
+    shift = shiftLabel(type);
   } else if (entry) {
     shift = "Zaplanowana zmiana";
   }

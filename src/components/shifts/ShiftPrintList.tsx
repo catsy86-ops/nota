@@ -27,8 +27,8 @@ export function ShiftPrintList({ data, month, scheduleName }: { data: ShiftData;
               </tr>
             </thead>
             <tbody>
-              {days.map((d) => (
-                <tr key={d.key} className="break-inside-avoid border-b border-border/50 align-top">
+              {days.map((d, i) => (
+                <tr key={i} className="break-inside-avoid border-b border-border/50 align-top">
                   <td className="whitespace-nowrap py-1 pr-3">{format(parseDayKey(d.key), "EEEEEE d.MM", { locale: pl })}</td>
                   <td className="py-1 pr-3">{d.name}</td>
                   <td className="whitespace-nowrap py-1 pr-3 tabular-nums">{d.work ? `${d.start}–${d.end}` : "—"}</td>

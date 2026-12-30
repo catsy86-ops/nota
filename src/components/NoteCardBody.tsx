@@ -22,6 +22,7 @@ import { MarkdownRenderer } from "./MarkdownRenderer";
 import { ReminderQuickActions } from "./ReminderQuickActions";
 import { ChecklistCount, ChecklistPreview } from "./ChecklistEditor";
 import { LabelBadges } from "./LabelPicker";
+import { durationOf } from "@/lib/reminderDuration";
 import { ReminderBadge, ReminderPicker } from "./ReminderPicker";
 import { useReminderPassed } from "@/hooks/useReminderPassed";
 import { PriorityBadge } from "./PriorityPicker";
@@ -126,11 +127,11 @@ export function NoteCardBody({
                     reminderRepeatUntil={note.reminderRepeatUntil}
                     reminderAllDay={note.reminderAllDay}
                     reminderLead={note.reminderLead}
-                    onSet={(r, repeat, until, allDay, lead) => onUpdate(note.id, { reminder: r, ...repeatUpdate(repeat), reminderRepeatUntil: until, reminderAllDay: allDay, reminderLead: lead })}
-                    trigger={<ReminderBadge interactive reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} reminderLead={note.reminderLead} />}
+                    onSet={(r, repeat, until, allDay, lead, duration) => onUpdate(note.id, { reminder: r, ...repeatUpdate(repeat), reminderRepeatUntil: until, reminderAllDay: allDay, reminderLead: lead, reminderDuration: duration })}
+                    trigger={<ReminderBadge interactive reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} reminderLead={note.reminderLead} duration={durationOf(note)} />}
                   />
                 ) : (
-                  <ReminderBadge reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} reminderLead={note.reminderLead} />
+                  <ReminderBadge reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} reminderLead={note.reminderLead} duration={durationOf(note)} />
                 )}
                 <PriorityBadge priority={note.priority ?? "none"} />
                 <AttachmentsBadge attachments={note.attachments} />

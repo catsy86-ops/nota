@@ -1,3 +1,4 @@
+import { clockRange } from "@/lib/reminderDuration";
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { parseDayKey } from "@/lib/week";
@@ -29,7 +30,7 @@ export function CalendarPrintList({ month, byDay, titleOf }: {
               <ul className="ml-4 list-disc">
                 {(byDay.get(k) ?? []).map((occ) => (
                   <li key={`${occ.noteId}-${occ.at}`}>
-                    {occ.allDay ? "cały dzień" : format(new Date(occ.at), "HH:mm")} — {titleOf(occ.noteId).trim() || "Bez tytułu"}
+                    {occ.allDay ? "cały dzień" : clockRange(occ.at, occ.duration)} — {titleOf(occ.noteId).trim() || "Bez tytułu"}
                     {occ.isSeries && !occ.isNext ? " (prognoza serii)" : ""}
                   </li>
                 ))}

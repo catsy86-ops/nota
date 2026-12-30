@@ -1,3 +1,4 @@
+import { decimalText, formatNumber } from "@/lib/locale";
 import { dateLocal, dateTimeLong, timeHm } from "@/lib/dateFormat";
 import { dayKey } from "@/lib/dayKey";
 import { isDesktopShell, isNativeShell } from "@/lib/native/platform";
@@ -44,7 +45,7 @@ import { cn } from "@/lib/utils";
 function formatBytes(bytes: number | null): string {
   if (bytes === null) return "?";
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  const oneDecimal = (n: number) => n.toLocaleString("pl-PL", { maximumFractionDigits: 1 });
+  const oneDecimal = (n: number) => formatNumber(n, { maximumFractionDigits: 1 });
   if (bytes < 1024 ** 3) return `${oneDecimal(bytes / 1024 ** 2)} MB`;
   return `${oneDecimal(bytes / 1024 ** 3)} GB`;
 }
@@ -295,7 +296,7 @@ function LastFileWrite() {
   const last = readLastFileWrite();
   if (!last) return <p className="ui-meta" data-testid="backup-file-last">Jeszcze nic tu nie zapisano.</p>;
   const when = dateTimeLong(new Date(last.at));
-  const size = last.bytes >= 1024 * 1024 ? `${(last.bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(last.bytes / 1024))} KB`;
+  const size = last.bytes >= 1024 * 1024 ? `${decimalText((last.bytes / 1024 / 1024).toFixed(1))} MB` : `${Math.max(1, Math.round(last.bytes / 1024))} KB`;
   return <p className="ui-meta tabular-nums" data-testid="backup-file-last">Ostatni zapis: {when} · {size}</p>;
 }
 

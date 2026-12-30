@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
 import { cn } from "@/lib/utils";
 import { holidayName } from "@/lib/shifts/holidays";
-import { shiftInk, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
+import { shiftInk, shiftTextOnCard, type DayShiftType, isWorkType } from "@/lib/shifts";
 import { dayCellLabel, shiftBarBackground } from "@/lib/calendarDayCell";
 import { calendarDayEdgeClass, dayCellClass, dayNumberClass, holidayDotClass, holidayNameClass } from "./dayCellStyles";
 import { dayDots } from "./dayDots";
@@ -85,7 +85,7 @@ interface DayCellProps {
   /** Podgląd notatki po najechaniu na chip (K3.5). */
   previewOf?: (noteId: string) => string | undefined;
   /** Zmiana z Grafiku w tym dniu (z godzinami dnia), jeśli jest wpisana. */
-  shift?: ShiftType;
+  shift?: DayShiftType;
   /** Wizyty serwisowe i dostawy z Pracy w tym dniu (tylko odczyt). */
   study?: StudyDayMarks;
 }
@@ -182,6 +182,13 @@ function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSe
               {shift.short}
             </span>
           )}
+          {/* Druga zmiana: skrót w szerszej komórce, w wąskiej zostaje drugi kolor paska na dole. */}
+          {shift?.second && (
+            <span aria-hidden className={cn("hidden rounded px-1 font-display font-bold text-2xs @[6rem]:block", !inMonth && "opacity-50")}
+              style={{ backgroundColor: shift.second.color, color: shiftInk(shift.second.color) }}>
+              {shift.second.short}
+            </span>
+          )}
           {holiday && <span aria-hidden className={cn(holidayDotClass(inMonth, true), "mr-0.5")} />}
         </span>
       </span>
@@ -190,6 +197,7 @@ function DayCellView({ day, month, occurrences, titleOf, selected, focused, onSe
       {shift && (
         <span aria-hidden className={cn("pointer-events-none absolute inset-0 flex items-end overflow-hidden rounded-card", !inMonth && "opacity-50")}>
           <span data-testid="shift-bar" className="h-0.75 w-full" style={{ background: shiftBarBackground(shift) }} />
+          {shift.second && <span data-testid="shift-bar-second" className="ml-0.5 h-0.75 w-full" style={{ background: shiftBarBackground(shift.second) }} />}
         </span>
       )}
 

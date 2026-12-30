@@ -1,3 +1,4 @@
+import { clockRange } from "@/lib/reminderDuration";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { StatusPanel } from "@/components/StatusPanel";
@@ -52,7 +53,7 @@ export function MonthAgenda({ month, byDay, titleOf, shiftOf, studyOf, holidayOf
               <ul className="mt-2 space-y-1">
                 {occ.map((o) => (
                   <li key={`${o.noteId}-${o.at}`} className="flex items-baseline gap-2 text-sm">
-                    <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{o.allDay ? "cały dzień" : format(new Date(o.at), "HH:mm")}</span>
+                    <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{o.allDay ? "cały dzień" : clockRange(o.at, o.duration)}</span>
                     <span className="min-w-0 flex-1 truncate">{titleOf(o.noteId).trim() || "Bez tytułu"}</span>
                     {o.isSeries && !o.isNext && <span className="shrink-0 text-2xs text-muted-foreground">prognoza</span>}
                   </li>

@@ -1,5 +1,6 @@
 import { dayKey } from "@/lib/dayKey";
 import { nextOccurrence, ruleOf, type RepeatRule } from "@/lib/reminderRepeat";
+import { durationOf } from "@/lib/reminderDuration";
 import type { Note } from "@/lib/types/note";
 
 /**
@@ -29,6 +30,8 @@ export interface Occurrence {
   repeat: RepeatRule;
   /** Cały dzień: godzina 9:00 z flagi, nie z wyboru — oś dnia pokazuje takie terminy u góry, bez godziny. */
   allDay: boolean;
+  /** Czas trwania w minutach, ten sam w całej serii; brak = sam początek. */
+  duration?: number;
 }
 
 /**
@@ -60,10 +63,12 @@ export function expandOccurrences(notes: Note[], rangeStart: number, rangeEnd: n
     const start = note.reminder as number;
     const repeat = ruleOf(note);
     const allDay = note.reminderAllDay === true;
+    const duration = durationOf(note);
+    const length = duration ? { duration } : {};
 
     if (repeat.kind === "none") {
       if (start >= rangeStart && start <= rangeEnd) {
-        out.push({ noteId: note.id, at: start, isSeries: false, index: 0, isNext: true, repeat, allDay });
+        out.push({ noteId: note.id, at: start, isSeries: false, index: 0, isNext: true, repeat, allDay, ...length });
       }
       continue;
     }
@@ -81,7 +86,7 @@ export function expandOccurrences(notes: Note[], rangeStart: number, rangeEnd: n
       if (at > rangeEnd) break;
       if (at >= rangeStart) {
         // Realny jest tylko zapisany termin; kolejne wystąpienia to prognoza.
-        out.push({ noteId: note.id, at, isSeries: true, index, isNext: at === start, repeat, allDay });
+        out.push({ noteId: note.id, at, isSeries: true, index, isNext: at === start, repeat, allDay, ...length });
       }
       const next = nextOccurrence(note, at);
       // Koniec serii albo nieruchomy krok — inaczej pętla stałaby w miejscu.

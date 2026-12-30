@@ -1,9 +1,9 @@
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { fold } from "../fold";
-import { dayType, type DayEntry, type ShiftType } from "./model";
+import { dayShifts, dayShiftType, type DayEntry, type ShiftType } from "./model";
 import { holidayName } from "./holidays";
-import { shiftLabel } from "./eveningNudge";
+import { dayShiftNotes, shiftLabel } from "./eveningNudge";
 
 interface ShiftDayHit {
   /** `yyyy-MM-dd`. */
@@ -39,6 +39,7 @@ export function searchShiftDays(
   days: Record<string, DayEntry>,
   typesById: Map<string, ShiftType>,
   today: Date = new Date(),
+  second?: Record<string, DayEntry>,
 ): ShiftDayHit[] {
   const tokens = words(query);
   if (query.trim().length < MIN_QUERY || tokens.length === 0) return [];
@@ -46,19 +47,20 @@ export function searchShiftDays(
   const todayMs = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
   const hits: { hit: ShiftDayHit; dist: number }[] = [];
 
-  for (const [key, entry] of Object.entries(days)) {
-    const base = typesById.get(entry.type);
-    if (!base) continue;
-    const type = dayType(base, entry);
+  for (const key of Object.keys(days)) {
+    const shifts = dayShifts({ days, second }, typesById, key);
+    const type = dayShiftType(shifts);
+    if (!type) continue;
+    const note = dayShiftNotes(shifts);
     const date = parseKey(key);
     const dateLabel = format(date, "EEEE, d MMMM", { locale: pl });
     const holiday = holidayName(key);
-    const hay = words([type.name, type.short, entry.note ?? "", dateLabel, format(date, "yyyy"), holiday ?? ""].join(" "));
+    const hay = words([...shifts.flatMap((s) => [s.type.name, s.type.short]), note, dateLabel, format(date, "yyyy"), holiday ?? ""].join(" "));
     if (!tokens.every((t) => hay.some((w) => wordMatches(t, w)))) continue;
 
     const diff = date.getTime() - todayMs;
     // Przyszłość przed przeszłością: przyszłe dni po rosnącej odległości, minione za nimi.
-    hits.push({ hit: { key, dateLabel, shiftLabel: shiftLabel(type), type, note: entry.note }, dist: diff >= 0 ? diff : 1e15 - diff });
+    hits.push({ hit: { key, dateLabel, shiftLabel: shiftLabel(type), type, note: note || undefined }, dist: diff >= 0 ? diff : 1e15 - diff });
   }
 
   return hits.sort((a, b) => a.dist - b.dist).slice(0, LIMIT).map((h) => h.hit);

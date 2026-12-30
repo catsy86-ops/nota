@@ -3,7 +3,7 @@ import { format, isSameDay } from "date-fns";
 import { pl } from "date-fns/locale";
 import { StickyNote } from "lucide-react";
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
-import { dayKeyCommand, dayType, entryMinutesOn, formatDuration, formatHoursShort, holidayName, shiftInk, shiftTextOnCard, type DayEntry, type ShiftType, isWorkType } from "@/lib/shifts";
+import { dayKeyCommand, dayShifts, entryMinutesOn, formatDuration, formatHoursShort, holidayName, shiftInk, shiftTextOnCard, type DayEntry, type ShiftType, isWorkType } from "@/lib/shifts";
 import { addDaysToKey, parseDayKey, weekKeys } from "@/lib/week";
 import { cn } from "@/lib/utils";
 import { useToday } from "@/hooks/useToday";
@@ -22,6 +22,8 @@ interface ShiftWeekViewProps {
   /** Poniedziałek wyświetlanego tygodnia (klucz dnia). */
   weekStart: string;
   days: Record<string, DayEntry>;
+  /** Drugie zmiany dni (`ShiftData.second`). */
+  second?: Record<string, DayEntry>;
   typesById: Map<string, ShiftType>;
   /** Terminy z Kalendarza pogrupowane w dni — tylko podgląd, bez edycji. */
   remindersByDay: Map<string, Occurrence[]>;
@@ -33,6 +35,25 @@ interface ShiftWeekViewProps {
   actions: DayActions;
 }
 
+/** Odchylenie od planu i notatka jednej zmiany. */
+function EntryDetails({ entry }: { entry: DayEntry | undefined }) {
+  return (
+    <>
+      {entry?.extraMin ? (
+        <span className="text-2xs font-medium tabular-nums text-muted-foreground">
+          {entry.extraMin > 0 ? "↑" : "↓"} {formatDuration(Math.abs(entry.extraMin))} {entry.extraMin > 0 ? "dłużej" : "krócej"}
+        </span>
+      ) : null}
+      {entry?.note && (
+        <span className="flex items-start gap-1 text-xs text-muted-foreground">
+          <StickyNote className="size-3.5 mt-0.5 shrink-0" />
+          <span className="line-clamp-2 wrap-break-word">{entry.note}</span>
+        </span>
+      )}
+    </>
+  );
+}
+
 /**
  * Tydzień pn–nd: na telefonie dni jako wiersze, od `sm` jako kolumny. Każdy
  * dzień to jeden przycisk (stuknięcie = pędzel, jak w miesiącu), a terminy
@@ -41,7 +62,7 @@ interface ShiftWeekViewProps {
  * jednego dnia), Shift+strzałki przenoszą zmianę, Ctrl+C/V kopiuje wpis.
  */
 export const ShiftWeekView = memo(function ShiftWeekView({
-  weekStart, days, typesById, remindersByDay, titleOf, onDay, onWeekChange, describedBy, actions,
+  weekStart, days, second, typesById, remindersByDay, titleOf, onDay, onWeekChange, describedBy, actions,
 }: ShiftWeekViewProps) {
   const today = useToday();
   const todayKey = dayKey(today);
@@ -58,10 +79,8 @@ export const ShiftWeekView = memo(function ShiftWeekView({
     setLastWeek({ start: weekStart, dir: direction });
   }
 
-  const [focused, setFocused] = useState<string>(() => (keys.includes(todayKey) ? todayKey : weekStart));
-  useEffect(() => {
-    setFocused((f) => (weekKeys(weekStart).includes(f) ? f : weekKeys(weekStart).includes(todayKey) ? todayKey : weekStart));
-  }, [weekStart, todayKey]);
+  const [picked, setFocused] = useState<string | null>(null);
+  const focused = picked && keys.includes(picked) ? picked : keys.includes(todayKey) ? todayKey : weekStart;
 
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
   const shouldFocus = useRef(false);
@@ -113,9 +132,10 @@ export const ShiftWeekView = memo(function ShiftWeekView({
       <div key={weekStart} role="row" className={cn("grid grid-cols-1 sm:grid-cols-7 gap-1.5", monthEnterClass(direction))}>
         {keys.map((key, i) => {
           const day = parseDayKey(key);
-          const entry = days[key];
-          const base = entry && typesById.get(entry.type);
-          const type = base && dayType(base, entry);
+          const shifts = dayShifts({ days, second }, typesById, key);
+          const type = shifts[0]?.type;
+          const other = shifts[1];
+          const entry = shifts[0]?.entry ?? days[key];
           const holiday = holidayName(key);
           const isToday = isSameDay(day, today);
           const absence = (!!type && !isWorkType(type));
@@ -124,7 +144,7 @@ export const ShiftWeekView = memo(function ShiftWeekView({
           const reminderLabel = occs.length
             ? [`terminy: ${occs.map((o) => `${format(new Date(o.at), "HH:mm")} ${titleOf(o.noteId).trim() || "bez tytułu"}`).join("; ")}`]
             : [];
-          const label = dayAriaLabel({ day, today: isToday, holiday, type, entry, extra: reminderLabel });
+          const label = dayAriaLabel({ day, today: isToday, holiday, type, entry, other, extra: reminderLabel });
 
           return (
             <DayDropCell key={key} dayKey={key} draggable={!!entry}>
@@ -175,17 +195,19 @@ export const ShiftWeekView = memo(function ShiftWeekView({
                         )}
                       </span>
                     )}
-                    {entry?.extraMin ? (
-                      <span className="text-2xs font-medium tabular-nums text-muted-foreground">
-                        {entry.extraMin > 0 ? "↑" : "↓"} {formatDuration(Math.abs(entry.extraMin))} {entry.extraMin > 0 ? "dłużej" : "krócej"}
-                      </span>
-                    ) : null}
-                    {entry?.note && (
-                      <span className="flex items-start gap-1 text-xs text-muted-foreground">
-                        <StickyNote className="size-3.5 mt-0.5 shrink-0" />
-                        <span className="line-clamp-2 wrap-break-word">{entry.note}</span>
+                    <EntryDetails entry={entry} />
+                    {other && (
+                      <span data-testid="second-shift" className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="rounded-field px-2 text-center font-display font-bold text-sm shadow-elevation-1"
+                          style={{ backgroundColor: other.type.color, color: shiftInk(other.type.color) }}>
+                          {other.type.short}
+                        </span>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {other.type.start}–{other.type.end} · {formatHoursShort(entryMinutesOn(other.type, other.entry, key))} h
+                        </span>
                       </span>
                     )}
+                    <EntryDetails entry={other?.entry} />
                     {shown.map((occ) => (
                       <ReminderChip key={`${occ.noteId}-${occ.at}`} occurrence={occ} title={titleOf(occ.noteId)} />
                     ))}

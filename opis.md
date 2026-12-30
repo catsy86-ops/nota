@@ -7,14 +7,14 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 | --- | --- | --- |
 | Notatki | [`docs/opis/notatki.md`](docs/opis/notatki.md) | 68 |
 | Dziś i Skrzynka | [`docs/opis/dzis.md`](docs/opis/dzis.md) | 21 |
-| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 29 |
-| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 19 |
-| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 192 |
-| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 67 |
+| Terminy, przypomnienia i powiadomienia | [`docs/opis/terminy.md`](docs/opis/terminy.md) | 30 |
+| Kalendarz i Grafik | [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md) | 21 |
+| Praca | [`docs/opis/praca.md`](docs/opis/praca.md) | 193 |
+| Osobiste: Ćwiczenia, Długi, Skarbiec | [`docs/opis/osobiste.md`](docs/opis/osobiste.md) | 68 |
 | Dane, synchronizacja i kopie | [`docs/opis/dane.md`](docs/opis/dane.md) | 56 |
 | Powłoka, Ustawienia i telefon | [`docs/opis/powloka.md`](docs/opis/powloka.md) | 60 |
 | Wygląd i ruch | [`docs/opis/wyglad.md`](docs/opis/wyglad.md) | 80 |
-| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 40 |
+| Wspólne | [`docs/opis/wspolne.md`](docs/opis/wspolne.md) | 41 |
 | Jakość, architektura i testy | [`docs/opis/jakosc.md`](docs/opis/jakosc.md) | 100 |
 
 ## Rozdziały
@@ -116,6 +116,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Terminy, przypomnienia i powiadomienia — [`docs/opis/terminy.md`](docs/opis/terminy.md)
 
+- Terminy — czas trwania terminu (2026-12-30)
 - Przypomnienia — stan aktualny (terminy, serie, odłożenie, dymki, widok Terminy)
 - Terminy — jedna definicja zaległych, archiwum liczone (krok 2 planu kalendarza/przypomnień, 2026-10-19)
 - Terminy z Praca — serwis, zamówienia, problemy na Dziś i w Terminach (krok 3 planu kalendarza/przypomnień, 2026-10-19)
@@ -149,6 +150,8 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Kalendarz i Grafik — [`docs/opis/kalendarz-grafik.md`](docs/opis/kalendarz-grafik.md)
 
+- Grafik: dwie zmiany w jednym dniu (2026-12-30)
+- Kalendarz: czas trwania terminu i pasek całodniowych (2026-12-30)
 - Kalendarz — mniej treści nad siatką na telefonie (G-2, 2026-12-11)
 - Grafik — stan aktualny (zmiany, rachunek, eksporty, wiele grafików)
 - Kalendarz — stan aktualny (siatka, dzień, oś godzin, skróty, wydruk, eksport)
@@ -173,6 +176,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 ### Praca — [`docs/opis/praca.md`](docs/opis/praca.md)
 
 - Praca — stan aktualny (nauka, quiz, tablica, statystyki, zakładki)
+- Praca: zysk zlecenia własnego (2026-12-30)
 - Nauka — pytania z dokumentacji KAN-therm (2026-12-11, 2026-12-12)
 - Praca → Dziennik budowy — stan aktualny (wpisy, problemy, karty budów, raporty, przypomnienia)
 - Klienci — kartoteka (plan wycen i klientów, Etap 1: 1.1–1.6 i Etap 2: 2.1–2.6, 2026-11-13)
@@ -369,6 +373,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Osobiste: Ćwiczenia, Długi, Skarbiec — [`docs/opis/osobiste.md`](docs/opis/osobiste.md)
 
+- Skarbiec — szukanie w treści prywatnych (2026-12-30)
 - Długi — zdjęcie dowodu przy wpisie (L4.3, Z-17.6, 2026-11-18)
 - Długi — stan aktualny (pożyczki i spłaty)
 - Ćwiczenia — odhaczenie odżywki i „Gotowe” na przypomnieniu (C1.4, Z-17.7, 2026-11-18)
@@ -648,6 +653,7 @@ Plik opisuje stan bieżący, nie historię: przy zmianie funkcji poprawiaj jej o
 
 ### Wspólne — [`docs/opis/wspolne.md`](docs/opis/wspolne.md)
 
+- Wspólne — język dat, liczb i kolejności: `locale.ts` (krok 57 planu języków)
 - Wspólne — stan aktualny (stos UI, telefon, układ, stany, wygląd, ruch, dostępność, push, build)
 - Wspólne — przewodnik pisania tekstów (WS-1, 2026-12-11)
 - Wspólne — teksty bez form męskich (O-5, 2026-12-12)

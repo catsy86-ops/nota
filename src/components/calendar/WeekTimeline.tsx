@@ -6,9 +6,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pl } from "date-fns/locale";
 import { ReminderChip } from "./ReminderChip";
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
-import { carryPieces, clockOf, minutesOfDay, shiftPieces, type TimelinePiece } from "@/lib/dayTimeline";
-import { axisPercent, DRAG_STEP_MIN, draggedMinute, weekAxisHours, type WeekAxisDay } from "@/lib/weekAxis";
-import type { ShiftType } from "@/lib/shifts";
+import { AllDayMore } from "./AllDayMore";
+import { clockRange } from "@/lib/reminderDuration";
+import { carryPieces, clockOf, coveredMinutes, foldAllDay, minutesOfDay, shiftPieces, type TimelinePiece } from "@/lib/dayTimeline";
+import { axisPercent, DRAG_STEP_MIN, draggedMinute, termLanes, weekAxisHours, type WeekAxisDay } from "@/lib/weekAxis";
+import type { DayShiftType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/dayClock";
 
@@ -16,6 +18,7 @@ import { useNow } from "@/lib/dayClock";
  * Oś godzin na kilka dni: tydzień na dużym ekranie (K3.6), 3 dni na tablecie (K2). Każda kolumna ma pasek zmiany
  * z Grafiku i terminy w swojej godzinie. Przeciąganie: w pionie godzina (krok 15 min), w poziomie dzień; każde ma
  * „Cofnij” (`moveToMinute`). Klik w termin edytuje, w puste miejsce dodaje termin na tę godzinę (K1).
+ * Termin z czasem trwania ma wysokość tego czasu, a nachodzące na niego stoją obok (`termLanes`).
  * Shift+←/→ przesuwa o dzień, Shift+↑/↓ o 15 min. Ładowany leniwie, żeby nie dokładać paczki.
  */
 
@@ -25,6 +28,8 @@ const GUTTER_PX = 48;
 const DRAG_THRESHOLD_PX = 6;
 /** Wysokość chipa w kolumnie (px); chipy z tej samej godziny układają się jeden pod drugim. */
 const CHIP_PX = 26;
+/** Od tej wysokości blok mieści godziny nad tytułem. */
+const STACKED_PX = 38;
 
 interface WeekTimelineProps {
   /** Pierwszy pokazany dzień i liczba kolumn. */
@@ -32,7 +37,7 @@ interface WeekTimelineProps {
   dayCount: number;
   byDay: Map<string, Occurrence[]>;
   titleOf: (noteId: string) => string;
-  shiftOf: (key: string) => ShiftType | undefined;
+  shiftOf: (key: string) => DayShiftType | undefined;
   onEdit: (occurrence: Occurrence) => void;
   onOpenSeriesSource: (occurrence: Occurrence) => void;
   onMoveToMinute: (occurrence: Occurrence, day: Date, minute: number) => void;
@@ -74,13 +79,15 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
     const shift = shiftOf(key);
     const prevShift = shiftOf(dayKey(addDays(day, -1)));
     const pieces: TimelinePiece[] = [...shiftPieces(shift), ...carryPieces(prevShift)];
-    return { day, key, shift, pieces, timed, minutes: timed.map((o) => minutesOfDay(o.at)) };
+    return { day, key, shift, pieces, timed, minutes: timed.flatMap((o) => coveredMinutes(minutesOfDay(o.at), o.duration)) };
   });
   const axisDays: WeekAxisDay[] = columns.map((c) => ({ pieces: c.pieces, minutes: c.minutes }));
   const { from, to } = weekAxisHours(axisDays);
   const hours = Array.from({ length: to - from }, (_, i) => from + i);
   const bodyHeight = (to - from) * HOUR_PX;
   const nowMin = showsToday ? minutesOfDay(now) : -1;
+
+  const [allDayOpen, setAllDayOpen] = useState(false);
 
   // Przeciąganie: kliknięcie bez ruchu to edycja, przesunięcie powyżej progu to przeniesienie.
   const dragRef = useRef<DragState | null>(null);
@@ -153,20 +160,24 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
         {/* Terminy „cały dzień” nad osią. */}
         <div className="px-1 pt-1 text-2xs text-muted-foreground">Cały dzień</div>
         {columns.map(({ key, day }) => {
-          const allDay = (byDay.get(key) ?? []).filter((o) => o.allDay);
+          const allDay = foldAllDay((byDay.get(key) ?? []).filter((o) => o.allDay), allDayOpen);
           return (
             <div key={key} className="border-l border-t border-border/50 p-1 space-y-1 min-h-6">
-              {allDay.map((occ) => (
-                <button
-                  key={chipKey(occ)}
-                  type="button"
-                  onClick={() => onEdit(occ)}
-                  aria-label={`Edytuj termin: ${titleOf(occ.noteId).trim() || "Bez tytułu"}, cały dzień, ${format(day, "d MMMM", { locale: pl })}`}
-                  className="w-full text-left"
-                >
-                  <ReminderChip occurrence={occ} title={titleOf(occ.noteId)} detailed className="w-full" />
-                </button>
-              ))}
+              {allDay.shown.map((occ) => {
+                const forecast = occ.isSeries && !occ.isNext;
+                return (
+                  <button
+                    key={chipKey(occ)}
+                    type="button"
+                    onClick={() => (forecast ? onOpenSeriesSource(occ) : onEdit(occ))}
+                    aria-label={`${forecast ? "Prognoza serii" : "Edytuj termin"}: ${titleOf(occ.noteId).trim() || "Bez tytułu"}, cały dzień, ${format(day, "d MMMM", { locale: pl })}`}
+                    className="flex w-full items-center rounded-control text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring coarse:min-h-11"
+                  >
+                    <ReminderChip occurrence={occ} title={titleOf(occ.noteId)} detailed className="w-full" />
+                  </button>
+                );
+              })}
+              {allDay.hidden > 0 && <AllDayMore hidden={allDay.hidden} open={allDayOpen} onToggle={() => setAllDayOpen((o) => !o)} className="h-7 w-full px-1 text-xs coarse:h-11" />}
             </div>
           );
         })}
@@ -180,7 +191,17 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
           ))}
         </div>
         {columns.map((c, colIndex) => {
-          const stacked = new Map<number, number>(); // godzina → ile chipów już stoi w tej godzinie
+          const stacked = new Map<number, number>(); // godzina → ile chipów bez czasu trwania już stoi w tej godzinie
+          const boxes = c.timed.map((occ) => {
+            const m = minutesOfDay(occ.at);
+            const top = ((m - from * 60) / 60) * HOUR_PX;
+            if (occ.duration) return { top, height: Math.max(CHIP_PX, (Math.min(occ.duration, to * 60 - m) / 60) * HOUR_PX), lasting: true };
+            const hour = Math.floor(m / 60);
+            const n = stacked.get(hour) ?? 0;
+            stacked.set(hour, n + 1);
+            return { top: top + n * (CHIP_PX + 2), height: CHIP_PX, lasting: false };
+          });
+          const lanes = termLanes(boxes);
           return (
             <div
               key={c.key}
@@ -202,7 +223,7 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
                 const a = Math.max(p.from, from * 60);
                 const b = Math.min(p.to, to * 60);
                 if (b <= a) return null;
-                const color = c.shift?.color ?? "transparent";
+                const color = p.color ?? c.shift?.color ?? "transparent";
                 return (
                   <span
                     key={pi}
@@ -217,12 +238,10 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
                   />
                 );
               })}
-              {c.timed.map((occ) => {
+              {c.timed.map((occ, i) => {
                 const m = minutesOfDay(occ.at);
-                const hourIdx = Math.floor(m / 60) - from;
-                const n = stacked.get(hourIdx) ?? 0;
-                stacked.set(hourIdx, n + 1);
-                const top = (m - from * 60) / 60 * HOUR_PX + n * (CHIP_PX + 2);
+                const { top, height } = boxes[i];
+                const { lane, lanes: laneCount } = lanes[i];
                 const isForecast = occ.isSeries && !occ.isNext;
                 const moving = offset?.id === chipKey(occ);
                 // W trakcie przeciągania chip pokazuje godzinę, na której stanie.
@@ -234,7 +253,9 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
                     type="button"
                     style={{
                       top,
-                      height: CHIP_PX,
+                      height,
+                      // Obok siebie: równe pasy w miejscu, które zostawia `inset-x-1`.
+                      ...(laneCount > 1 ? { left: `calc(0.25rem + (100% - 0.5rem) * ${lane / laneCount})`, right: "auto", width: `calc((100% - 0.5rem) / ${laneCount} - 1px)` } : {}),
                       transform: moving && offset ? `translate(${offset.dx}px, ${offset.dy}px)` : undefined,
                       zIndex: moving ? 10 : undefined,
                       touchAction: "none",
@@ -260,7 +281,7 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
                       if (minute < 0 || minute >= 24 * 60) return;
                       onMoveToMinute(occ, vertical ? at : addDays(at, e.key === "ArrowRight" ? 1 : -1), minute);
                     }}
-                    aria-label={isForecast ? `Prognoza serii: ${name}` : `Edytuj termin: ${name}, ${clockOf(m)}`}
+                    aria-label={isForecast ? `Prognoza serii: ${name}` : `Edytuj termin: ${name}, ${clockRange(occ.at, occ.duration)}`}
                     aria-keyshortcuts={isForecast ? undefined : "Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown"}
                     title={isForecast ? "Prognoza serii — przejdź do najbliższego terminu" : "Przeciągnij w pionie (godzina) lub w poziomie (dzień). Shift+←/→ — przesuń o dzień, Shift+↑/↓ — o 15 min"}
                     className={cn(
@@ -269,7 +290,7 @@ export function WeekTimeline({ from: firstDay, dayCount, byDay, titleOf, shiftOf
                       moving && "cursor-grabbing shadow-elevation-3",
                     )}
                   >
-                    <ReminderChip occurrence={occ} title={dropClock + titleOf(occ.noteId)} className="w-full h-full" nativeTitle={false} />
+                    <ReminderChip occurrence={occ} title={dropClock + titleOf(occ.noteId)} stacked={occ.duration !== undefined && height >= STACKED_PX} className="w-full h-full" nativeTitle={false} />
                   </button>
                 );
               })}

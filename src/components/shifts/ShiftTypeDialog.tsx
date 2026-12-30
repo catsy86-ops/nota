@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { ABSENCE_KINDS, DEFAULT_SHIFT_TYPES, NEW_SHIFT_COLORS, SHIFT_COLORS, SHIFT_COLOR_NAMES, absenceKindOf, breakOffset, deleteShiftType, formatDuration, newShiftId, restoreShiftType, saveShiftType, shiftMinutes, shiftSpan, shiftStore, type AbsenceKind, type ShiftType } from "@/lib/shifts";
+import { ABSENCE_KINDS, DEFAULT_SHIFT_TYPES, NEW_SHIFT_COLORS, SHIFT_COLORS, SHIFT_COLOR_NAMES, absenceKindOf, allEntries, breakOffset, deleteShiftType, formatDuration, newShiftId, restoreShiftType, saveShiftType, shiftMinutes, shiftSpan, shiftStore, type AbsenceKind, type ShiftType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
 import { pluralPl } from "@/lib/plural";
 import { IS_TOUCH } from "@/lib/platform";
@@ -69,7 +69,7 @@ function ShiftTypeForm({ type, onOpenChange, onSaved, onDeleted }: Omit<ShiftTyp
 
   function remove() {
     if (!type) return;
-    const used = Object.values(shiftStore.get().days).filter((e) => e.type === type.id).length;
+    const used = new Set(allEntries(shiftStore.get()).filter((e) => e.entry.type === type.id).map((e) => e.key)).size;
     // Pierwsze kliknięcie tylko uzbraja przycisk — usuwa się cała historia tego rodzaju.
     if (used > 0 && confirmDays === null) { setConfirmDays(used); return; }
     const removed = deleteShiftType(type.id);

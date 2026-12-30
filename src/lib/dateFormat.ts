@@ -1,3 +1,5 @@
+import { formatDate } from "@/lib/locale";
+
 /**
  * Wspólne formaty dat (P2.1 planu Pracy 2026-12-08) — dawniej ten sam „dd.mm.rrrr” był napisany
  * w każdym pliku osobno. Czas lokalny urządzenia, cyfry z zerem wiodącym jak w dokumentach papierowych.
@@ -33,27 +35,21 @@ export const dateTimePl = (at: number | Date): string => {
   return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}, ${timeHm(d)}`;
 };
 
-// Fala 2.3: formaty słowne na jednym `Intl.DateTimeFormat` (tworzony raz) — dawniej `toLocale*String("pl-PL", {…})` w każdym pliku.
-const WEEKDAY_LONG = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long" });
-const MONTH_YEAR = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric" });
-const DATE_LONG = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric" });
-
-/** „środa, 9 grudnia” — nagłówki dnia. */
-export const dateWeekdayLong = (at: number | Date): string => WEEKDAY_LONG.format(at);
-
-/** „grudzień 2026” — nagłówki miesiąca. */
-export const dateMonthYear = (at: number | Date): string => MONTH_YEAR.format(at);
-
-/** „9 grudnia 2026” — data w tekście i na wydrukach. */
-export const dateLong = (at: number | Date): string => DATE_LONG.format(at);
-
-// Pozostałe kształty z widoków (jedna nazwa na zestaw opcji; wynik jak z `toLocale*String("pl-PL", …)`).
-const make = (o: Intl.DateTimeFormatOptions) => {
-  const f = new Intl.DateTimeFormat("pl-PL", o);
-  return (at: number | Date): string => f.format(at);
-};
+// Formaty słowne w języku aplikacji: jedna nazwa na zestaw opcji, formatery trzyma `locale.ts`.
+const make = (o: Intl.DateTimeFormatOptions) => (at: number | Date): string => formatDate(at, o);
 const HM = { hour: "2-digit", minute: "2-digit" } as const;
 
+/** „środa, 9 grudnia” — nagłówki dnia. */
+export const dateWeekdayLong = make({ weekday: "long", day: "numeric", month: "long" });
+
+/** „grudzień 2026” — nagłówki miesiąca. */
+export const dateMonthYear = make({ month: "long", year: "numeric" });
+
+/** „9 grudnia 2026” — data w tekście i na wydrukach. */
+export const dateLong = make({ day: "numeric", month: "long", year: "numeric" });
+
+/** „9 grudnia”. */
+export const dateDMonth = make({ day: "numeric", month: "long" });
 /** „9.12.2026” — data w domyślnym zapisie przeglądarki (listy, podpisy, komunikaty). */
 export const dateLocal = make({});
 /** „9 gru 2026”. */
@@ -74,6 +70,8 @@ export const dateTimeDm = make({ day: "2-digit", month: "2-digit", ...HM });
 export const dateTimeNumeric = make({ day: "numeric", month: "numeric", year: "numeric", ...HM });
 /** „środa” / „śr.” — sam dzień tygodnia. */
 export const weekdayLong = make({ weekday: "long" });
+/** „grudzień” — sam miesiąc. */
+export const monthLong = make({ month: "long" });
 /** „gru” — sam miesiąc skrótem. */
 export const monthShort = make({ month: "short" });
 /** „śr., 9.12”. */
@@ -83,9 +81,15 @@ export const dateWdDm = make({ weekday: "short", day: "2-digit", month: "2-digit
 /** „śr., 9 gru, 14:35”. */
 export const dateTimeWdMon = make({ weekday: "short", day: "numeric", month: "short", ...HM });
 /** „9 gru 2026, 14:35” w stylu `medium`/`short` (pola własne typu data). */
-export const dateTimeMedium = (at: number | Date): string => MEDIUM_SHORT.format(at);
-const MEDIUM_SHORT = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short" });
+export const dateTimeMedium = make({ dateStyle: "medium", timeStyle: "short" });
+/** „9.12.2026, 14:35:07” — chwila zapisu kopii. Pochodzi z pliku, więc zła data daje „Invalid Date” zamiast wyjątku. */
+export const dateTimeFull = (at: number | Date): string => {
+  const d = new Date(at);
+  return Number.isNaN(d.getTime()) ? String(d) : formatDate(d, { day: "numeric", month: "numeric", year: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+};
+/** „09.12 14:35” — dzienniki w Ustawieniach. */
+export const dateDmHm = (at: number | Date): string => `${dateDm(at)} ${timeHm(at)}`;
 /** Dzień tygodnia, dzień i miesiąc słownie; rok tylko gdy `withYear`. */
-export const dateWeekdayLongY = (at: number | Date, withYear: boolean): string => (withYear ? make({ weekday: "long", day: "numeric", month: "long", year: "numeric" })(at) : dateWeekdayLong(at));
+export const dateWeekdayLongY = (at: number | Date, withYear: boolean): string => (withYear ? formatDate(at, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : dateWeekdayLong(at));
 /** Jak {@link dateWeekdayLongY}, ale dzień tygodnia i miesiąc skrótem. */
-export const dateWeekdayShortY = (at: number | Date, withYear: boolean): string => make({ weekday: "short", day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) })(at);
+export const dateWeekdayShortY = (at: number | Date, withYear: boolean): string => formatDate(at, { weekday: "short", day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) });

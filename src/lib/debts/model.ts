@@ -158,6 +158,30 @@ export function balances(entries: readonly DebtEntry[]): PersonDebts[] {
   return [...groups.values()].sort((a, b) => rank(a.balance) - rank(b.balance) || Math.abs(b.balance) - Math.abs(a.balance) || a.name.localeCompare(b.name, "pl"));
 }
 
+export interface PersonHit {
+  person: PersonDebts;
+  /** Najnowszy wpis, którego opis zdecydował o trafieniu; brak = wystarczyła nazwa osoby. */
+  entry?: DebtEntry;
+}
+
+/**
+ * Szukanie po osobie i opisie wpisu, bez ogonków i wielkości liter. Każde słowo musi paść w nazwie albo w opisie tego
+ * samego wpisu („anna kafelki”). Kolejność osób zostaje. Puste zapytanie — wszystkie osoby.
+ */
+export function searchPeople(people: readonly PersonDebts[], query: string): PersonHit[] {
+  const words = foldName(query).split(" ").filter(Boolean);
+  if (words.length === 0) return people.map((person) => ({ person }));
+  const hits: PersonHit[] = [];
+  for (const person of people) {
+    const name = foldName(person.name);
+    const rest = words.filter((w) => !name.includes(w));
+    if (rest.length === 0) { hits.push({ person }); continue; }
+    const entry = person.entries.find((e) => { const note = foldName(e.note); return rest.every((w) => note.includes(w)); });
+    if (entry) hits.push({ person, entry });
+  }
+  return hits;
+}
+
 /**
  * Strona salda, która jest winna (1.3). Kwoty „nam winna” (lent, returned) zwiększają saldo, kwoty
  * „my winni” (repaid, borrowed) je zmniejszają. `side` — suma strony winnej (przy dodatnim saldzie

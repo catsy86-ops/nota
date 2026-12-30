@@ -4,7 +4,7 @@ async function loadFresh(raw: string | null) {
   localStorage.clear();
   if (raw !== null) localStorage.setItem("kaczy.study.learnShown.v1", raw);
   vi.resetModules();
-  return import("./tab");
+  return import("./learnShown");
 }
 
 describe("Nauka do ukrycia (D-2)", () => {

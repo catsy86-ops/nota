@@ -191,3 +191,48 @@ describe("ReminderQuickAddDialog — edycja terminu", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });
+
+describe("ReminderQuickAddDialog — czas trwania", () => {
+  const trwa = () => screen.getByRole("combobox", { name: "Trwa" });
+  const wpisz = () => fireEvent.change(tresc(), { target: { value: "odbiór" } });
+
+  it("bez wyboru zapisuje termin bez czasu trwania, wybrany idzie do zapisu", () => {
+    const { onCreateNote } = otworz();
+    wpisz();
+    fireEvent.change(trwa(), { target: { value: "90" } });
+    fireEvent.click(utworz());
+    expect(onCreateNote.mock.calls[0][6]).toBe(90);
+    cleanup();
+    const drugi = otworz();
+    wpisz();
+    fireEvent.click(utworz());
+    expect(drugi.onCreateNote.mock.calls[0][6]).toBeNull();
+  });
+
+  it("„Do godziny…” liczy czas z godziny końca, także następnego dnia", () => {
+    const { onCreateNote } = otworz({ startTime: "22:00" });
+    wpisz();
+    fireEvent.change(trwa(), { target: { value: "custom" } });
+    fireEvent.change(screen.getByLabelText("Godzina końca"), { target: { value: "01:15" } });
+    expect(screen.getByText("3 h 15 min, do następnego dnia")).toBeInTheDocument();
+    fireEvent.click(utworz());
+    expect(onCreateNote.mock.calls[0][6]).toBe(195);
+  });
+
+  it("„Cały dzień” chowa pole i zdejmuje czas trwania", () => {
+    const { onAttachReminder } = otworz({ edit: edycja({ duration: 50 }), notes: [notatka("n1", { reminder: o(15) })] });
+    expect(screen.getByLabelText("Godzina końca")).toHaveValue("15:50");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Cały dzień" }));
+    expect(screen.queryByRole("combobox", { name: "Trwa" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Zapisz termin" }));
+    expect(onAttachReminder.mock.calls[0][7]).toBeNull();
+  });
+
+  it("ostrzega, gdy termin sprzed zmiany na nią zachodzi", () => {
+    const zmiana = { id: "s", name: "Rano", short: "R", color: "#123456", start: "08:00", end: "16:00", breakMin: 0 } as ReturnType<NonNullable<Props["shiftOf"]>>;
+    otworz({ startTime: "07:00", shiftOf: (k) => (k === "2030-06-03" ? zmiana : undefined) });
+    expect(screen.queryByText(/zachodzi na zmianę/)).toBeNull();
+    fireEvent.change(trwa(), { target: { value: "120" } });
+    expect(screen.getByText(/zachodzi na zmianę: Rano/)).toBeInTheDocument();
+  });
+});

@@ -10,6 +10,7 @@ import { NOTE_COVERS } from "@/lib/noteLook";
 import { cleanNoteProps, cleanPropDef, hasPropOptions, type NoteProps, type PropDef } from "@/lib/noteProps";
 import { projectReminder, readSpec, specOf, type ReminderState } from "@/lib/reminderSpec";
 import { fallbackRepeat } from "@/lib/reminderRepeat";
+import { isDurationMinutes } from "@/lib/reminderDuration";
 import {
   NOTE_COLORS, PRIORITIES, REMINDER_REPEATS, REMOTE_LIMITS as LIM, safeBool, safeDailyDate, safeEnum,
   safeNullableNumber, safeNullableString, safeNumber, safeOptionalEnum, safeOptionalNumber, safePeriodKey,
@@ -53,7 +54,7 @@ export const FUTURE_CONTENT_KEY = "futureContent";
 
 export const NOTE_SCALAR_FIELDS = [
   "title", "color", "pinned", "archived", "trashed", "trashedAt",
-  "labels", "aliases", "reminder", "reminderRepeat", "reminderDay", "reminderRepeatUntil", "priority", "dailyDate", "periodKey", "snoozedUntil",
+  "labels", "aliases", "reminder", "reminderRepeat", "reminderDay", "reminderRepeatUntil", "reminderTime", "priority", "dailyDate", "periodKey", "snoozedUntil",
   "icon", "cover", "favorite", "readOnly", "parentId", "wide", "largeText", "folderId", "order", "createdAt", "updatedAt",
 ] as const;
 
@@ -253,6 +254,7 @@ export function yNoteFromPlain(note: Note): YNote {
   if (note.reminderDay !== undefined) y.set("reminderDay", note.reminderDay);
   if (note.reminderRepeatUntil !== undefined) y.set("reminderRepeatUntil", note.reminderRepeatUntil);
   y.set("reminderSpec", specOf({ reminder: note.reminder, reminderRepeat: legacyRepeat, reminderRule: note.reminderRule, reminderDay: note.reminderDay, reminderRepeatUntil: note.reminderRepeatUntil, reminderAllDay: note.reminderAllDay, reminderBase: note.reminderBase, reminderLead: note.reminderLead }));
+  if (isDurationMinutes(note.reminderDuration)) y.set("reminderDuration", note.reminderDuration);
   y.set("priority", note.priority);
   if (note.dailyDate !== undefined) y.set("dailyDate", note.dailyDate);
   if (note.reminderTime !== undefined) y.set("reminderTime", note.reminderTime);
@@ -290,6 +292,7 @@ export function plainFromYNote(id: string, y: YNote): Note {
   const dailyDate = safeDailyDate(y.get("dailyDate"));
   const timeRaw = y.get("reminderTime");
   const reminderTime = typeof timeRaw === "number" && Number.isInteger(timeRaw) && timeRaw >= 0 && timeRaw < 1440 ? timeRaw : undefined;
+  const reminderDuration = y.get("reminderDuration");
   const snoozedRaw = y.get("snoozedUntil");
   const snoozedUntil = typeof snoozedRaw === "number" && Number.isFinite(snoozedRaw) && snoozedRaw > 0 ? snoozedRaw : undefined;
   const periodKey = safePeriodKey(y.get("periodKey"));
@@ -301,6 +304,7 @@ export function plainFromYNote(id: string, y: YNote): Note {
     ...(dailyDate ? { dailyDate } : {}),
     ...(snoozedUntil ? { snoozedUntil } : {}),
     ...(reminderTime !== undefined ? { reminderTime } : {}),
+    ...(isDurationMinutes(reminderDuration) ? { reminderDuration } : {}),
     ...(periodKey ? { periodKey } : {}),
     ...(icon ? { icon } : {}),
     ...(cover ? { cover } : {}),

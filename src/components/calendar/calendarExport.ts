@@ -20,11 +20,11 @@ export function exportOneReminder(note: Note, at: number) {
 /** Termin zapisywany właśnie w oknie: notatka z ekranu ma jeszcze stary, więc plik powstaje z wybranych wartości. */
 export function exportChosenReminder(
   note: Pick<Note, "id" | "title" | "content"> & { locked?: boolean },
-  term: { at: number; repeat: RepeatInput; allDay?: boolean; until?: number; lead?: number; base?: number },
+  term: { at: number; repeat: RepeatInput; allDay?: boolean; until?: number; lead?: number; base?: number; duration?: number },
 ) {
   exportOneReminder({
     ...note, reminder: term.at, ...repeatUpdate(term.repeat), reminderRepeatUntil: term.until, reminderAllDay: term.allDay,
-    reminderLead: term.lead, reminderBase: term.base, reminderDay: undefined,
+    reminderLead: term.lead, reminderBase: term.base, reminderDay: undefined, reminderDuration: term.duration,
   } as Note, term.at);
 }
 

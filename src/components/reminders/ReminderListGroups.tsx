@@ -1,6 +1,7 @@
 import { Archive, BellRing, CalendarClock, CalendarDays, CalendarRange, HardHat, History, Repeat, type LucideIcon } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import { ReminderQuickActions } from "@/components/ReminderQuickActions";
+import { durationOf, endSuffix } from "@/lib/reminderDuration";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { noteListTitle } from "@/lib/noteListTitle";
 import { REPEAT_KIND_LABELS, ruleOf } from "@/lib/reminderRepeat";
@@ -64,7 +65,7 @@ export function ReminderListGroups({ groups, onOpen, onUpdate, onSelect, selecte
                     </span>
                   )}
                   <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                    {n.reminder !== null ? formatReminderShort(n.reminder) : ""}
+                    {n.reminder !== null ? formatReminderShort(n.reminder) + endSuffix(n.reminder, durationOf(n)) : ""}
                   </span>
                 </button>
                 <ReminderQuickActions note={n} onUpdate={onUpdate} className="ml-auto shrink-0 justify-end" />

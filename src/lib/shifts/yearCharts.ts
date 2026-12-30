@@ -1,7 +1,7 @@
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { monthSummary } from "./summary";
-import { dayType, isWorkType, type ShiftData } from "./model";
+import { dayShifts, isWorkType, type ShiftData } from "./model";
 import { entryMinutesOn } from "./time";
 
 /** Jeden miesiąc na wykresie roku (G4.3). Godziny są w godzinach dziesiętnych; zarobek w złotych. */
@@ -48,11 +48,7 @@ export function yearDayMinutes(data: ShiftData, year: number): Map<string, numbe
 
 /** Minuty pracy jednego dnia (urlop, L4 i dzień bez wpisu = 0). */
 function workMinutes(data: ShiftData, key: string, typesById: Map<string, ShiftData["types"][number]>): number {
-  const entry = data.days[key];
-  const base = entry && typesById.get(entry.type);
-  if (!base) return 0;
-  const t = dayType(base, entry);
-  return isWorkType(t) ? entryMinutesOn(t, entry, key) : 0;
+  return dayShifts(data, typesById, key).reduce((sum, { type, entry }) => sum + (isWorkType(type) ? entryMinutesOn(type, entry, key) : 0), 0);
 }
 
 /** W5.3: minuty pracy pon–nd tygodnia, w którym leży `day` — do paska tygodnia na karcie Dziś. */

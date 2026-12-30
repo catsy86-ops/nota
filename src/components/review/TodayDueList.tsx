@@ -5,6 +5,7 @@ import { noteListTitle } from "@/lib/noteListTitle";
 import { Button } from "@/components/ui/button";
 import type { Note } from "@/hooks/useNotes";
 import { groupReminders, type AgendaGroupKey } from "@/lib/reminderAgenda";
+import { durationOf, endSuffix } from "@/lib/reminderDuration";
 import { formatReminderShort } from "@/lib/reminderTime";
 import { ReminderQuickActions } from "@/components/ReminderQuickActions";
 import { bulkReminderChanges } from "@/lib/reminderBulk";
@@ -118,7 +119,7 @@ export function TodayDueList({ notes, onOpen, onOpenReminders, onUpdate }: { not
                         <span className="truncate">{noteListTitle(n)}</span>
                       </span>
                       <span className="shrink-0 font-mono ui-meta">
-                        {n.reminder !== null ? formatReminderShort(n.reminder) : ""}
+                        {n.reminder !== null ? formatReminderShort(n.reminder) + endSuffix(n.reminder, durationOf(n)) : ""}
                       </span>
                     </button>
                     {onUpdate && <ReminderQuickActions note={n} onUpdate={onUpdate} className="ml-auto shrink-0 justify-end" />}

@@ -1136,10 +1136,10 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 ## Wspólne — daty przez `dateFormat.ts` i strażnik (Fala 2.3 planu dopracowania, 2026-12-20)
 
 - **Co robi.** Te same daty i godziny wyglądają tak samo w całej aplikacji; nowy widok nie wymyśla własnego formatu.
-- **Gdzie.** `src/lib/dateFormat.ts`: dawne `dateDmy`, `dateDm`, `timeHm`, `dateTimePl` oraz formatery na `Intl.DateTimeFormat("pl-PL")` tworzonym raz — słowne (`dateWeekdayLong`, `dateMonthYear`, `dateLong`, `weekdayLong`, `monthShort`), krótkie (`dateLocal`, `dateDMonY`, `dateDMon`, `dateDMnum`, `dateWdNum`, `dateWdDm`) i z godziną (`dateTimeDMon`, `dateTimeLong`, `dateTimeLongY`, `dateTimeDm`, `dateTimeNumeric`, `dateTimeWdMon`, `dateTimeMedium`), a do wariantu z rokiem tylko w innym roku — `dateWeekdayLongY`, `dateWeekdayShortY`. Ponad 60 plików woła je zamiast `toLocale*String`. Strażnik: `src/test/dateFormatGuard.test.ts` — poza `dateFormat.ts` żadnego `toLocaleDateString`, `toLocaleTimeString` ani `toLocaleString` z opcjami daty (lista wyjątków jest pusta).
+- **Gdzie.** `src/lib/dateFormat.ts`: dawne `dateDmy`, `dateDm`, `timeHm`, `dateTimePl` oraz formatery na `formatDate` z `src/lib/locale.ts` — słowne (`dateWeekdayLong`, `dateMonthYear`, `dateLong`, `dateDMonth`, `weekdayLong`, `monthLong`, `monthShort`), krótkie (`dateLocal`, `dateDMonY`, `dateDMon`, `dateDMnum`, `dateWdNum`, `dateWdDm`) i z godziną (`dateTimeDMon`, `dateTimeLong`, `dateTimeLongY`, `dateTimeDm`, `dateTimeNumeric`, `dateTimeWdMon`, `dateTimeMedium`, `dateTimeFull`, `dateDmHm`), a do wariantu z rokiem tylko w innym roku — `dateWeekdayLongY`, `dateWeekdayShortY`. Ponad 60 plików woła je zamiast `toLocale*String`. Strażnik: `src/test/dateFormatGuard.test.ts` — poza `dateFormat.ts` żadnego `toLocaleDateString`, `toLocaleTimeString` ani `toLocaleString` z opcjami daty (lista wyjątków jest pusta).
 - **Jak działa.** Wynik jak z `toLocaleDateString("pl-PL", {…})` — ten sam silnik `Intl`, więc teksty w widokach się nie zmieniły.
-- **Ograniczenia i pułapki.** `date-fns` zostaje: ok. 60 wywołań `format` z lokalizacją `pl` (m.in. `EEEEEE` — dwuliterowy dzień tygodnia, którego `Intl` nie ma) oraz arytmetyka dat (`addDays`, `isSameDay`, `startOfWeek`…). Zamiana formatów to zmiana widocznych tekstów, więc wymaga zrzutów wizualnych. Pułapka narzędziowa: skrypt podmieniający wstawiał import przed pierwszym „import ” w pliku, także w komentarzu (`noteProps.ts`) — typecheck tego nie wykrywa, sprawdzać różnicę.
-- **Testy.** `src/test/dateFormatGuard.test.ts`; istniejące testy modułów (wyniki bez zmian).
+- **Ograniczenia i pułapki.** Poza Ustawieniami, `components/ui` i plikami leżącymi bezpośrednio w `src/lib` `date-fns` nadal formatuje daty z lokalizacją `pl` (m.in. `EEEEEE` — dwuliterowy dzień tygodnia, którego `Intl` nie ma) oraz arytmetyka dat (`addDays`, `isSameDay`, `startOfWeek`…). Zamiana formatów to zmiana widocznych tekstów, więc wymaga zrzutów wizualnych. Pułapka narzędziowa: skrypt podmieniający wstawiał import przed pierwszym „import ” w pliku, także w komentarzu (`noteProps.ts`) — typecheck tego nie wykrywa, sprawdzać różnicę.
+- **Testy.** `src/test/dateFormatGuard.test.ts`, `src/lib/locale.test.ts`; istniejące testy modułów (wyniki bez zmian).
 - **Commit.** zob. `git log` (2026-12-20).
 
 
@@ -1188,3 +1188,24 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
 - **Aktualizacja PWA:** `useHoldAutoUpdate` wstrzymuje samoczynne przeładowanie w trakcie egzaminu, przy wpisanych seriach oraz zaczętym długu i posiłku.
 - **Import `.ics`:** opis alarmu nie zastępuje opisu wydarzenia.
 - **Testy.** `useReminderNotifications.test.ts`, `finishNow.test.ts`, `icsImport.test.ts`.
+
+## Wspólne — język dat, liczb i kolejności: `locale.ts` (krok 57 planu języków)
+
+- **Co robi.** Daty, liczby i kolejność alfabetyczna biorą język z jednego miejsca. Aplikacja jest po polsku i nie ma przełącznika języka, a teksty na ekranie wyglądają tak samo jak wcześniej.
+- **Gdzie jest.**
+  - `src/lib/locale.ts`: `appLocale()` (zawsze `"pl"`), `formatDate`, `formatNumber`, `decimalText`, `compareText`, `pluralRules`.
+  - `src/lib/dateFormat.ts`: nazwane kształty dat na `formatDate`. Widoki używają ich, a nie `formatDate` wprost.
+  - `src/lib/dateFnsLocale.ts`: `dateFnsLocale()` dla kalendarza wyboru daty i `fromNow()` („3 minuty temu”).
+  - Przeniesione: `src/components/settings`, `src/components/ui` i pliki leżące bezpośrednio w `src/lib`. Podkatalogi `src/lib` i pozostałe działy nie są przeniesione.
+- **Jak działa.**
+  - Każda funkcja z `locale.ts` przyjmuje opcjonalny język, domyślnie `appLocale()`. Kody to `pl-PL`, `de-DE` i `en-GB`.
+  - Formatery `Intl` powstają przy pierwszym użyciu i zostają w pamięci, osobno dla języka i zestawu opcji.
+  - `formatDate` liczy w UTC i sam dodaje przesunięcie strefy. Zapamiętany formater trzymałby strefę z chwili utworzenia i po zmianie strefy w otwartej aplikacji pokazywał starą godzinę.
+  - `decimalText` zmienia tylko znak dziesiętny gotowego zapisu, bez zaokrąglania i separatora tysięcy. `formatNumber` dodaje separator tysięcy.
+- **Ograniczenia i pułapki.**
+  - `dateDmy`, `dateDm`, `timeHm` i `dateTimePl` mają stały zapis i nie zależą od języka. Używają ich dokumenty dla klienta, a te mają własny język (`study/docLang.ts`).
+  - `pluralPl` zostaje polska na stałe, bo dostaje trzy polskie formy. Reguły innych języków daje `pluralRules`.
+  - Od języka aplikacji nie mogą zależeć klucze danych, nazwy plików ani CSV. Klucze dni i identyfikatory porównuj zwykłym `localeCompare` albo `<`, a klucze nazw twórz przez `toLowerCase()`.
+  - Kwoty (`src/lib/format/money.ts`), rozpoznawanie dat w tekście (`parseNaturalDate`, `dateInText`, `parseRepeat`), dyktowanie i czytanie na głos są na stałe po polsku.
+- **Testy.** `src/lib/locale.test.ts` porównuje nowy wynik z dawnym kodem dla ponad 700 dat, liczb i par słów, co do znaku. `src/test/localeGuard.test.ts` nie przepuszcza w przeniesionych plikach `toLocale*`, `Intl`, `date-fns/locale`, `format` z `date-fns`, `localeCompare` z językiem ani ręcznej zamiany kropki na przecinek. Następny przeniesiony dział dopisz tam do `MOVED`.
+- **Commit.** zob. `git log` (2026-12-30).

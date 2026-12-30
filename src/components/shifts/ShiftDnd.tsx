@@ -3,7 +3,7 @@ import {
   DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors,
   type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
-import { dayType, shiftInk, shiftTextOnCard, type DayEntry, type ShiftType, type TransferMode, isWorkType } from "@/lib/shifts";
+import { dayShifts, shiftInk, shiftTextOnCard, type DayEntry, type ShiftType, type TransferMode, isWorkType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
 
 /** `ask` — dotyk: palec nie ma Alta, więc o przeniesieniu/skopiowaniu pyta małe menu. */
@@ -20,6 +20,8 @@ export interface DayActions {
 
 interface ShiftDndProps {
   days: Record<string, DayEntry>;
+  /** Drugie zmiany dni: jadą razem z dniem. */
+  second?: Record<string, DayEntry>;
   typesById: Map<string, ShiftType>;
   onTransfer: (from: string, to: string, mode: DropMode) => void;
   children: ReactNode;
@@ -32,7 +34,7 @@ interface ShiftDndProps {
  * Wzorzec jak w kalendarzu: własny `DndContext` i `MouseSensor` zamiast
  * `PointerSensor` — ten drugi na dotyku startowałby przed przewijaniem strony.
  */
-export function ShiftDnd({ days, typesById, onTransfer, children }: ShiftDndProps) {
+export function ShiftDnd({ days, second, typesById, onTransfer, children }: ShiftDndProps) {
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
@@ -74,9 +76,8 @@ export function ShiftDnd({ days, typesById, onTransfer, children }: ShiftDndProp
     onTransfer(from, to, touch ? "ask" : alt.current ? "copy" : "move");
   }
 
-  const entry = active ? days[active] : undefined;
-  const base = entry && typesById.get(entry.type);
-  const type = base && dayType(base, entry);
+  const shifts = active ? dayShifts({ days, second }, typesById, active) : [];
+  const type = shifts[0]?.type;
 
   return (
     <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActive(null)}>
@@ -90,7 +91,7 @@ export function ShiftDnd({ days, typesById, onTransfer, children }: ShiftDndProp
               ? { backgroundColor: `color-mix(in srgb, ${type.color} 30%, var(--card))`, color: shiftTextOnCard(type.color) }
               : { backgroundColor: type.color, color: shiftInk(type.color) }}
           >
-            {type.short}
+            {shifts.map((s) => s.type.short).join(" + ")}
             <span className="text-2xs font-medium opacity-90">{copying ? "+ kopia" : "przenieś"}</span>
           </span>
         )}

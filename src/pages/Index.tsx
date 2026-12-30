@@ -54,7 +54,7 @@ import { NoteGroupSection } from "@/components/NoteGroupSection";
 import { folderCrumbs, labelCrumbs } from "@/lib/breadcrumbs";
 import { FolderTemplateActions } from "@/components/FolderTemplateActions";
 import { EmptyState } from "@/components/EmptyState";
-import { sidebarItems } from "@/components/sidebar/sidebarItems";
+import { PRIVATE_QUERY, sidebarItems } from "@/components/sidebar/sidebarItems";
 import { useHiddenViews, isViewShown } from "@/lib/hiddenViews";
 import { useTodayCards } from "@/lib/todayCards";
 import { toast } from "sonner";
@@ -86,7 +86,7 @@ import { RestoreInterruptedBanner } from "@/components/RestoreInterruptedBanner"
 import { DocFormatBanner } from "@/components/DocFormatBanner";
 import { DataLossBanner, DocReplaceNotice } from "@/components/DocReplaceBanners";
 // Nasłuch „O aplikacji” od startu — leniwy host gubiłby kliknięcie sprzed doładowania; samo okno jest leniwe.
-import { BulkActionBar, InboxTop, NoteTable, RemindersView, WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, ShiftsView, ReminderCalendarView, WeekView } from "./indexViews";
+import { BulkActionBar, InboxTop, NoteTable, RemindersView, WidgetPanel, StudyView, DebtsView, CwiczeniaView, CanvasView, PrivateSearch, ShiftsView, ReminderCalendarView, WeekView } from "./indexViews";
 import { IndexBackground, IndexHosts } from "./IndexHosts";
 import { useShiftsUndo, useSidebarOpen } from "./indexHooks";
 import { IndexOverlays } from "./IndexOverlays";
@@ -503,6 +503,11 @@ const Index = () => {
             <div data-view-static className="sm:hidden">
               <SearchBar value={search} onChange={setSearch} />
             </div>
+          )}
+          {view === "notes" && search.trim() === PRIVATE_QUERY && (
+            <Suspense fallback={null}>
+              <PrivateSearch notes={canvasNotes} onOpen={(id) => openNote(id, false, true)} />
+            </Suspense>
           )}
           {view === "notes" && <InstallBanner ready={notes.length >= 3} />}
           {view === "inbox" && !deferredSearch && (

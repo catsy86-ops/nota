@@ -31,6 +31,7 @@ vi.mock("@/lib/shareOrCopy", () => ({ shareOrCopy: shareMock }));
 
 import { DebtsView } from "./DebtsView";
 import { setDebtPayment } from "@/lib/debts/payment";
+import { requestDebtPerson } from "@/lib/debts/focusPerson";
 
 afterEach(() => {
   cleanup();
@@ -234,9 +235,31 @@ describe("DebtsView — plan Długów, Etap 2", () => {
   it("2.5: przy ponad 8 osobach szukanie bez polskich znaków", () => {
     fixture.entries = ["Łukasz", "Anna", "Beata", "Celina", "Darek", "Edek", "Franek", "Gosia", "Henio"].map((n, i) => debt(String(i), n, "lent", 1_000));
     render(<DebtsView />);
-    fireEvent.change(screen.getByPlaceholderText("Szukaj osoby"), { target: { value: "lukasz" } });
+    fireEvent.change(screen.getByPlaceholderText("Szukaj osoby albo opisu"), { target: { value: "lukasz" } });
     expect(screen.getByRole("button", { name: /^Łukasz/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Anna/ })).toBeNull();
+  });
+
+  it("szukanie po opisie długu pokazuje osobę i ten opis; krótka lista nie ma pola", () => {
+    fixture.entries = [debt("1", "Łukasz", "lent", 1_000, { note: "Płytki do łazienki" }), debt("2", "Anna", "lent", 1_000)];
+    const short = render(<DebtsView />);
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    short.unmount();
+    // Dwie osoby, ale długa historia.
+    fixture.entries = [...fixture.entries, ...Array.from({ length: 19 }, (_, i) => debt(`a${i}`, "Anna", "lent", 1_000))];
+    render(<DebtsView />);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Szukaj osoby albo opisu" }), { target: { value: "PLYTKI lazienk" } });
+    expect(screen.getByRole("button", { name: /^Łukasz/ }).textContent).toContain("Płytki do łazienki");
+    expect(screen.queryByRole("button", { name: /^Anna/ })).toBeNull();
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(screen.getByText("Brak wyników. Sprawdź imię albo opis.")).toBeTruthy();
+  });
+
+  it("osoba wybrana w palecie otwiera swoją historię, także gdy prośba przyszła przed widokiem", () => {
+    fixture.entries = [debt("1", "Ania", "lent", 10_000)];
+    requestDebtPerson("ania");
+    render(<DebtsView />);
+    expect(screen.getByRole("dialog", { name: "Ania" })).toBeTruthy();
   });
 
   it("2.2: historia z nagłówkami miesięcy", () => {

@@ -62,7 +62,7 @@ describe("reminderFields", () => {
   });
 
   it("migawka zawiera każde pole przypomnienia, także puste — cofnięcie czyści dodane", () => {
-    expect(Object.keys(reminderFields(base({ reminder: 5 }))).sort()).toEqual([...REMINDER_FIELDS].sort());
+    expect(Object.keys(reminderFields(base({ reminder: 5 }))).sort()).toEqual([...REMINDER_FIELDS, "reminderDuration"].sort());
   });
 });
 

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DayPicker, getDefaultClassNames } from "react-day-picker";
-import { pl } from "date-fns/locale";
+import { dateFnsLocale } from "@/lib/dateFnsLocale";
 
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 // Polski domyślnie: nazwy miesięcy i dni oraz tydzień od poniedziałku (było „October”, „Su Mo Tu”).
-function Calendar({ className, classNames, showOutsideDays = true, locale = pl, ...props }: CalendarProps) {
+function Calendar({ className, classNames, showOutsideDays = true, locale = dateFnsLocale(), ...props }: CalendarProps) {
   const d = getDefaultClassNames();
   return (
     <DayPicker

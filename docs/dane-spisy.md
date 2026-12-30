@@ -208,6 +208,7 @@ Klucze z literałów w `src/` (bez testów); że niczego nie brakuje, pilnuje `s
 | `kaczy.tour.seen.v1` | `lib/guides.ts` | — |
 | `kaczy.training.deloadDismissed.v1` | `lib/training/deload.ts` (C2.5, poniedziałek tygodnia z odrzuconą podpowiedzią) | — |
 | `kaczy.training.restSeconds.v1` | `lib/training/restPrefs.ts` | — |
+| `kaczy.training.logDraft.v1` | `lib/training/logDraft.ts` (wpisane, niezapisane serie; znika po zapisie albo odrzuceniu) | — |
 | `kaczy.training.session.v1` | `lib/training/sessionDraft.ts` (1.10, trening w toku, wygasa po 12 h) | — |
 | `kaczy.health.v1` | `lib/health/store.ts` (kroki i tętno, APK; `sensitive`: też poza raportem diagnostycznym) | — |
 | `kaczy.uiDensity.v1` | `lib/appearanceCode.ts`, `lib/uiDensity.ts` | tak |

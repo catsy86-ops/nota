@@ -1,5 +1,5 @@
 import { PRACA } from "@/lib/storage/names";
-import { createPersistedStore } from "@/lib/persistedStore";
+import { learnShownStore } from "./learnShown";
 import { tradePrefsStore, useTradePrefs } from "./tradePrefs";
 import { BASE_TRADE } from "./trades/registry";
 
@@ -51,14 +51,6 @@ export function writeStudyTab(tab: string): void {
   }
 }
 
-/**
- * D-2 (`docs-zrobione/plan-praca-w-pracy-2026-12-06.md`, W2.4): Nauka do ukrycia jak Plany — kto używa Pracy tylko na budowie,
- * ma trzy–cztery zakładki mieszczące się na telefonie. Ukryta Nauka chowa też licznik tematów w Dzienniku i powtórki
- * na Dziś; postęp i pytania zostają. Domyślnie widoczna. Zapis na tym urządzeniu.
- */
-export const learnShownStore = createPersistedStore<boolean>(PRACA.learnShown, true, {
-  merge: (defaults, stored) => (typeof stored === "boolean" ? stored : defaults),
-});
 /** Materiał Nauki jest o hydraulice: bez tej branży (Ustawienia → Praca) zakładka znika, a wybór i postęp zostają. */
 const learnTrade = (on: readonly string[]) => on.includes(BASE_TRADE);
 export const useLearnTrade = () => learnTrade(useTradePrefs().on);

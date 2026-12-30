@@ -91,3 +91,53 @@ describe("zlecenie na dwóch telefonach bez zasięgu (P6)", () => {
     expect(a.get("s1")).toMatchObject({ status: "quote", scope: "Bateria" });
   });
 });
+
+describe("inne koszty zlecenia (`x␁budowa`)", () => {
+  const X = `x${SEP}s1`;
+
+  it("scalają się z innymi zmianami, nie ruszają podpisu ani wpisu `j`", () => {
+    const { docs, a, b, both } = phones();
+    const before = docs[0].getMap("studyJobs").get(J);
+    expect(a.setOtherCosts("s1", 120.5)).toBe(true);
+    b.setMeta("s1", { status: "done" }, 100);
+    expect(both()).toMatchObject({ status: "done", otherCosts: 120.5 });
+    expect(both().changedAt).toBeUndefined();
+    expect(before).not.toHaveProperty("otherCosts");
+    expect(docs[0].getMap("studyJobs").get(J)).not.toHaveProperty("otherCosts");
+    expect(a.setOtherCosts("s1", -5)).toBe(false);
+    expect(a.get("s1")?.otherCosts).toBe(120.5);
+    a.setOtherCosts("s1", undefined);
+    expect(both()).not.toHaveProperty("otherCosts");
+  });
+
+  it("zapis starszej wersji ich nie gubi, a po zdjęciu zlecenia przez nią nie wracają", () => {
+    const { docs, a } = phones();
+    a.setOtherCosts("s1", 80);
+    oldWrite(docs[0], { status: "done", statusAt: 50 });
+    expect(a.get("s1")).toMatchObject({ status: "done", otherCosts: 80 });
+    docs[0].getMap("studyJobs").delete(J);
+    a.setMeta("s1", { status: "quote" }, 60);
+    expect(a.get("s1")).not.toHaveProperty("otherCosts");
+  });
+
+  it("„Cofnij” zdjęcia i kopia je oddają; kopia nie nadpisuje i nie miesza walut", () => {
+    const { docs, a } = phones();
+    a.setOtherCosts("s1", 80);
+    const dump = JSON.parse(JSON.stringify(a.dump()));
+    const gone = a.remove("s1")!;
+    expect(docs[0].getMap("studyJobs").has(X)).toBe(false);
+    a.restore("s1", gone);
+    expect(a.get("s1")?.otherCosts).toBe(80);
+    const empty = createYJobs(new Y.Doc());
+    empty.mergeDump(dump);
+    expect(empty.get("s1")?.otherCosts).toBe(80);
+    a.setOtherCosts("s1", 90);
+    a.mergeDump(dump);
+    expect(a.get("s1")?.otherCosts).toBe(90);
+    const euro = createYJobs(new Y.Doc());
+    euro.setMeta("s1", { status: "quote" }, 1);
+    euro.setDoc("s1", { currency: "EUR" }, 2);
+    euro.mergeDump(dump);
+    expect(euro.get("s1")).not.toHaveProperty("otherCosts");
+  });
+});

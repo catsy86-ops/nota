@@ -5,6 +5,7 @@
  * Moduł jest czysty: walidacja działa tak samo dla Y.Doc, kopii zapasowej i wpisu z formularza.
  */
 
+import { compareText, decimalText } from "@/lib/locale";
 import { dateTimeMedium } from "@/lib/dateFormat";
 
 export const PROP_TYPES = ["text", "number", "date", "select", "checkbox", "url", "multi", "created", "updated"] as const;
@@ -108,7 +109,7 @@ function coerce(def: PropDef, raw: unknown): PropValue | undefined {
   if (isReadOnlyPropType(def.type)) return undefined;
   if (def.type === "checkbox") {
     if (raw === 1) return 1;
-    return typeof raw === "string" && CHECKBOX_YES.has(raw.trim().toLocaleLowerCase("pl")) ? 1 : undefined;
+    return typeof raw === "string" && CHECKBOX_YES.has(raw.trim().toLowerCase()) ? 1 : undefined;
   }
   if (def.type === "number") {
     if (typeof raw === "number") {
@@ -140,7 +141,7 @@ function coerce(def: PropDef, raw: unknown): PropValue | undefined {
 export function parsePropInput(def: PropDef, text: string): PropValue | null | undefined {
   if (isReadOnlyPropType(def.type)) return undefined;
   if (!text.trim()) return null;
-  if (def.type === "checkbox" && CHECKBOX_NO.has(text.trim().toLocaleLowerCase("pl"))) return null;
+  if (def.type === "checkbox" && CHECKBOX_NO.has(text.trim().toLowerCase())) return null;
   // Wiele wyborów: jedna nieznana opcja unieważnia wpis (literówka nie ma po cichu znikać z reszty).
   if (def.type === "multi" && pickOptions(def, text).unknown > 0) return undefined;
   return coerce(def, text);
@@ -182,7 +183,7 @@ export function withPropValue(props: NoteProps | undefined, propId: string, valu
 /** Tekst w polu: liczby z polskim przecinkiem, tak jak się je wpisuje. */
 export function propDisplayText(def: PropDef, value: PropValue | undefined): string {
   if (value === undefined) return "";
-  if (def.type === "number") return String(value).replace(".", ",");
+  if (def.type === "number") return decimalText(value);
   if (def.type === "checkbox") return "Tak";
   if (def.type === "multi") return String(value).split("\n").join(", ");
   if (isReadOnlyPropType(def.type)) {
@@ -273,7 +274,7 @@ export function retypePreview(def: PropDef, type: PropType, notes: readonly { pr
 
 /** Klucz porównania nazw pól: bez spacji na brzegach i bez wielkości liter. */
 export function propNameKey(name: string): string {
-  return name.trim().toLocaleLowerCase("pl");
+  return name.trim().toLowerCase();
 }
 
 /** Czy nazwa jest już zajęta (bez wielkości liter); `exceptId` pozwala zostawić nazwę własnej definicji. */
@@ -304,7 +305,7 @@ export function comparePropsForSort(def: PropDef, a: NoteProps | undefined, b: N
   const vb = propValueFor(def, b, tb);
   if (va === undefined || vb === undefined) return va === vb ? 0 : va === undefined ? 1 : -1;
   if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
-  return String(va).localeCompare(String(vb), "pl", { numeric: true, sensitivity: "base" }) * dir;
+  return compareText(String(va), String(vb), { numeric: true, sensitivity: "base" }) * dir;
 }
 
 /** Pola z wartością, w kolejności pokazywania, jako pary `[nazwa, tekst]` — do eksportu tekstowego. */

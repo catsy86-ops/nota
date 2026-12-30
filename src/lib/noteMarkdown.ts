@@ -1,5 +1,4 @@
-import { format } from "date-fns";
-import { pl } from "date-fns/locale";
+import { dateDMonY, timeHm } from "@/lib/dateFormat";
 import { toast } from "@/lib/notify";
 import type { Note } from "@/lib/types/note";
 import { notePath } from "@/lib/viewRoute";
@@ -13,7 +12,7 @@ export function noteToMarkdown(note: Pick<Note, "title" | "content" | "labels" |
   const lines: string[] = [];
   if (note.title.trim()) lines.push(`# ${note.title.trim()}`);
   if (note.labels.length) lines.push(`*Etykiety: ${note.labels.join(", ")}*`);
-  if (note.reminder) lines.push(`*Przypomnienie: ${format(new Date(note.reminder), "d MMM yyyy, HH:mm", { locale: pl })}*`);
+  if (note.reminder) lines.push(`*Przypomnienie: ${dateDMonY(note.reminder)}, ${timeHm(note.reminder)}*`);
   if (note.content.trim()) {
     if (lines.length) lines.push("");
     lines.push(note.content.trim());

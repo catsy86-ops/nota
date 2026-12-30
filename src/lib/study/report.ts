@@ -1,7 +1,7 @@
 import { dayKey } from "@/lib/dayKey";
 import { sumFittings, type Fitting } from "./fittings";
 import { sumPipes, type Pipe } from "./pipes";
-import { dayType, isWorkType, type ShiftData } from "@/lib/shifts/model";
+import { dayShifts, isWorkType, type ShiftData } from "@/lib/shifts/model";
 import { entryMinutesOn, formatDuration } from "@/lib/shifts/time";
 import { entryHeadline, KIND_LABEL } from "./journalView";
 import { entrySiteId, type SiteCard } from "./sites";
@@ -202,14 +202,15 @@ export const shiftKey = (key: string, n: number) => {
   return keyOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
 };
 
-/** Zmiana z Grafiku w dniu `key`; `null`, gdy dzień bez wpisu w Grafiku. */
+/** Zmiana z Grafiku w dniu `key` (przy dwóch: obie i suma godzin); `null`, gdy dzień bez wpisu w Grafiku. */
 export function workOn(shifts: ShiftData | null | undefined, key: string): ReportWork | null {
-  const entry = shifts?.days[key];
-  const base = entry && shifts.types.find((t) => t.id === entry.type);
-  if (!base) return null;
-  const t = dayType(base, entry);
-  if (!isWorkType(t)) return { label: t.name, minutes: 0 };
-  return { label: `${t.name} ${t.start}–${t.end}`, minutes: entryMinutesOn(t, entry, key) };
+  if (!shifts?.days[key]) return null;
+  const all = dayShifts(shifts, new Map(shifts.types.map((t) => [t.id, t])), key);
+  if (all.length === 0) return null;
+  return {
+    label: all.map(({ type: t }) => (isWorkType(t) ? `${t.name} ${t.start}–${t.end}` : t.name)).join(", "),
+    minutes: all.reduce((sum, { type: t, entry }) => sum + (isWorkType(t) ? entryMinutesOn(t, entry, key) : 0), 0),
+  };
 }
 
 /** Karty do podziału godzin: wszystkie albo sama karta wybranej budowy. */

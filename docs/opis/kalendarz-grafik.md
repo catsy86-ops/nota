@@ -151,6 +151,29 @@ Dział opisany w jednym miejscu: rdzeń (dotąd nieopisany) i dodatki z 2026-10-
 - `b779947` (2026-10-20) — poprawki z przeglądu (H1, M4–M6, M8, L12, L13, L14, L15).
 - `1380f10` (2026-10-20) — udostępnianie obrazu bez `await` (L14).
 
+## Grafik: dwie zmiany w jednym dniu
+
+**Co robi.** Dzień może mieć najwyżej dwie zmiany, np. 6:00–10:00 i 16:00–20:00. W oknie dnia „Dodaj drugą zmianę” otwiera drugi zestaw pól (tylko rodzaje pracy), a „Usuń drugą zmianę” usuwa ją od razu, z „Cofnij”. Nakładające się godziny dostają ostrzeżenie, zapis nie jest blokowany. Obie zmiany pokazują: siatka miesiąca i tydzień Grafiku, Kalendarz, Dziś, widok tygodnia, obraz miesiąca, wydruk, karta czasu, `.ics` i powiadomienia. Sumy godzin i zarobku liczą obie.
+
+**Gdzie jest.** Model: `src/lib/shifts/model.ts` (`secondShiftKey`, `rawDays`, `allEntries`, `dayShifts`, `dayShiftType`). Zapis: `yShifts.ts` (`setDayEntry` z trzecim argumentem, `setDayShift`, `writeDays`, `settle`). Obliczenia: `summary.ts`, `time.ts` (`shiftsOverlap`). Okno: `DayDialog.tsx`, `ShiftFields.tsx` (pola jednej zmiany), `shiftDraft.ts` (`useShiftDraft`, `suggestSecondType`). Siatki: `ShiftMonthGrid.tsx`, `ShiftWeekView.tsx`.
+
+**Jak działa.**
+
+- Druga zmiana to osobny wpis `DayEntry` w mapie `shiftDays` pod kluczem `RRRR-MM-DD#2`; w `ShiftData` leży w polu `second`. Dzięki temu stare dni czytają się bez migracji, a starsza wersja aplikacji nie nadpisuje drugiej zmiany (`docs/dane-wersje.md`).
+- Kto czyta zmiany dnia, woła `dayShifts` (0–2 zmiany w kolejności godzin), a nie `days[klucz]`. Kto przenosi dni, bierze `rawDays`.
+- Druga zmiana bez pierwszej staje się pierwszą: przy odczycie w `migrate`, w dokumencie przy najbliższym zapisie dnia (`settle`).
+- Obie zmiany to jedna doba pracownicza, liczona od wcześniejszej. Nadgodziny dobowe biorą sumę godzin, a przerwa między zmianami nie jest odpoczynkiem dobowym. `daysWorked` liczy dzień raz.
+- Pędzel zmienia pierwszą zmianę. Ten sam rodzaj drugi raz zdejmuje tylko pierwszą, gumka czyści cały dzień; po obu jest „Cofnij”. Nieobecność zastępuje obie i zapamiętuje sumę ich godzin (`plannedMin`).
+- Przeniesienie, kopiowanie, zamiana, kopia tygodnia i miesiąca biorą dzień w całości.
+- Okno otwarte bez drugiej zmiany nie zapisuje jej pola, więc nie kasuje zmiany dodanej w tym czasie na innym urządzeniu.
+- Karta czasu i `.ics` mają osobny wiersz albo wydarzenie na każdą zmianę. Import CSV czyta drugi wiersz tej samej daty jako drugą zmianę.
+
+**Ograniczenia i pułapki.** Wspólny czas nakładających się zmian liczy się dwa razy. Cykl i szablon tygodnia niosą tylko jedną zmianę na dzień, a cykl zdejmuje drugą zmianę z dni, które nadpisuje. Etat i zlecenie w jednym grafiku liczą się razem do nadgodzin; osobne rozliczenie wymaga osobnego grafiku. W wąskiej komórce Kalendarza druga zmiana jest tylko kolorem na pasku, a w siatce Grafiku na telefonie widać skróty bez godzin.
+
+**Testy.** `src/lib/shifts/secondShift.test.ts` (zapis, zgodność ze starszą wersją, sumy, przenoszenie, eksporty), `src/components/shifts/DayDialog.test.tsx` (dodanie, usunięcie z „Cofnij”, nakładanie), `src/components/shifts/ShiftMonthGrid.test.tsx` (siatka i tydzień).
+
+**Commit.** Jeszcze bez commita (2026-12-30).
+
 ## Kalendarz — mniej treści nad siatką na telefonie (G-2, 2026-12-11)
 
 - **Co robi.** Przy pustym miesiącu siatka zaczyna się na 390 px ok. 185 px wyżej (widać dwa tygodnie więcej). Warstwy „Terminy · Grafik · Praca · Święta” pokazują liczbę tylko wtedy, gdy jest większa od zera — pusty miesiąc mówi zdanie „W tym miesiącu nie ma terminów…”. Gdy dziś i jutro nie ma zmiany, Pracy ani terminów, zamiast dwóch identycznych kart „Bez zmiany · Brak terminów” jest jedna linijka „Dziś i jutro: bez zmiany w Grafiku i bez terminów.”
@@ -168,7 +191,7 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 
 - **Siatka miesiąca** (`MonthGrid`, `DayCell`): dzień z terminami; dzień z wizytą serwisową albo dostawą ma ikonę kasku z liczbą (np. „2”), a dla czytnika „Praca: 2 wizyty, 1 dostawa”. Tylko odczyt. Przycisk „Dziś” wraca do bieżącego dnia (także gdy wybrany dzień to nie dziś, „Dziś” jest widoczne w miesiącu).
 - **Panel dnia** (`DayPanel`): przełącznik „Lista | Oś godzin” (lista domyślna, wybór zapamiętany w `kaczy.calendar.dayView`). Panel pokazuje zmianę z Grafiku, linię Pracy (wizyty i dostawy), terminy i przycisk pominięcia wystąpienia serii.
-- **Oś godzin** (`DayTimeline`): co najmniej 3 puste godziny z rzędu to jeden przycisk „10:00–17:00 wolne”, który je rozwija; pozostałe wiersze po godzinach od 07:00; pasek zmiany z Grafiku w lewej kolumnie (przerwa jaśniejsza), każdy termin w swojej godzinie z dokładnym czasem. Terminy „cały dzień” nad osią. Stuknięcie w pusty fragment godziny otwiera „Nowy termin” na tę godzinę (K1: `onAddAt` → `DayPanel.onAdd(time)` → `openAdd(day, time)` → `ReminderQuickAddDialog.startTime`); klawiatura ma „Dodaj termin” nad osią, więc te pola są poza kolejnością Tab. Oś na 3 dni i tydzień: `WeekTimeline`, opis w `docs/opis/jakosc.md`.
+- **Oś godzin** (`DayTimeline`): co najmniej 3 puste godziny z rzędu to jeden przycisk „10:00–17:00 wolne”, który je rozwija; pozostałe wiersze po godzinach od 07:00; pasek zmiany z Grafiku w lewej kolumnie (przerwa jaśniejsza), każdy termin w swojej godzinie z dokładnym czasem. Terminy „cały dzień” w pasku nad osią, zwijanym przy wielu (rozdział „Czas trwania terminu i pasek całodniowych”). Stuknięcie w pusty fragment godziny otwiera „Nowy termin” na tę godzinę (K1: `onAddAt` → `DayPanel.onAdd(time)` → `openAdd(day, time)` → `ReminderQuickAddDialog.startTime`); klawiatura ma „Dodaj termin” nad osią, więc te pola są poza kolejnością Tab. Oś na 3 dni i tydzień: `WeekTimeline`, opis w `docs/opis/jakosc.md`.
 - **Dialog terminu** (`ReminderQuickAddDialog`): tytuł, dzień, godzina, powtarzanie, „Do kiedy” przy serii (pusty = bez końca, dzień włącznie, jak w pickerze), „Cały dzień” (termin na 9:00, godziny nie widać). W edycji pole „Dzień” przenosi termin (także serię). Etykieta podaje godzinę i powtarzanie.
 - **Skróty:** Ctrl+Enter (⌘+Enter na Macu) z dowolnego pola okna tworzy notatkę z terminem, a w edycji zapisuje termin. Zwykły Enter w polu tekstu działa jak dotąd. Przycisk ma `aria-keyshortcuts`.
 - **Prognoza serii:** pusty krąg; zapisany termin — pełna kropka. Klik w termin otwiera edycję; Shift+←/→ przesuwa o dzień.
@@ -195,7 +218,7 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 
 - **Znaczniki Pracy są w osobnym module**, który ładuje się leniwie: `useStudyDayMarks` wciąga store Pracy do paczki kalendarza, a nie do startowej. Do gotowości dokumentu kalendarz pokazuje brak znaczników i przelicza się po wczytaniu.
 - **Zakres osi** to co najmniej 7–21 i rozszerza się, gdy zmiana albo termin wychodzi poza przedział (w granicach doby). Pasek zmiany to gradient CSS w każdym wierszu, więc wiersz może rosnąć od wielu terminów bez przesunięć paska.
-- **Oś ma sens tylko dla zmiany** (ma godziny). Przypomnienie zostaje punktem, a nie blokiem. Lista zostaje domyślna, bo tam są eksport `.ics` i opisy prognoz. Przerwa i pasek korzystają z `shiftSpan` / `breakOffset` z `lib/shifts/time.ts`, więc są spójne z eksportem i sumą godzin. Urlop nie ma paska.
+- **Blokiem na osi jest zmiana i termin z czasem trwania.** Termin bez niego zostaje punktem. Lista zostaje domyślna, bo tam są eksport `.ics` i opisy prognoz. Przerwa i pasek korzystają z `shiftSpan` / `breakOffset` z `lib/shifts/time.ts`, więc są spójne z eksportem i sumą godzin. Urlop nie ma paska.
 - **Zmiana czasu:** godzina z przeskoku wiosennego (np. 02:30) jest odrzucana (`composeReminderTimestamp` zwraca `null`), pokazany jest komunikat; przeniesienie na taki dzień nie przesuwa po cichu.
 - **Seria zapisana dawno temu** (>400 kroków wstecz) pokazuje się w bieżącym miesiącu: `expandOccurrences` przewija do `rangeStart`.
 - **Skrót nie zapisuje**, gdy godzina jest niepoprawna, a przy dodawaniu wymaga tytułu.
@@ -402,3 +425,16 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
 - **Gdzie jest.** `DayPanel.tsx` (`shiftNote`), `ReminderCalendarView.tsx` (`shiftLabel` z `src/lib/shifts`).
 - **Jak działa.** Notatka jest tylko do odczytu i pokazuje się także przy wyłączonej warstwie „Grafik”, tak jak sama zmiana. Pusta nie zostawia wiersza.
 - **Testy.** `ReminderCalendarView.shifts.test.tsx`.
+
+## Kalendarz: czas trwania terminu i pasek całodniowych (2026-12-30)
+
+- **Co robi.** Termin z wybranym czasem trwania jest na osi blokiem o wysokości tego czasu, a lista, wydruk i panel dnia pokazują „10:00–11:30”. Nachodzące terminy stoją obok siebie. Terminy „cały dzień” stoją w pasku nad godzinami w osi dnia, 3 dni i tygodnia: do trzech widać wszystkie, przy większej liczbie dwa i „+N”, które rozwija resztę („Zwiń” ją chowa). Dzień bez czasu trwania wygląda jak dotąd.
+- **Gdzie.** `WeekTimeline.tsx`, `DayTimeline.tsx`, `AllDayMore.tsx`, `ReminderChip.tsx` (`stacked`: godziny nad tytułem) w `src/components/calendar/`. Logika: `coveredMinutes` i `foldAllDay` w `src/lib/dayTimeline.ts`, `termLanes` w `src/lib/weekAxis.ts`, `Occurrence.duration` w `src/lib/reminderOccurrences.ts`. Model, okno terminu i `.ics`: `terminy.md`, „Czas trwania terminu”.
+- **Jak działa.**
+  - **Tydzień i 3 dni:** 44 px na godzinę, najmniej 26 px. `termLanes` dzieli kolumnę na pasy tylko w grupie, w której jest termin z czasem trwania. Same punkty układają się jeden pod drugim jak dotąd. Przeciągnięcie zmienia początek, czas trwania zostaje.
+  - **Oś dnia** (panel dnia i Dziś): wiersze normalnie rosną od treści, więc nie da się na nich narysować dokładnej wysokości. Gdy dzień ma termin z czasem trwania, godzina ma stałe 64 px, zwinięty odcinek 44 px, a wszystkie terminy z godziną są w warstwie nad osią. Pole stuknięcia ma co najmniej 44 px, także gdy blok jest niższy.
+  - `coveredMinutes` podaje każdą godzinę, w którą termin wchodzi: poszerza zakres osi i nie pozwala zwinąć tych godzin.
+  - Klik w prognozę serii całodniowej w osi tygodnia prowadzi do zapisanego terminu, jak przy terminach z godziną.
+- **Ograniczenia.** Termin przez północ rysuje się do 24:00; dalszy ciąg nie pokazuje się na osi następnego dnia, ale godziny końca są w opisie. Komórka miesiąca pokazuje sam początek (zakres jest w podpowiedzi). Czasu trwania nie zmienia się przeciąganiem krawędzi. W widoku „Lista” panelu dnia terminy całodniowe dalej stoją między innymi, przy 9:00.
+- **Testy.** `WeekTimeline.test.tsx`, `DayTimeline.test.tsx`, `src/lib/reminderDuration.test.ts`.
+- **Commit.** Niezacommitowane (2026-12-30).

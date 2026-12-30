@@ -1,4 +1,5 @@
-import { dayType, isWorkType, type DayEntry, type ShiftType } from "@/lib/shifts/model";
+import { dayShifts, isWorkType, type DayEntry, type ShiftType } from "@/lib/shifts/model";
+import { dayShiftNotes } from "@/lib/shifts/eveningNudge";
 import { pluralPl } from "@/lib/plural";
 
 /**
@@ -20,16 +21,12 @@ export function countRemindersOn(notes: readonly { reminder: number | null; tras
   return notes.filter((n) => !n.trashed && n.reminder !== null && n.reminder >= start.getTime() && n.reminder < end.getTime()).length;
 }
 
-/** Tekst wiersza. Zmiana: skrót z godzinami albo nazwa nieobecności, z notatką dnia (np. adres); bez wpisu w Grafiku — „wolne”. */
-export function tomorrowLine(entry: DayEntry | undefined, types: readonly ShiftType[], terms: number): string {
-  const type = entry ? types.find((t) => t.id === entry.type) : undefined;
-  let shift = "wolne";
-  if (type) {
-    const t = dayType(type, entry);
-    shift = !isWorkType(t) ? t.name : `${t.short} ${t.start}–${t.end}`;
-  }
-  const parts = [shift];
-  if (entry?.note?.trim()) parts.push(entry.note.trim());
+/** Tekst wiersza. Zmiana (albo dwie): skrót z godzinami albo nazwa nieobecności, z notatką dnia (np. adres); bez wpisu w Grafiku — „wolne”. */
+export function tomorrowLine(entry: DayEntry | undefined, types: readonly ShiftType[], terms: number, second?: DayEntry): string {
+  const day = dayShifts({ days: entry ? { d: entry } : {}, second: second && { d: second } }, new Map(types.map((t) => [t.id, t])), "d");
+  const parts = [day.map(({ type: t }) => (!isWorkType(t) ? t.name : `${t.short} ${t.start}–${t.end}`)).join(" i ") || "wolne"];
+  const note = dayShiftNotes(day) || entry?.note?.trim();
+  if (note) parts.push(note);
   if (terms > 0) parts.push(`${terms} ${pluralPl(terms, ["termin", "terminy", "terminów"])}`);
   return `Jutro: ${parts.join(" · ")}`;
 }

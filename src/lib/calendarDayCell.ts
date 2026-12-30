@@ -1,8 +1,7 @@
-import { format } from "date-fns";
-import { pl } from "date-fns/locale";
+import { dateWeekdayLongY } from "@/lib/dateFormat";
 import { pluralPl } from "@/lib/plural";
 import { shiftLabel } from "@/lib/shifts/eveningNudge";
-import { isWorkType, type ShiftType } from "@/lib/shifts/model";
+import { isWorkType, type DayShiftType, type ShiftType } from "@/lib/shifts/model";
 
 /** Komórka dnia w siatce Kalendarza — czysta logika: opis dla czytnika i pasek zmiany z Grafiku. */
 
@@ -11,7 +10,7 @@ interface DayCellFacts {
   today: boolean;
   holiday?: string;
   /** Zmiana z Grafiku; brak także wtedy, gdy warstwa „Grafik” jest wyłączona. */
-  shift?: ShiftType;
+  shift?: DayShiftType;
   /** Podsumowanie Pracy („2 wizyty, 1 dostawa”). */
   work?: string | null;
   /** Liczba terminów. */
@@ -21,7 +20,7 @@ interface DayCellFacts {
 /** Pełny opis dnia: jedyne miejsce, z którego czytnik ekranu zna nazwę zmiany (pasek i skrót są `aria-hidden`). */
 export function dayCellLabel({ day, today, holiday, shift, work, terms }: DayCellFacts): string {
   return [
-    format(day, "EEEE, d MMMM yyyy", { locale: pl }),
+    dateWeekdayLongY(day, true),
     today && "dziś",
     holiday,
     shift && `zmiana: ${shiftLabel(shift)}`,

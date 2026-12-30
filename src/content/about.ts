@@ -100,6 +100,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Praca: budowa i dziennik",
       items: [
+        "Zysk przy własnym zleceniu: ile zostaje po materiale, dojazdach i innych kosztach oraz ile to wychodzi na godzinę",
         "Logo firmy na górze wycen, protokołów i rozliczeń",
         "Zakres prac z wyceny w protokole odbioru i ostrzeżenie o nieodhaczonej liście przed podpisem",
         "Okno podpisu w języku dokumentu, z kwotą i zakresem, które klient podpisuje",
@@ -183,6 +184,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Terminy i przypomnienia",
       items: [
+        "Czas trwania terminu, na przykład 10:00–11:30",
         "Godzina w terminie także z kropką: „jutro 7.30”, „pt 14.05”",
         "Alarmy telefonu do włączenia od razu przy ustawianiu terminu (aplikacja na Androida)",
         "„Ustaw po zmianie”, gdy termin wypada w pracy",
@@ -196,6 +198,8 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Kalendarz i Grafik",
       items: [
+        "W Grafiku jeden dzień może mieć dwie zmiany, a godziny i zarobek liczą obie",
+        "Termin z czasem trwania jako blok na osi godzin, a wiele terminów całodniowych zwiniętych do „+3”",
         "Podwyżka od wybranego miesiąca: wcześniejsze zostają ze starą stawką",
         "Notatka z Grafiku, na przykład adres budowy, w panelu dnia w Kalendarzu",
         "Karta „Teraz w pracy” z następną zmianą",
@@ -210,6 +214,8 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Ćwiczenia i Długi",
       items: [
+        "Wpisane serie wracają, nawet gdy telefon zamknie aplikację przed zapisem",
+        "Szukanie długu po osobie albo opisie, a długów i faktur także w palecie poleceń",
         "Rekordy i wykres postępu",
         "Prowadzony trening, który można przerwać i wznowić",
         "Posiłek i trening dopisywane do minionych dni",
@@ -219,6 +225,7 @@ export const NEWS: { since?: string; groups: FeatureGroup[] } = {
     {
       title: "Skarbiec, kopie i synchronizacja",
       items: [
+        "Szukanie w treści notatek prywatnych, gdy skarbiec jest odblokowany; zapytanie nigdzie się nie zapisuje",
         "Kopia wszystkich zdjęć i plików w częściach, na nowy telefon",
         "W aplikacji na Androida: codzienna kopia do wybranego folderu, która zostaje po odinstalowaniu",
         "W aplikacji na Androida: „Pobierz pełną kopię” zapisuje plik w telefonie, w miejscu, które wskażesz",
@@ -298,6 +305,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Przypomnienia jednorazowe i serie (co dzień, tydzień, miesiąc, np. pierwszy poniedziałek, od wykonania, względem grafiku), z datą końca",
       "Lista ze szczegółami terminu obok albo kafle, do wyboru na każdym urządzeniu",
       "Akcje na wielu terminach naraz, filtr i historia „Zrobione”",
+      "Czas trwania terminu, od 15 minut albo do wybranej godziny",
       "Wcześniejsze przypomnienie, „Odłóż” i „Odłóż do…”, zakończenie serii, dymek zbiorczy",
       "„Przegapione” i prognoza serii na najbliższe 7 dni",
       "Termin wyłapany z treści notatki jako podpowiedź",
@@ -310,6 +318,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     items: [
       "Miesiąc, dzień i oś godzin z terminem ze stuknięcia w godzinę; agenda miesiąca na telefonie",
       "Przeciąganie terminów, zmiany z grafiku w siatce, polskie święta",
+      "Terminy z czasem trwania jako bloki na osi godzin, całodniowe w pasku nad nią",
       "Wydruk i eksport do .ics",
     ],
   },
@@ -317,6 +326,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Grafik",
     items: [
       "Wiele grafików, rodzaje zmian, cykle i szablony tygodnia, malowanie pędzlem",
+      "Dwie zmiany w jednym dniu",
       "Stawka od wybranego miesiąca, bez przeliczania minionych",
       "Rozliczenie godzin: nadgodziny, dodatek nocny i za 100%, okres rozliczeniowy, niepełny etat",
       "Ostrzeżenia Kodeksu pracy o wolnych niedzielach i limicie nadgodzin",
@@ -331,7 +341,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       "Braki materiału dyktowane głosem — także bez internetu — i jedna lista do hurtowni",
       "Materiał: katalog rur, kształtek, osprzętu i przewodów, zestawy, zużycie, materiał w aucie, punkty w pomieszczeniach",
       "Protokół odbioru z zakresem prac z wyceny i potwierdzenie wykonania jako PDF z podpisem klienta, raport dnia i tygodnia; protokoły, raport, wycena i lista materiału także po niemiecku i angielsku",
-      "Klienci, wyceny jako dokument, w złotych albo w euro, cenniki z jednostką (zł/m², zł/pkt, zł/h), zaliczki i przypomnienia po wycenie; zlecenia własne",
+      "Klienci, wyceny jako dokument, w złotych albo w euro, cenniki z jednostką (zł/m², zł/pkt, zł/h), zaliczki i przypomnienia po wycenie; zlecenia własne z zyskiem widocznym tylko dla Ciebie",
       "Faktury KSeF z kodem QR, z VAT albo bez („zw”), także z rozliczenia budowy, sprawdzenie braków przed wystawieniem, wpłaty, korekty i zaszyfrowany eksport faktur",
       "Analizator planów z PDF, DXF i zdjęć: skala, warstwy, pomiar, trasy rur i przewodów, symbole hydrauliczne i elektryczne, rozpoznawanie opisów (OCR)",
       "Pinezki usterek na planie, porównanie wersji, zestawienie materiałów z kosztami do CSV, eksport PNG i PDF",
@@ -346,7 +356,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     title: "Ćwiczenia",
     items: [
-      "Dziennik treningu: serie, ciężar, serie na czas, własne ćwiczenia, plany dni i prowadzony trening z przerwą, wznawiany po zamknięciu aplikacji",
+      "Dziennik treningu: serie, ciężar, serie na czas, własne ćwiczenia, plany dni i prowadzony trening z przerwą, wznawiany po zamknięciu aplikacji razem z niezapisanymi seriami",
       "Podpowiedź progresji, zapas po serii, rozgrzewka, tydzień lżej, rekordy i szacowany 1RM",
       "Dieta: kalorie i białko, ulubione posiłki, powtórz wczoraj, średnia z 7 dni, cel białka z masy ciała",
       "Odżywki z przypomnieniami, masa ciała z wykresem, eksport CSV i podsumowanie miesiąca",
@@ -356,6 +366,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Długi",
     items: [
       "Pożyczki w obie strony, spłaty, raty i terminy zwrotu z przypomnieniem",
+      "Szukanie po osobie i opisie, także z palety poleceń",
       "Zdjęcie dowodu, ukrywanie kwot, historia z saldem po każdym wpisie",
       "Wiadomość z rozliczeniem albo grzeczne przypomnienie, z numerem konta i BLIK-iem; PDF i CSV",
     ],
@@ -364,6 +375,7 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
     title: "Skarbiec",
     items: [
       "Notatki prywatne szyfrowane hasłem, blokada po czasie i po schowaniu karty",
+      "Szukanie w treści prywatnych przy odblokowanym skarbcu, bez zapisywania zapytania",
       "Odblokowanie biometrią, kod awaryjny do wydruku, szyfrogram do pobrania, naprawa uszkodzonego skarbca",
     ],
   },

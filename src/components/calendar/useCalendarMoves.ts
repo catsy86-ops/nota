@@ -35,6 +35,9 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
       until: note?.reminderRepeatUntil,
       base: note?.reminderBase,
       allDay: note?.reminderAllDay === true,
+      // `null` = zdejmij: usunięcie terminu czyści „Wcześniej” i czas trwania, więc cofnięcie podaje je jawnie.
+      lead: note?.reminderLead ?? null,
+      duration: note?.reminderDuration ?? null,
       // Godzina serii (Z-8.2): bez niej krok przez zmianę czasu liczy się od przesuniętej godziny, nie od 2:30 z serii.
       minutes: note ? seriesMinutes(note) : undefined,
     };
@@ -48,11 +51,10 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-day-key="${dayKey(day)}"]`)?.focus());
   }
 
-  function handleAttach(noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base?: number, until?: number, lead?: number | null) {
+  function handleAttach(noteId: string, reminder: number, repeat: RepeatInput, allDay: boolean, base?: number, until?: number, lead?: number | null, duration?: number | null) {
     const before = previousOf(noteId);
-    const leadBefore = notesById.get(noteId)?.reminderLead ?? null;
-    onSetReminder(noteId, reminder, repeat, undefined, base, allDay, until, lead);
-    toastWithUndo("Zapisano termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until, leadBefore), { icon: "🔔" });
+    onSetReminder(noteId, reminder, repeat, undefined, base, allDay, until, lead, duration);
+    toastWithUndo("Zapisano termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until, before.lead, before.duration), { icon: "🔔" });
   }
 
   /**
@@ -69,7 +71,7 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     if (next === null) onSetReminder(noteId, null, "none", undefined, undefined, undefined, undefined);
     else onSetReminder(noteId, next, repeat, before.day, undefined, before.allDay, before.until);
     // Ostatni termin serii: pominięcie ją kończy — komunikat mówi to wprost, nie jak zwykłe pominięcie.
-    const undo = () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until);
+    const undo = () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until, before.lead, before.duration);
     if (next === null) toastWithUndo("Seria zakończona", undo, { icon: "🏁", rows: [noteId], description: "To był ostatni termin serii." });
     else toastWithUndo("Wystąpienie pominięte", undo, { icon: "⏭️", rows: [noteId] });
     focusDay(new Date(at));
@@ -78,7 +80,7 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
   function handleClear(noteId: string) {
     const before = previousOf(noteId);
     onSetReminder(noteId, null, "none", undefined, undefined, undefined, undefined);
-    toastWithUndo("Usunięto termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until), { icon: "🔕", rows: [noteId] });
+    toastWithUndo("Usunięto termin", () => onSetReminder(noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until, before.lead, before.duration), { icon: "🔕", rows: [noteId] });
     focusDay(selectedDay);
   }
 
@@ -123,7 +125,7 @@ export function useCalendarMoves({ notesById, onSetReminder, month, setMonth, se
     if (!isSameMonth(to, month)) setMonth(new Date(to.getFullYear(), to.getMonth(), 1));
     toastWithUndo(
       `Termin przeniesiony na ${format(to, occ.allDay ? "d MMMM" : "d MMMM, HH:mm", { locale: pl })}`,
-      () => onSetReminder(occ.noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until),
+      () => onSetReminder(occ.noteId, before.reminder, before.repeat, before.day, before.base, before.allDay, before.until, before.lead, before.duration),
       { icon: "📅", description: keepSeries ? "Przesunięte tylko to wystąpienie; seria zostaje." : occ.isSeries ? "Cała seria liczy się od nowego terminu." : undefined },
     );
     focusDay(to);

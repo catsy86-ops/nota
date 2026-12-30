@@ -76,6 +76,9 @@ export function removeKey(def: KeyDef<unknown>): void {
   try { storage()?.removeItem(def.key); } catch { /* bez dostępu */ }
 }
 
+/** Czy pod kluczem coś leży, bez czytania wartości; bez dostępu do pamięci rzuca jak `localStorage`. */
+export const hasStored = (key: string): boolean => localStorage.getItem(key) !== null;
+
 export const registeredKeys = (): readonly KeyDef<unknown>[] => [...registry.values()];
 export const backupKeyNames = (): string[] => registeredKeys().filter((d) => d.backup).map((d) => d.key);
 export const isSensitiveKey = (key: string): boolean => registry.get(key)?.sensitive ?? false;

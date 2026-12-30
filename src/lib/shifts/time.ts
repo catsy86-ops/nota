@@ -51,6 +51,19 @@ export function dstShiftMinutes(type: Pick<ShiftType, "start" | "end">, dayKey: 
   return Math.round((end - start) / 60_000) - (span.to + extraMin - span.from);
 }
 
+/** Wspólny odcinek dwóch zmian tego samego dnia (z odchyleniem), w minutach od północy; `null`, gdy się nie nakładają. */
+export function shiftsOverlap(
+  a: Pick<ShiftType, "start" | "end"> & Pick<DayEntry, "extraMin">,
+  b: Pick<ShiftType, "start" | "end"> & Pick<DayEntry, "extraMin">,
+): { from: number; to: number } | null {
+  const x = shiftSpan(a);
+  const y = shiftSpan(b);
+  if (!x || !y) return null;
+  const from = Math.max(x.from, y.from);
+  const to = Math.min(x.to + (a.extraMin ?? 0), y.to + (b.extraMin ?? 0));
+  return to > from ? { from, to } : null;
+}
+
 type BreakFields = Pick<ShiftType, "start" | "end" | "breakMin" | "breakAt">;
 
 /**

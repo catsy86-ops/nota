@@ -6,6 +6,8 @@
  * formatter can pick the correct variant per locale without changing call sites.
  */
 
+import { pluralRules } from "@/lib/locale";
+
 export type TrashCountdownLocale = "pl" | "en";
 
 type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
@@ -42,16 +44,6 @@ const LABELS: Record<TrashCountdownLocale, LocaleLabels> = {
   },
 };
 
-const pluralCache = new Map<TrashCountdownLocale, Intl.PluralRules>();
-function getPluralRules(locale: TrashCountdownLocale): Intl.PluralRules {
-  let rules = pluralCache.get(locale);
-  if (!rules) {
-    rules = new Intl.PluralRules(locale);
-    pluralCache.set(locale, rules);
-  }
-  return rules;
-}
-
 /** Tekst plakietki na kaflu: pełny opis nie mieści się w dwóch kolumnach telefonu. */
 export const trashCountdownShort = (days: number): string => (days <= 0 ? "dzisiaj" : days === 1 ? "jutro" : `${days} dni`);
 
@@ -64,7 +56,7 @@ export function formatTrashCountdownLabel(days: number, locale: TrashCountdownLo
   if (days <= 0) return labels.today;
   if (days === 1) return labels.tomorrow;
 
-  const category = getPluralRules(locale).select(days) as Intl.LDMLPluralRule;
+  const category = pluralRules(undefined, locale).select(days) as Intl.LDMLPluralRule;
   const template = labels.inDays[category] ?? labels.inDays.other;
   return template.replace("{days}", String(days));
 }

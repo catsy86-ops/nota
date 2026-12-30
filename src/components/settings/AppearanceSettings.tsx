@@ -39,7 +39,8 @@ import { BASE_SORTS } from "@/lib/sortOptions";
 import { HIDEABLE_VIEWS, setViewHidden, useHiddenViews, type HideableView } from "@/lib/hiddenViews";
 import { setBottomSlot, useBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
 import { startViewStore, useStartView, type StartView } from "@/lib/startView";
-import { learnShownStore, useLearnShown, useLearnTrade } from "@/lib/study/tab";
+import { learnShownStore } from "@/lib/study/learnShown";
+import { useLearnShown, useLearnTrade } from "@/lib/study/tab";
 
 const START_VIEW_OPTIONS: { value: StartView; label: string; Icon: typeof Bell }[] = [
   { value: "notes", label: "Notatki", Icon: StickyNote },

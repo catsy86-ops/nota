@@ -6,6 +6,8 @@
  * a puste segmenty (`a//b`, `/a`) są usuwane przy zapisie.
  */
 
+import { compareText } from "@/lib/locale";
+
 export const LABEL_SEP = "/";
 /** Maksymalna głębokość zagnieżdżenia — dalej drzewo w pasku bocznym zrobiłoby się nieczytelne. */
 export const LABEL_MAX_DEPTH = 6;
@@ -78,7 +80,7 @@ export function buildLabelRows(labels: readonly string[]): LabelRow[] {
     const parts = l.split(LABEL_SEP);
     for (let i = 1; i <= parts.length; i++) all.add(parts.slice(0, i).join(LABEL_SEP));
   }
-  const sorted = [...all].sort((a, b) => a.localeCompare(b, "pl"));
+  const sorted = [...all].sort((a, b) => compareText(a, b));
   const rows: LabelRow[] = sorted.map((label) => ({
     label,
     depth: labelDepth(label),
@@ -111,7 +113,7 @@ function treeOrder(a: string, b: string): number {
   const pa = a.split(LABEL_SEP);
   const pb = b.split(LABEL_SEP);
   for (let i = 0; i < Math.min(pa.length, pb.length); i++) {
-    const c = pa[i].localeCompare(pb[i], "pl");
+    const c = compareText(pa[i], pb[i]);
     if (c !== 0) return c;
   }
   return pa.length - pb.length;

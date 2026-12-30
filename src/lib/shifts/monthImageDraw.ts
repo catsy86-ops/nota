@@ -100,20 +100,26 @@ function drawSection(ctx: CanvasRenderingContext2D, layout: MonthImageLayout, p:
       ctx.textAlign = "left";
       ctx.fillText(String(c.day), x + 10, top + 16);
       if (c.label) {
-        const chipW = cell - 28;
         const chipH = 36;
         const cy = top + ROW_H / 2 + 8;
-        ctx.fillStyle = c.color ?? p.empty;
-        ctx.beginPath();
-        // L14: starsze przeglądarki nie mają roundRect — zwykły prostokąt zamiast wyjątku.
-        if (ctx.roundRect) ctx.roundRect(x + 14, cy - chipH / 2, chipW, chipH, 10);
-        else ctx.rect(x + 14, cy - chipH / 2, chipW, chipH);
-        ctx.fill();
-        // Tekst na kafelku z kolorem zmiany idzie w kontrastowy kolor tego kafelka (G0.2), a nie w stałą z palety.
-        ctx.fillStyle = c.color ? shiftInk(c.color) : p.chipInk;
-        ctx.font = `700 18px ${FONT}`;
-        ctx.textAlign = "center";
-        ctx.fillText(fitLabel(ctx, c.label, chipW - 12), x + cell / 2, cy);
+        // Dwie zmiany dnia: dwa węższe kafelki obok siebie, wcześniejsza po lewej.
+        const chips = [{ label: c.label, color: c.color }, ...(c.second ? [c.second] : [])];
+        const gap = 4;
+        const chipW = (cell - 28 - gap * (chips.length - 1)) / chips.length;
+        chips.forEach((chip, n) => {
+          const left = x + 14 + n * (chipW + gap);
+          ctx.fillStyle = chip.color ?? p.empty;
+          ctx.beginPath();
+          // L14: starsze przeglądarki nie mają roundRect — zwykły prostokąt zamiast wyjątku.
+          if (ctx.roundRect) ctx.roundRect(left, cy - chipH / 2, chipW, chipH, 10);
+          else ctx.rect(left, cy - chipH / 2, chipW, chipH);
+          ctx.fill();
+          // Tekst na kafelku z kolorem zmiany idzie w kontrastowy kolor tego kafelka (G0.2), a nie w stałą z palety.
+          ctx.fillStyle = chip.color ? shiftInk(chip.color) : p.chipInk;
+          ctx.font = `700 18px ${FONT}`;
+          ctx.textAlign = "center";
+          ctx.fillText(fitLabel(ctx, chip.label, chipW - (chips.length > 1 ? 6 : 12)), left + chipW / 2, cy);
+        });
       }
     });
   });

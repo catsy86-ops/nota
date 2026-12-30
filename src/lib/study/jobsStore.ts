@@ -52,6 +52,8 @@ export function markQuoteSent(site: string, now: number = Date.now()): boolean {
   if (quoteState(job.doc) !== "draft" && (job.changedAt ?? 0) <= quoteStamp(job.doc)) return false;
   return yJobs.setDoc(site, { sentAt: now });
 }
+/** Inne koszty zlecenia do „Zysku”; `undefined` je zdejmuje. */
+export const setJobOtherCosts = (site: string, amount: number | undefined) => yJobs.setOtherCosts(site, amount);
 export const saveQuoteItem = (site: string, item: QuoteItem) => yJobs.saveItem(site, item);
 export const removeQuoteItem = (site: string, id: string) => yJobs.removeItem(site, id);
 /** Zmiana wyceny, której „Cofnij” oddaje też ważność podpisu klienta. */

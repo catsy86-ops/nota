@@ -1,3 +1,4 @@
+import { compareText } from "@/lib/locale";
 import type { Note } from "@/lib/types/note";
 import { linkTargetsByName } from "@/lib/linkState";
 import { extractWikiLinks } from "@/lib/wikiLinks";
@@ -63,7 +64,7 @@ export function buildGraph(notes: Note[], limit = GRAPH_NODE_LIMIT): NoteGraph {
   const all: GraphNode[] = live
     .filter((n) => degree.has(n.id))
     .map((n) => ({ id: n.id, title: n.title.trim() || "Bez tytułu", degree: degree.get(n.id) ?? 0 }))
-    .sort((x, y) => y.degree - x.degree || x.title.localeCompare(y.title, "pl"));
+    .sort((x, y) => y.degree - x.degree || compareText(x.title, y.title));
   const nodes = all.slice(0, limit);
   const kept = new Set(nodes.map((n) => n.id));
   return {
@@ -127,7 +128,7 @@ export function localGraph(
   }
   const title = (id: string) => byId.get(id)?.title.trim() || "Bez tytułu";
   const ordered = [...dist.keys()].sort((a, b) =>
-    (dist.get(a)! - dist.get(b)!) || ((degree.get(b) ?? 0) - (degree.get(a) ?? 0)) || title(a).localeCompare(title(b), "pl"),
+    (dist.get(a)! - dist.get(b)!) || ((degree.get(b) ?? 0) - (degree.get(a) ?? 0)) || compareText(title(a), title(b)),
   );
   const shown = ordered.slice(0, limit);
   const kept = new Set(shown);

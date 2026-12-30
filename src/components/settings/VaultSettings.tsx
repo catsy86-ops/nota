@@ -98,7 +98,9 @@ export function VaultSettings() {
             <strong className="text-foreground">Co robi.</strong> Tytuł, tekst, lista zadań i etykiety zablokowanej notatki są szyfrowane
             w tej przeglądarce (AES-256-GCM, klucz z hasła przez PBKDF2, 600 000 iteracji). Klucz żyje tylko w pamięci karty i znika po
             zablokowaniu. W bazie, w kopiach zapasowych i w synchronizacji są wyłącznie szyfrogramy. Zablokowane notatki nie biorą udziału
-            w wyszukiwaniu, grafie powiązań, przeglądzie tygodnia, eksporcie do Markdown/HTML ani w palecie poleceń — także po odblokowaniu.
+            w zwykłym wyszukiwaniu, grafie powiązań, przeglądzie tygodnia, eksporcie do Markdown/HTML ani w palecie poleceń — także po
+            odblokowaniu. Ich treść przeszukuje tylko pole w widoku „Prywatne”, widoczne przy odblokowanym skarbcu. Zapytanie i wyniki
+            są wyłącznie w pamięci karty i znikają po zablokowaniu.
           </p>
           <p>
             <strong className="text-foreground">Czego nie robi.</strong>

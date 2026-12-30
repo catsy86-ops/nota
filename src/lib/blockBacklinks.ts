@@ -1,3 +1,4 @@
+import { compareText } from "@/lib/locale";
 import type { Note } from "@/lib/types/note";
 import { blockIdOfHeading, findBlock, listBlockIds } from "@/lib/blockRefs";
 import { wikiTargets, type WikiLinkRef } from "@/lib/wikiLinks";
@@ -40,7 +41,7 @@ export function blockBacklinks(note: Pick<Note, "id" | "title" | "content" | "al
   if (byBlock.size === 0) return [];
   const order = new Map(listBlockIds(note.content).map((id, i) => [id.toLowerCase(), i]));
   return [...byBlock.entries()]
-    .sort(([a], [b]) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity) || a.localeCompare(b, "pl"))
+    .sort(([a], [b]) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity) || compareText(a, b))
     .map(([, { id, refs }]) => {
       const block = findBlock(note.content, id);
       return { id, text: block === null ? null : excerpt(block) || `^${id}`, refs: [...refs.values()] };

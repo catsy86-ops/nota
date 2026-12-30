@@ -66,6 +66,8 @@ export interface Note {
   reminderBase?: number;
   /** Wcześniejsze przypomnienie w minutach przed terminem (Terminy 3.2, `lib/reminderLead.ts`). */
   reminderLead?: number;
+  /** Czas trwania w minutach (`lib/reminderDuration.ts`); brak = sam początek. Czytaj przez `durationOf`. */
+  reminderDuration?: number;
   /** Godzina serii w minutach od północy (T 1.2): kotwica, żeby seria nie dryfowała po zmianie czasu. */
   reminderTime?: number;
   /** S-1 (Skrzynka „Odłóż”): notatka nie jest w Skrzynce do tej chwili (ms). Brak lub minęła = w Skrzynce. */

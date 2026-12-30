@@ -1,7 +1,7 @@
 import { addDays } from "date-fns";
 import { nextOccurrence, ruleOf, type ReminderRepeat, type RepeatRule } from "@/lib/reminderRepeat";
 import { eveningNudgeFor } from "@/lib/shifts/eveningNudge";
-import { dayType, isWorkType, SHIFT_ALARM_DEFAULT_MIN, type ShiftData, type ShiftType } from "@/lib/shifts/model";
+import { dayShifts, isWorkType, secondShiftKey, SHIFT_ALARM_DEFAULT_MIN, type ShiftData, type ShiftType } from "@/lib/shifts/model";
 import { shiftSpan } from "@/lib/shifts/time";
 import { REMINDER_ORDER_DAYS, REMINDER_PROBLEM_DAYS } from "@/lib/study/reminders";
 import { bossEntries, reportDueMinute } from "@/lib/study/reportNudge";
@@ -214,22 +214,20 @@ function shiftEndItems(input: PushInput, now: number): PushItem[] {
   for (let i = -1; i < horizonOf(input); i++) {
     const day = addDays(new Date(now), i);
     const key = dayKeyOf(day.getTime());
-    const entry = shifts.days[key];
-    const base = entry && typesById.get(entry.type);
-    if (!entry || !base || entry.extraMin !== undefined) continue;
-    const t = dayType(base, entry);
-    if (!isWorkType(t)) continue;
-    const span = shiftSpan(t);
-    if (!span) continue;
-    // `to` może przekroczyć dobę (zmiana nocna): dzień początku plus minuty daje właściwą chwilę.
-    const at = wallClock(day, span.to);
-    if (at <= now) continue;
-    out.push({
-      key: pushKey.shiftEnd(key), at,
-      title: `Koniec zmiany: ${t.name}`,
-      body: "Stuknij „Koniec zmiany”, żeby zapisać godzinę końca.",
-      url: "/grafik",
-    });
+    for (const { type: t, entry, second } of dayShifts(shifts, typesById, key)) {
+      if (entry.extraMin !== undefined || !isWorkType(t)) continue;
+      const span = shiftSpan(t);
+      if (!span) continue;
+      // `to` może przekroczyć dobę (zmiana nocna): dzień początku plus minuty daje właściwą chwilę.
+      const at = wallClock(day, span.to);
+      if (at <= now) continue;
+      out.push({
+        key: pushKey.shiftEnd(second ? secondShiftKey(key) : key), at,
+        title: `Koniec zmiany: ${t.name}`,
+        body: "Stuknij „Koniec zmiany”, żeby zapisać godzinę końca.",
+        url: "/grafik",
+      });
+    }
   }
   return out;
 }
@@ -248,23 +246,20 @@ function shiftAlarmItems(input: PushInput, now: number): PushItem[] {
   for (let i = 0; i < horizonOf(input); i++) {
     const day = addDays(new Date(now), i);
     const key = dayKeyOf(day.getTime());
-    const entry = shifts.days[key];
-    const base = entry && typesById.get(entry.type);
-    if (!entry || !base) continue;
-    const t = dayType(base, entry);
-    if (!isWorkType(t)) continue;
-    const span = shiftSpan(t);
-    if (!span) continue;
-    const start = wallClock(day, span.from);
-    const at = start - min * 60_000;
-    if (at <= now) continue;
-    out.push({
-      key: pushKey.shiftAlarm(key), at,
-      title: `Zmiana za ${min} min: ${t.name}`,
-      body: `${t.start}–${t.end}`,
-      url: "/grafik",
-      urgent: true,
-    });
+    for (const { type: t, second } of dayShifts(shifts, typesById, key)) {
+      const span = isWorkType(t) ? shiftSpan(t) : null;
+      if (!span) continue;
+      const start = wallClock(day, span.from);
+      const at = start - min * 60_000;
+      if (at <= now) continue;
+      out.push({
+        key: pushKey.shiftAlarm(second ? secondShiftKey(key) : key), at,
+        title: `Zmiana za ${min} min: ${t.name}`,
+        body: `${t.start}–${t.end}`,
+        url: "/grafik",
+        urgent: true,
+      });
+    }
   }
   return out;
 }
@@ -279,16 +274,14 @@ function eveningItems(input: PushInput, now: number): PushItem[] {
     const day = addDays(new Date(now), i);
     const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime();
     if (at <= now) continue;
-    const nudge = eveningNudgeFor(new Date(at), eveningTime, input.eveningNudged ?? null, shifts.days, typesById);
+    const nudge = eveningNudgeFor(new Date(at), eveningTime, input.eveningNudged ?? null, shifts.days, typesById, shifts.second);
     if (nudge) out.push({ key: pushKey.evening(nudge.forKey), at, title: nudge.title, body: nudge.description ?? "Grafik na jutro.", url: "/grafik" });
   }
   // Dziś była zmiana (2.3): wieczorem przypomnij o wpisie w dzienniku i o podziale godzin, jeśli ich brakuje.
   const todayKey = dayKeyOf(now);
-  const todayEntry = shifts.days[todayKey];
-  const todayBase = todayEntry && typesById.get(todayEntry.type);
   const nowDate = new Date(now);
   const at = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate(), h, m).getTime();
-  if (todayBase && isWorkType(dayType(todayBase, todayEntry)) && at > now) {
+  if (at > now && dayShifts(shifts, typesById, todayKey).some((s) => isWorkType(s.type))) {
     const journalToday = (input.journal ?? []).some((e) => dayKeyOf(e.at) === todayKey);
     const hoursToday = Object.values(input.sites ?? {}).some((c) => c.hours?.some((x) => x.id.slice(0, 10) === todayKey));
     if (!journalToday || !hoursToday) {
@@ -539,12 +532,8 @@ function foldIntoMorning(list: PushItem[], input: PushInput, time: string, quiet
     const dayEnd = wallClock(day, 24 * 60);
     const parts: string[] = [];
     const lines: string[] = [];
-    const entry = input.shifts?.days[key];
-    const shiftBase = entry && typesById.get(entry.type);
-    if (entry && shiftBase) {
-      const t = dayType(shiftBase, entry);
-      if (isWorkType(t)) parts.push(t.start && t.end ? `zmiana ${t.start}–${t.end}` : `zmiana ${t.name}`);
-    }
+    const work = (input.shifts ? dayShifts(input.shifts, typesById, key) : []).filter((s) => isWorkType(s.type));
+    if (work.length) parts.push(`zmiana ${work.map(({ type: t }) => (t.start && t.end ? `${t.start}–${t.end}` : t.name)).join(" i ")}`);
     const notes = list.filter((x) => x.key.startsWith("n:") && !x.key.endsWith(":lead") && x.at >= at && x.at < dayEnd);
     if (notes.length) parts.push(remindersPl(notes.length));
     for (const n of notes) lines.push(`${hm(n.at)} ${n.title}`);

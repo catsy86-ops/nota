@@ -1,5 +1,5 @@
 import { breakOffset, shiftSpan } from "@/lib/shifts/time";
-import { isWorkType, type ShiftType } from "@/lib/shifts/model";
+import { isWorkType, type DayShiftType } from "@/lib/shifts/model";
 
 /**
  * Oś godzin dnia — czysta logika (zakres godzin, paski zmiany w każdej godzinie).
@@ -11,6 +11,8 @@ export interface TimelinePiece {
   from: number;
   to: number;
   work: boolean;
+  /** Kolor drugiej zmiany dnia; brak = kolor, który daje widok. */
+  color?: string;
 }
 
 const DAY_MIN = 24 * 60;
@@ -22,9 +24,11 @@ const DEFAULT_HOUR_TO = 21;
 /**
  * Odcinki zmiany: praca i przerwa (jeśli ma godzinę w zakresie zmiany).
  * Urlop/nieobecność nie ma godzin — zwraca pustą listę. Zmiana przez północ
- * kończy się o północy: część po 24:00 nie mieści się na osi tego dnia.
+ * kończy się o północy: część po 24:00 nie mieści się na osi tego dnia. Druga zmiana dnia ma we własnym kolorze swoje odcinki.
  */
-export function shiftPieces(shift: ShiftType | undefined): TimelinePiece[] {
+export function shiftPieces(shift: DayShiftType | undefined): TimelinePiece[] {
+  const second = shift?.second;
+  if (second) return [...shiftPieces({ ...shift, second: undefined }), ...shiftPieces(second).map((p) => ({ ...p, color: second.color }))];
   if (!shift || !isWorkType(shift)) return [];
   const span = shiftSpan(shift);
   if (!span) return [];
@@ -43,10 +47,10 @@ export function shiftPieces(shift: ShiftType | undefined): TimelinePiece[] {
  * Część zmiany z dnia poprzedniego, która wchodzi w ten dzień po północy (K2.7): nocka 22–6 rysuje się
  * na obu dniach — 22–24 wieczorem, 0–6 rano. Minuty przesunięte do doby tego dnia.
  */
-export function carryPieces(prevShift: ShiftType | undefined): TimelinePiece[] {
+export function carryPieces(prevShift: DayShiftType | undefined): TimelinePiece[] {
   return shiftPieces(prevShift)
     .filter((p) => p.to > DAY_MIN)
-    .map((p) => ({ from: Math.max(0, p.from - DAY_MIN), to: p.to - DAY_MIN, work: p.work }));
+    .map((p) => ({ ...p, from: Math.max(0, p.from - DAY_MIN), to: p.to - DAY_MIN }));
 }
 
 /** Godzina HH:MM dla minut liczonych od północy (także po 24:00 — wtedy wraca na początek doby). */
@@ -72,6 +76,19 @@ export function timelineHours(pieces: TimelinePiece[], minutesOfTerms: number[])
     to = Math.max(to, Math.floor(m / 60) + 1);
   }
   return { from: Math.max(0, from), to: Math.min(24, to) };
+}
+
+/** Początek terminu i każda następna godzina, w którą wchodzi (do północy): z tych minut liczy się zakres osi i zajęte godziny. */
+export function coveredMinutes(start: number, duration = 0): number[] {
+  const out = [start];
+  for (let m = (Math.floor(start / 60) + 1) * 60; m < Math.min(DAY_MIN, start + duration); m += 60) out.push(m);
+  return out;
+}
+
+/** Pasek „cały dzień”: do trzech terminów widać wszystkie, przy większej liczbie dwa i „+N”. */
+export function foldAllDay<T>(items: readonly T[], open: boolean): { shown: readonly T[]; hidden: number } {
+  if (items.length <= 3) return { shown: items, hidden: 0 };
+  return { shown: open ? items : items.slice(0, 2), hidden: items.length - 2 };
 }
 
 /** Od ilu pustych godzin z rzędu oś zwija je do jednego wiersza. Krótsza przerwa zostaje rozpisana. */
@@ -117,7 +134,8 @@ export function hourBackground(pieces: TimelinePiece[], hour: number, color: str
     const a = Math.max(p.from, base) - base;
     const b = Math.min(p.to, base + 60) - base;
     if (b <= a) continue;
-    const css = p.work ? color : `color-mix(in srgb, ${color} 30%, transparent)`;
+    const own = p.color ?? color;
+    const css = p.work ? own : `color-mix(in srgb, ${own} 30%, transparent)`;
     parts.push({ a, b, css });
   }
   if (!parts.length) return undefined;

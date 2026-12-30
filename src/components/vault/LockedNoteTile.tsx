@@ -6,6 +6,7 @@ import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/
 import { format } from "date-fns";
 import { pl } from "date-fns/locale";
 import { colorClasses } from "@/components/ColorPicker";
+import { durationOf } from "@/lib/reminderDuration";
 import { ReminderBadge } from "@/components/ReminderPicker";
 import { useNoteViewActions } from "@/hooks/NoteViewActionsContext";
 import { privateNotes, type VaultPhase } from "@/lib/privateNotes";
@@ -185,7 +186,7 @@ function downloadCiphertext(id: string) {
 
 /** Termin przypomnienia zostaje jawny (decyzja projektowa), tekstu nie ma. */
 function ReminderBadgeSafe({ note }: { note: Note }) {
-  return <ReminderBadge reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} />;
+  return <ReminderBadge reminder={note.reminder} reminderRepeat={note.reminderRepeat} reminderAllDay={note.reminderAllDay} duration={durationOf(note)} />;
 }
 
 function TileBtn({ title, onClick, className, children }: { title: string; onClick: (e: React.MouseEvent) => void; className?: string; children: React.ReactNode }) {

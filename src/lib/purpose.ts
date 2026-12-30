@@ -2,6 +2,9 @@ import type { View } from "@/lib/types/view";
 import { setBottomSlot, type BottomSlotView } from "@/lib/bottomSlot";
 import { setTodayCard } from "@/lib/todayCards";
 import { hiddenViewsStore, isViewShown, type HideableView } from "@/lib/hiddenViews";
+import { isStoreBuild } from "@/lib/native/platform";
+import { startViewStore } from "@/lib/startView";
+import { learnShownStore } from "@/lib/study/learnShown";
 
 /**
  * „Do czego użyjesz NOTEK?” (krok 4.1): odpowiedź z samouczka ustawia działy i dolny pasek. Nie ma własnego zapisu —
@@ -29,6 +32,11 @@ export function applyPurpose(p: Purpose): void {
   // „Trening mózgu” nie pasuje do samej pracy na budowie; wraca, gdy odpowiedź się zmieni.
   if (p === "work") setTodayCard("brainTraining", false);
   else if (before === "work") setTodayCard("brainTraining", true);
+  // Wersja z Google Play jest dla fachowca: „Praca” otwiera się na start i nie pokazuje Nauki.
+  if (isStoreBuild() && (p === "work" || before === "work")) {
+    startViewStore.set(p === "work" ? "study" : "last");
+    learnShownStore.set(p !== "work");
+  }
 }
 
 /** Karta „Gotowe”: gdzie są działy, które zostały. Na telefonie na pasku stoi Dziś i jeden wybrany dział. */

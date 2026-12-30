@@ -1,4 +1,4 @@
-import { dayType, isWorkType, type ShiftData } from "@/lib/shifts/model";
+import { dayShifts, isWorkType, type ShiftData } from "@/lib/shifts/model";
 import { dayKeyOf, shiftKey } from "./report";
 import { entrySiteId } from "./sites";
 import type { JournalEntry } from "./journalEntry";
@@ -24,20 +24,15 @@ const toMinutes = (hhmm: string) => {
 
 /**
  * Minuta dnia, od której przypominamy. Koniec zmiany z Grafiku (z własnymi godzinami dnia),
- * ale tylko zmiany kończącej się tego samego dnia — nocna kończy się jutro, więc godzina stała.
+ * ale tylko zmiany kończącej się tego samego dnia — nocna kończy się jutro, więc godzina stała. Przy dwóch zmianach
+ * liczy się późniejszy koniec, a gdy jedna jest nocna, najwcześniej godzina stała.
  */
 export function reportDueMinute(shifts: ShiftData | null | undefined, key: string): number {
-  const entry = shifts?.days[key];
-  const base = entry && shifts.types.find((t) => t.id === entry.type);
-  if (base) {
-    const t = dayType(base, entry);
-    if (isWorkType(t)) {
-      const start = toMinutes(t.start);
-      const end = toMinutes(t.end);
-      if (end > start) return end;
-    }
-  }
-  return toMinutes(REPORT_NUDGE_FALLBACK);
+  const fallback = toMinutes(REPORT_NUDGE_FALLBACK);
+  const ends = (shifts ? dayShifts(shifts, new Map(shifts.types.map((t) => [t.id, t])), key) : [])
+    .filter((s) => isWorkType(s.type))
+    .map(({ type: t }) => (toMinutes(t.end) > toMinutes(t.start) ? toMinutes(t.end) : fallback));
+  return ends.length > 0 ? Math.max(...ends) : fallback;
 }
 
 /** Wpisy z budów szefa: przypomnienie mówi „wyślij szefowi”, a zlecenia własne do jego raportu nie wchodzą (H3.6). */

@@ -7,7 +7,7 @@ import { noteListTitle } from "@/lib/noteListTitle";
 import { localDayKey } from "@/lib/dayDone";
 import { addDaysToKey, parseDayKey } from "@/lib/week";
 import { useShifts } from "@/lib/shifts";
-import { dayType, type ShiftType } from "@/lib/shifts/model";
+import { dayShifts, dayShiftType } from "@/lib/shifts/model";
 import { carryPieces } from "@/lib/dayTimeline";
 import { cn } from "@/lib/utils";
 import { cardVariant } from "@/components/ui/card";
@@ -43,11 +43,7 @@ export function TodayTimeline({ notes, onOpen }: { notes: Note[]; onOpen: (id: s
     const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
     return expandOccurrences(notes.filter((n) => !n.trashed), start, end);
   }, [notes, key]);
-  const shiftOf = (k: string): ShiftType | undefined => {
-    const entry = shifts.days[k];
-    const base = entry ? shifts.types.find((t) => t.id === entry.type) : undefined;
-    return base ? dayType(base, entry) : undefined;
-  };
+  const shiftOf = (k: string) => dayShiftType(dayShifts(shifts, new Map(shifts.types.map((t) => [t.id, t])), k));
   const prevKey = addDaysToKey(key, -1);
   const shift = shiftOf(key);
   const prevShift = shiftOf(prevKey);

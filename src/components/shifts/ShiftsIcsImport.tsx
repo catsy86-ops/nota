@@ -73,8 +73,8 @@ export function ShiftsIcsImport() {
             <details className="disclosure rounded-control border border-border/60 bg-background">
               <summary className="coarse:min-h-11 cursor-pointer px-2.5 py-1.5 text-xs font-medium">Podgląd dzień po dniu ({plan.preview.length})</summary>
               <ul className="max-h-56 divide-y divide-border/60 overflow-y-auto border-t border-border/60 text-xs">
-                {plan.preview.map((p) => (
-                  <li key={p.key} className="flex items-center justify-between gap-2 px-2.5 py-1.5 tabular-nums">
+                {plan.preview.map((p, i) => (
+                  <li key={i} className="flex items-center justify-between gap-2 px-2.5 py-1.5 tabular-nums">
                     <span className="capitalize">{previewDayLabel(p.key)}</span>
                     <span className="min-w-0 truncate text-muted-foreground">
                       {p.typeName}{p.status === "filled" ? " · pominięty (dzień zajęty)" : ""}

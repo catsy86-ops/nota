@@ -10,7 +10,7 @@ import { pl } from "date-fns/locale";
 import { parseByDay, parseIcs, type IcsEvent } from "@/lib/icsImport";
 import { nthWeekdayOf } from "@/lib/reminderRepeat";
 import { addDaysToKey, parseDayKey } from "@/lib/week";
-import type { DayEntry, ShiftData } from "./model";
+import { isSecondShiftKey, isWorkType, secondShiftKey, type DayEntry, type ShiftData } from "./model";
 
 /** Bez UNTIL i COUNT zdarzenie rozwijamy tylko tyle dni od dziś — cykliczny import nie zalewa grafiku bez końca. */
 export const RECUR_HORIZON_DAYS = 366;
@@ -125,21 +125,23 @@ function byDayKeys(rule: Rule, by: { days: number[]; nth?: number }, start: Date
 
 /**
  * Z kandydatów (dzień → wpis) robi plan: dzień zajęty albo powtórzony w pliku trafia do podglądu
- * jako pominięty. Pierwszy wpis dla dnia wygrywa.
+ * jako pominięty. Pierwszy wpis dla dnia wygrywa; z `twoPerDay` (karta czasu) drugi wiersz tego dnia to druga zmiana.
  */
-export function finishPlan(candidates: Candidate[], data: PlanData, unreadable: number, repeating: number): ShiftImportPlan {
+export function finishPlan(candidates: Candidate[], data: PlanData, unreadable: number, repeating: number, twoPerDay = false): ShiftImportPlan {
+  const workIds = new Set(twoPerDay ? (data.types ?? []).filter(isWorkType).map((t) => t.id) : []);
   const names = new Map((data.types ?? []).map((t) => [t.id, t.name]));
   const changes: Record<string, DayEntry> = {};
   const preview: ShiftImportDay[] = [];
   let skippedFilled = 0;
   for (const { key, entry } of candidates) {
-    const status = data.days[key] || changes[key] ? "filled" : "import";
-    if (status === "import") changes[key] = entry;
+    const asSecond = !!changes[key] && workIds.has(entry.type) && !changes[secondShiftKey(key)];
+    const status = data.days[key] || (changes[key] && !asSecond) ? "filled" : "import";
+    if (status === "import") changes[asSecond ? secondShiftKey(key) : key] = entry;
     else skippedFilled += 1;
     preview.push({ key, typeId: entry.type, typeName: names.get(entry.type) ?? entry.type, status });
   }
   preview.sort((a, b) => a.key.localeCompare(b.key));
-  return { changes, imported: Object.keys(changes).length, skippedFilled, repeating, unreadable, preview };
+  return { changes, imported: Object.keys(changes).filter((k) => !isSecondShiftKey(k)).length, skippedFilled, repeating, unreadable, preview };
 }
 
 export function planShiftsFromIcs(text: string, data: PlanData, typeId: string, now: number = Date.now()): ShiftImportPlan {

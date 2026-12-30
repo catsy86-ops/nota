@@ -16,13 +16,14 @@ import { endOfDay, REPEAT_KIND_LABELS, type RepeatRule } from "@/lib/reminderRep
 import type { AttachReminder, CreateReminder } from "@/lib/reminderWriters";
 import { RepeatRuleExtras, RepeatRuleSelect } from "@/components/RepeatRuleFields";
 import { ReminderLeadChips } from "@/components/ReminderLeadChips";
+import { ReminderDurationField } from "@/components/ReminderDurationField";
 import { NotificationReachHint } from "@/components/NotificationReachHint";
 import { exportChosenReminder } from "@/components/calendar/calendarExport";
 import { ReminderUntilField } from "@/components/ReminderUntilField";
 import type { Note } from "@/hooks/useNotes";
 import { dayKey } from "@/lib/reminderOccurrences";
-import { atWorkingHours, shiftEndFor } from "@/lib/shifts/reminderConflict";
-import type { ShiftType } from "@/lib/shifts";
+import { termConflict } from "@/lib/termConflict";
+import type { DayShiftType } from "@/lib/shifts";
 import { cn } from "@/lib/utils";
 
 /** Najdłuższa fraza powtarzania w słowach: „w pierwszy poniedziałek każdego miesiąca”. */
@@ -62,6 +63,8 @@ export interface ReminderEditTarget {
   until?: number;
   /** Sygnał „Wcześniej” w minutach (T1). */
   lead?: number;
+  /** Czas trwania w minutach. */
+  duration?: number;
 }
 
 /**
@@ -128,7 +131,7 @@ interface ReminderQuickAddDialogProps {
   /** Otwiera notatkę tego terminu (K2.1). Brak = przycisku nie ma. */
   onOpenNote?: (noteId: string) => void;
   /** Zmiana dnia z Grafiku — do ostrzeżenia, gdy termin wypada w czasie pracy (K3.4). */
-  shiftOf?: (key: string) => ShiftType | undefined;
+  shiftOf?: (key: string) => DayShiftType | undefined;
 }
 
 export function ReminderQuickAddDialog({
@@ -147,6 +150,7 @@ export function ReminderQuickAddDialog({
   // Koniec serii jak w `ReminderPicker`: pusty = bez końca, dzień włącznie.
   const [untilText, setUntilText] = useState(() => (edit?.until !== undefined ? dayInputValue(edit.until) : ""));
   const [lead, setLead] = useState(edit?.lead);
+  const [length, setLength] = useState(edit?.duration);
   // Dzień może przesunąć język naturalny („jutro”, „w piątek”) wpisany w pole.
   const [dayOverride, setDayOverride] = useState<Date | null>(null);
   // Ręczna zmiana pola godziny wygrywa z godziną z języka naturalnego („jutro 15:00”) — K0.2.
@@ -175,8 +179,8 @@ export function ReminderQuickAddDialog({
   const timestamp = composeReminderTimestamp(effectiveDay, allDay ? DEFAULT_REMINDER_TIME : effectiveTime);
   const past = isPastReminder(timestamp);
   // K3.4: termin w godzinach zmiany z Grafiku — tylko ostrzeżenie, zapis zostaje dozwolony.
-  const workShift = timestamp !== null && shiftOf ? shiftOf(dayKey(new Date(timestamp))) : undefined;
-  const inWorkHours = timestamp !== null && atWorkingHours(timestamp, workShift);
+  const duration = allDay ? undefined : length;
+  const conflict = timestamp !== null && shiftOf ? termConflict(timestamp, duration, shiftOf) : null;
   const [uy, um, ud] = untilText.split("-").map(Number);
   const until = effectiveRepeat.kind !== "none" && untilText ? endOfDay(new Date(uy, um - 1, ud)) : undefined;
   const untilTooEarly = until !== undefined && timestamp !== null && until < timestamp;
@@ -195,8 +199,8 @@ export function ReminderQuickAddDialog({
 
   /** Ten sam dzień, godzina końca zmiany (nocka kończy się następnego dnia). */
   function moveAfterShift() {
-    const end = timestamp !== null && workShift ? shiftEndFor(timestamp, workShift) : null;
-    if (!end) return;
+    if (!conflict) return;
+    const { end } = conflict;
     setAllDay(false);
     setDayOverride(end);
     setTime(toTimeInputValue(end.getTime()));
@@ -219,6 +223,7 @@ export function ReminderQuickAddDialog({
     setAllDay(false);
     setUntilText("");
     setLead(undefined);
+    setLength(undefined);
     setAttachOpen(false);
     setDayOverride(null);
   }
@@ -228,12 +233,12 @@ export function ReminderQuickAddDialog({
     reset();
   }
 
-  const chosen = (at: number, base?: number) => ({ at, repeat: effectiveRepeat, allDay, until, lead, base });
+  const chosen = (at: number, base?: number) => ({ at, repeat: effectiveRepeat, allDay, until, lead, base, duration });
 
   function handleCreate(toCalendar = false) {
     if (timestamp === null || !title || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    const id = onCreateNote(title, timestamp, effectiveRepeat, allDay, until, lead ?? null);
+    const id = onCreateNote(title, timestamp, effectiveRepeat, allDay, until, lead ?? null, duration ?? null);
     if (toCalendar) exportChosenReminder({ id, title, content: "" }, chosen(timestamp));
     close();
   }
@@ -241,14 +246,14 @@ export function ReminderQuickAddDialog({
   function handleAttach(noteId: string) {
     if (timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onAttachReminder(noteId, timestamp, effectiveRepeat, allDay, undefined, until, lead ?? null);
+    onAttachReminder(noteId, timestamp, effectiveRepeat, allDay, undefined, until, lead ?? null, duration ?? null);
     close();
   }
 
   function handleSaveEdit(toCalendar = false) {
     if (!edit || timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
-    onAttachReminder(edit.noteId, timestamp, effectiveRepeat, allDay, edit.base, until, lead ?? null);
+    onAttachReminder(edit.noteId, timestamp, effectiveRepeat, allDay, edit.base, until, lead ?? null, duration ?? null);
     if (toCalendar && editedNote) exportChosenReminder(editedNote, chosen(timestamp, edit.base));
     close();
   }
@@ -355,6 +360,7 @@ export function ReminderQuickAddDialog({
             <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-4 accent-primary coarse:size-5" />
             Cały dzień
           </label>
+          {!allDay && timestamp !== null && <ReminderDurationField id="quick-add-duration" start={effectiveTime} value={length} onChange={setLength} />}
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             <Repeat className="size-3.5" />
             <span className="sr-only">Powtarzanie</span>
@@ -380,10 +386,10 @@ export function ReminderQuickAddDialog({
           <p className="text-sm text-destructive-ink">Tej godziny nie ma tego dnia — przestawiono zegar (zmiana czasu). Wybierz inną.</p>
         )}
 
-        {inWorkHours && workShift && (
+        {conflict && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="ui-hint min-w-0 flex-1 basis-52">
-              Ten termin wypada w czasie zmiany: {workShift.name} ({workShift.start}–{workShift.end}). Przypomnienie zadzwoni w pracy.
+              {conflict.ringsAtWork ? "Ten termin wypada w czasie zmiany" : "Ten termin zachodzi na zmianę"}: {conflict.shift.name} ({conflict.shift.start}–{conflict.shift.end}).{conflict.ringsAtWork && " Przypomnienie zadzwoni w pracy."}
             </p>
             <Button type="button" variant="outline" size="sm" onClick={moveAfterShift} className="coarse:h-11">Ustaw po zmianie</Button>
           </div>

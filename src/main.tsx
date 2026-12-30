@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import App from "./App.tsx";
 import { applyProtocolLink } from "@/lib/protocolLink";
 import { applyStartView } from "@/lib/startView";
+import { applyStoreStart } from "@/lib/storeStart";
 import "@/lib/inputModality";
 import "./styles/fonts-latin/@fontsource-variable-plus-jakarta-sans-index.css";
 // Cyfry o stałej szerokości (rachunek w Grafiku); `wght.css` bez kursywy.
@@ -86,6 +87,8 @@ if (isPackagedApp() && !isStoreBuild()) window.setTimeout(() => void import("@/l
 
 // Q3.7: `/?link=web+notatnik:…` z protokołu w manifeście → adres w aplikacji, zanim router go przeczyta.
 applyProtocolLink();
+// Nowa instalacja z Google Play zaczyna od Pracy; przed `applyStartView`, bo ustawia dział startowy.
+applyStoreStart();
 // D-1: „Otwieraj na” — goły `/` na początku sesji przechodzi do wybranego działu, zanim router go przeczyta.
 applyStartView();
 createRoot(document.getElementById("root")!).render(<App />);

@@ -90,6 +90,8 @@ export default tseslint.config(
       "src/lib/savedViews.test.ts",
       // Premie: test synchronizacji w dokumencie Yjs (ten sam wzorzec co yShifts).
       "src/lib/shifts/bonus.test.ts",
+      // Druga zmiana dnia: zapis, zgodność ze starszą wersją i scalanie dwóch dokumentów.
+      "src/lib/shifts/secondShift.test.ts",
       // Wiele grafików: rejestr i test izolacji (ten sam dokument Yjs co grafik).
       "src/lib/shifts/schedules.ts",
       "src/lib/shifts/schedules.test.ts",

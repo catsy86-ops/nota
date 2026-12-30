@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { cleanJobMeta, cleanQuoteItem, doneTime, jobSig, QUOTE_ITEMS_MAX, type Job, type JobMeta, type QuoteItem } from "./jobs";
+import { cleanAmount } from "./billing";
 import { toStored } from "@/lib/extraFields";
 import { CONTENT_FIELDS, cleanQuoteDoc, QUOTE_DOC_FIELDS, type QuoteDoc } from "./quoteDoc";
 
@@ -11,7 +12,8 @@ import { CONTENT_FIELDS, cleanQuoteDoc, QUOTE_DOC_FIELDS, type QuoteDoc } from "
  * przepisuje wpis `j` i zgubiłaby nieznane pola, a edycje różnych pól na dwóch telefonach mają się scalać, nie nadpisywać). Dwa telefony
  * dopisujące różne pozycje scalają się bez strat. `f␁budowa␁pole` to status, zakres, termin, marża i wpłata osobno (P6):
  * wpis `j` zapisuje się w całości i zmiana jednego pola cofała inne, zmienione na drugim telefonie. `j` nadal ma wszystkie
- * pola dla starszej wersji, a jego odcisk `sig` mówi, czy to ona zapisała go ostatnia (wtedy ważny jest `j`). Osobno od karty budowy (pieniądze — zasada 4 planu)
+ * pola dla starszej wersji, a jego odcisk `sig` mówi, czy to ona zapisała go ostatnia (wtedy ważny jest `j`). `x␁budowa` to inne koszty
+ * (liczba, tylko do „Zysku”): poza wpisem `j`, żeby jego odcisk się nie zmienił. Osobno od karty budowy (pieniądze — zasada 4 planu)
  * i od `yStudy.ts` (paczka startowa).
  */
 
@@ -46,11 +48,13 @@ export function createYJobs(doc: Y.Doc) {
     const items = new Map<string, QuoteItem[]>();
     const changed = new Map<string, number>();
     const rawDocs = new Map<string, Record<string, unknown>>();
+    const costs = new Map<string, number>();
     for (const [k, v] of map.entries()) {
       const [kind, site, id] = k.split(SEP);
       if (!site || !isId(site)) continue;
       if (kind === "j") { const m = readMeta(site, v); if (m) metas.set(site, m); continue; }
       if (kind === "q") { if (id) rawDocs.set(site, { ...rawDocs.get(site), [id]: v }); continue; }
+      if (kind === "x") { const c = cleanAmount(v); if (c !== undefined) costs.set(site, c); continue; }
       if (kind === "c") { if (typeof v === "number" && Number.isFinite(v) && v > 0) changed.set(site, v); continue; }
       if (kind === "i" && id && isId(id)) {
         const it = cleanQuoteItem(v, id);
@@ -63,7 +67,8 @@ export function createYJobs(doc: Y.Doc) {
       const list = (items.get(site) ?? []).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
       const changedAt = Math.max(meta.changedAt ?? 0, changed.get(site) ?? 0);
       const doc = cleanQuoteDoc(rawDocs.get(site)) ?? undefined;
-      out.set(site, { ...meta, ...(changedAt > 0 ? { changedAt } : {}), items: list, ...(doc ? { doc } : {}) });
+      const otherCosts = costs.get(site);
+      out.set(site, { ...meta, ...(changedAt > 0 ? { changedAt } : {}), items: list, ...(doc ? { doc } : {}), ...(otherCosts !== undefined ? { otherCosts } : {}) });
     }
     snapshot = out;
     return out;
@@ -132,7 +137,17 @@ export function createYJobs(doc: Y.Doc) {
       }
       writeMeta(site, clean, prev);
       if (!prev || marginChanged) map.set(key("q", site, "unitPrices"), true);
+      // Starsza wersja zdejmuje zlecenie bez tego klucza; nowe zlecenie nie może przejąć dawnych kosztów.
+      if (!prev) map.delete(key("x", site));
     }, JOBS_ORIGIN);
+    return true;
+  }
+
+  /** Inne koszty zlecenia; `undefined` je zdejmuje. To nie treść dla klienta, więc podpis zostaje ważny. `false` = zła kwota. */
+  function setOtherCosts(site: string, amount: number | undefined): boolean {
+    const clean = cleanAmount(amount);
+    if (!get(site) || (amount !== undefined && clean === undefined)) return false;
+    doc.transact(() => { if (clean === undefined) map.delete(key("x", site)); else map.set(key("x", site), clean); }, JOBS_ORIGIN);
     return true;
   }
 
@@ -225,6 +240,7 @@ export function createYJobs(doc: Y.Doc) {
     doc.transact(() => {
       map.delete(key("j", site));
       map.delete(key("c", site));
+      map.delete(key("x", site));
       for (const k of [...map.keys()]) if (k.startsWith(key("q", site, "")) || k.startsWith(key("f", site, ""))) map.delete(k);
       for (const i of prev.items) map.delete(key("i", site, i.id));
     }, JOBS_ORIGIN);
@@ -237,6 +253,8 @@ export function createYJobs(doc: Y.Doc) {
     if (!meta) return;
     doc.transact(() => {
       writeMeta(site, meta);
+      const costs = cleanAmount(job.otherCosts);
+      if (costs !== undefined) map.set(key("x", site), costs);
       for (const [f, v] of Object.entries(cleanQuoteDoc(job.doc) ?? {})) map.set(key("q", site, f), v);
       for (const i of job.items) {
         const it = isId(i.id) ? cleanQuoteItem(i, i.id) : null;
@@ -266,6 +284,8 @@ export function createYJobs(doc: Y.Doc) {
         if (!known) writeMeta(site, meta);
         const quote = cleanQuoteDoc((data as Partial<Job>).doc) ?? {};
         const otherCurrency = known && map.get(key("q", site, "currency")) !== (quote as Partial<QuoteDoc>).currency;
+        const costs = cleanAmount((data as Partial<Job>).otherCosts);
+        if (costs !== undefined && !otherCurrency && !map.has(key("x", site))) map.set(key("x", site), costs);
         let changed = false;
         for (const [f, v] of Object.entries(quote)) {
           if (otherCurrency && (f === "deposit" || f === "depositPaid")) continue;
@@ -286,5 +306,5 @@ export function createYJobs(doc: Y.Doc) {
     }, JOBS_ORIGIN);
   }
 
-  return { all, get, subscribe, setMeta, setDoc, undoable, saveItem, removeItem, remove, restore, dump, mergeDump };
+  return { all, get, subscribe, setMeta, setDoc, setOtherCosts, undoable, saveItem, removeItem, remove, restore, dump, mergeDump };
 }

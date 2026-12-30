@@ -1,3 +1,4 @@
+import { decimalText } from "@/lib/locale";
 import { applyAppearanceValues, snapshotAppearance } from "@/lib/appearanceCode";
 import { SKIN_META } from "@/lib/skinGallery";
 import { TEXT_SIZE_STEPS } from "@/lib/textSize";
@@ -129,7 +130,7 @@ export function slotSummary(values: Record<string, string>): string {
   const scheme = skin === "zeszyt" || skin === undefined ? values[APPEARANCE.theme] : (parse(APPEARANCE.skinScheme) as Record<string, string> | undefined)?.[skin as string];
   const parts = [scheme === "dark" ? `${name}, ciemny` : scheme === "light" ? `${name}, jasny` : name];
   const size = parse(APPEARANCE.textSize);
-  if (typeof size === "number" && TEXT_SIZE_STEPS[size] !== undefined && size !== 1) parts.push(`tekst ${String(TEXT_SIZE_STEPS[size]).replace(".", ",")}%`);
+  if (typeof size === "number" && TEXT_SIZE_STEPS[size] !== undefined && size !== 1) parts.push(`tekst ${decimalText(TEXT_SIZE_STEPS[size])}%`);
   if (parse(APPEARANCE.motion) === "reduced") parts.push("bez ruchu");
   return parts.join(" · ");
 }

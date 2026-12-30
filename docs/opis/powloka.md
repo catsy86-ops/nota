@@ -44,7 +44,7 @@ Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan b
 
 ## Telefon — wersja do Google Play (2026-12-30)
 
-- **Co robi.** Ten sam kod daje dwa wydania: plik APK do pobrania i wersję do sklepu (AAB). Wersję ze sklepu aktualizuje Google Play, więc nie pyta GitHuba o nowe wydania. Nie ma w niej karty „Kroki i tętno” ani pogody we wpisach (darmowe Open-Meteo jest tylko niekomercyjne). O dokładne alarmy i wyłączenie oszczędzania baterii użytkownik decyduje na ekranach systemu.
+- **Co robi.** Ten sam kod daje dwa wydania: plik APK do pobrania i wersję do sklepu (AAB). Wersję ze sklepu aktualizuje Google Play, więc nie pyta GitHuba o nowe wydania. Nie ma w niej karty „Kroki i tętno” ani pogody we wpisach (darmowe Open-Meteo jest tylko niekomercyjne). O dokładne alarmy i wyłączenie oszczędzania baterii użytkownik decyduje na ekranach systemu. Nowa instalacja zaczyna od Pracy: Długi, Ćwiczenia i Nauka są schowane, a włącza się je w samouczku albo w Ustawieniach → Wygląd → „Działy na pasku”.
 - **Gdzie jest.** `scripts/apk-local.ps1 -Store`, `vite.config.ts` (`__STORE__`), `src/lib/native/platform.ts` (`isStoreBuild`), `capacitor.config.ts` (`STORE_PLUGINS`), `android/app/src/store/AndroidManifest.xml`, `android/app/build.gradle`, `scripts/apk-policy.mjs` (`STORE_PERMISSIONS`, `STORE_EXPORTED`, `bundleCerts`), `scripts/check-apk.mjs`, `ReliabilityPlugin.java`.
 - **Jak działa.**
   - Wszystko włącza zmienna `NOTKI_STORE=1`, ustawiana przez skrypt. Osobnego wariantu Gradle nie ma, żeby zwykły APK budował się jak dotąd.
@@ -52,8 +52,9 @@ Część opisu technicznego Notatnika (spis: [`opis.md`](../../opis.md)). Stan b
   - Nakładka manifestu usuwa `USE_EXACT_ALARM`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` i uprawnienia zdrowotne, a z `SCHEDULE_EXACT_ALARM` zdejmuje limit wersji Androida. Bez uprawnienia do prośby o baterię wtyczka otwiera listę ustawień.
   - Skrypt oddaje AAB (do wysłania) i APK z tą samą zawartością (do sprawdzenia na telefonie). APK przechodzi kontrolę manifestu (`--store`), AAB kontrolę podpisu i certyfikatu (`--bundle`).
   - `cap-prepare.mjs` wpisuje do strony znacznik `notki-wydanie` (`sklep` albo `plik`); z `-SkipWebBuild` skrypt nie zapakuje strony drugiego wydania.
+  - `applyStoreStart()` (`src/lib/storeStart.ts`, w `main.tsx` przed `applyStartView`) przy pierwszym starcie stosuje odpowiedź „Praca na budowie” (`applyPurpose`), a w tym wydaniu ta odpowiedź ustawia też „Otwieraj na: Praca” i chowa Naukę. Gdy na urządzeniu jest zamknięty samouczek albo własny wybór działów, paska lub startu, nic się nie zmienia, więc aktualizacja starszego APK zachowuje układ. Skarbca nie trzeba chować: kłódka i „Prywatne” pojawiają się dopiero po jego założeniu.
 - **Ograniczenia i pułapki.** Na Androidzie 14 i nowszym dokładne alarmy są na początku wyłączone; bez zgody przypomnienie może się spóźnić. Klucz podpisu trzeba przekazać Google przed pierwszym wydaniem, inaczej sklep nie zaktualizuje aplikacji zainstalowanej z pliku. Budowa do sklepu zmienia pliki wtyczek w `android/`; skrypt przywraca je na końcu (`cap update android`). Folder `dist/` zostaje w wersji sklepowej do następnego builda.
-- **Testy.** `src/test/apkPolicy.test.ts`, `src/lib/native/androidShell.test.ts` (lista wtyczek), `UpdateSettings.store.test.tsx`, `HealthBlock.test.tsx`, `weatherPrefs.test.ts`.
+- **Testy.** `src/test/apkPolicy.test.ts`, `src/lib/native/androidShell.test.ts` (lista wtyczek), `UpdateSettings.store.test.tsx`, `HealthBlock.test.tsx`, `weatherPrefs.test.ts`, `storeStart.test.ts`.
 - **Commit.** Zob. `git log`, 2026-12-30.
 
 ## Telefon — próba APK na emulatorze (Fala 1, 2026-12-12)

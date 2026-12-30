@@ -1,5 +1,6 @@
 import { entryMinutesOn } from "@/lib/shifts";
-import { dayType, isWorkType, type ShiftData } from "@/lib/shifts/model";
+import { dayShifts, isWorkType, type ShiftData } from "@/lib/shifts/model";
+import { dayShiftNotes } from "@/lib/shifts/eveningNudge";
 import { todayShiftDone } from "@/lib/shifts/summary";
 import { formatDayKey, weekKeys } from "@/lib/week";
 import { bookedJobsOn, type Job } from "./jobs";
@@ -17,6 +18,8 @@ import type { SiteCard } from "./sites";
 export interface WeekDay {
   key: string;
   shift: { name: string; short: string; color: string; hours: string | null; minutes: number } | null;
+  /** Druga zmiana dnia; minuty obu są w `shift.minutes`. */
+  second?: { name: string; short: string; color: string; hours: string };
   /** Notatka dnia z Grafiku, np. adres. */
   note: string;
   jobs: { siteId: string; name: string; time: string }[];
@@ -52,10 +55,11 @@ export function weekPlan(day: string, shifts: ShiftData, work: WorkInput | null,
 
   const days = weekKeys(day).map((key): WeekDay => {
     const entry = shifts.days[key];
-    const base = entry && types.get(entry.type);
-    const type = base && dayType(base, entry);
+    const all = dayShifts(shifts, types, key);
+    const type = all[0]?.type;
+    const other = all[1]?.type;
     const working = !!type && isWorkType(type);
-    const minutes = working ? entryMinutesOn(type, entry, key) : 0;
+    const minutes = all.reduce((sum, s) => sum + (isWorkType(s.type) ? entryMinutesOn(s.type, s.entry, key) : 0), 0);
     const sites = work && byDay ? dayHours(byDay.get(key) ?? [], work.sites, minutes, key, dayKeyOf).sites : [];
     const count = (pick: (c: SiteCard) => number) => active.flatMap(([siteId, c]) => { const n = pick(c); return n > 0 ? [{ siteId, name: c.name, count: n }] : []; });
 
@@ -67,7 +71,8 @@ export function weekPlan(day: string, shifts: ShiftData, work: WorkInput | null,
     return {
       key,
       shift: type ? { name: type.name, short: type.short, color: type.color, hours: working ? `${type.start}–${type.end}` : null, minutes } : null,
-      note: entry?.note?.trim() ?? "",
+      ...(other ? { second: { name: other.name, short: other.short, color: other.color, hours: `${other.start}–${other.end}` } } : {}),
+      note: dayShiftNotes(all) || (entry?.note?.trim() ?? ""),
       jobs: work ? bookedJobsOn(key, work.sites, work.jobs) : [],
       deliveries: count((c) => (c.shortages ?? []).filter((s) => s.status === "ordered" && dueDayValue(s.due) === key).length),
       services: count((c) => openServiceCalls(c.service ?? []).filter((s) => s.due === key).length),

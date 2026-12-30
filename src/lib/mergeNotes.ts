@@ -9,7 +9,7 @@ export const MERGE_SEPARATOR = "\n\n---\n\n";
 /** Pola, które scalenie zapisuje w notatce docelowej. Tylko te, które faktycznie się zmieniają. */
 type MergePatch = Partial<Pick<Note,
   "title" | "aliases" | "content" | "checklist" | "labels" | "images" | "attachments" | "priority" | "favorite" | "folderId"
-  | "reminder" | "reminderRepeat" | "reminderRepeatUntil" | "reminderDay" | "reminderAllDay" | "reminderBase" | "reminderLead" | "reminderTime"
+  | "reminder" | "reminderRepeat" | "reminderRepeatUntil" | "reminderDay" | "reminderAllDay" | "reminderBase" | "reminderLead" | "reminderDuration" | "reminderTime"
 >>;
 
 interface MergePlan {
@@ -105,6 +105,7 @@ export function planMerge(notes: readonly Note[], hasChildren: (id: string) => b
       patch.reminderAllDay = withReminder.reminderAllDay;
       patch.reminderBase = withReminder.reminderBase;
       patch.reminderLead = withReminder.reminderLead;
+      patch.reminderDuration = withReminder.reminderDuration;
       patch.reminderTime = withReminder.reminderTime;
     }
   }

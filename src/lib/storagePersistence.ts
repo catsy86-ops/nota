@@ -1,3 +1,5 @@
+import { formatNumber } from "@/lib/locale";
+
 /**
  * There's no backend/cloud — IndexedDB is the only copy of the user's data.
  * Without `persist()`, browsers may silently evict "best-effort" storage
@@ -58,7 +60,7 @@ export function storageWarning(info: StorageInfo): string | null {
  */
 export function documentWarning(bytes: number, limit: number): string | null {
   if (bytes < limit / 2) return null;
-  const mb = (n: number) => `${(n / 1024 / 1024).toLocaleString("pl-PL", { maximumFractionDigits: 1 })} MB`;
+  const mb = (n: number) => `${formatNumber(n / 1024 / 1024, { maximumFractionDigits: 1 })} MB`;
   return bytes < limit
     ? `Same notatki mają ${mb(bytes)}. Od ${mb(limit)} synchronizacja przez przekaźnik może przestać działać. Zrób kopię i opróżnij Kosz.`
     : `Same notatki mają ${mb(bytes)}, a przekaźnik przyjmuje do ${mb(limit)}. Synchronizacja przez przekaźnik może nie działać. Zrób kopię i opróżnij Kosz.`;

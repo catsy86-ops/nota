@@ -1,3 +1,4 @@
+import { clockRange } from "@/lib/reminderDuration";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ import { DayTimeline } from "./DayTimeline";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
 import { REPEAT_KIND_LABELS } from "@/lib/reminderRepeat";
-import { shiftInk, shiftLabel, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
+import { shiftInk, shiftLabel, shiftTextOnCard, type DayShiftType, type ShiftType, isWorkType } from "@/lib/shifts";
 import { DZIEN } from "@/lib/storage/names";
 
 /**
@@ -34,7 +35,7 @@ interface DayPanelProps {
   occurrences: Occurrence[];
   titleOf: (noteId: string) => string;
   /** Zmiana z Grafiku w tym dniu — pokazana nad terminami, żeby „co mam tego dnia” było w jednym miejscu. */
-  shift?: ShiftType;
+  shift?: DayShiftType;
   /** Notatka dnia z Grafiku (często adres budowy); pusta = wiersza nie ma. */
   shiftNote?: string;
   /** Zmiana z poprzedniego dnia — do osi godzin (nocka po północy). */
@@ -140,6 +141,12 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, shiftNote,
           >
             {shift.short}
           </span>
+          {shift.second && (
+            <span aria-hidden className="rounded px-1.5 font-display font-bold text-xs py-0.5"
+            style={{ backgroundColor: shift.second.color, color: shiftInk(shift.second.color) }}>
+              {shift.second.short}
+            </span>
+          )}
           <span><span className="sr-only">Zmiana w Grafiku: </span>{shiftLabel(shift)}</span>
           {onEditShift && (
             <Button
@@ -212,7 +219,7 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, shiftNote,
                   <>
                     <button
                       onClick={() => onOpenSeriesSource(occ)}
-                      aria-label={`Prognoza serii: ${occ.allDay ? "cały dzień" : format(new Date(occ.at), "HH:mm")} ${title.trim() || "Bez tytułu"} — przejdź do najbliższego terminu`}
+                      aria-label={`Prognoza serii: ${occ.allDay ? "cały dzień" : clockRange(occ.at, occ.duration)} ${title.trim() || "Bez tytułu"} — przejdź do najbliższego terminu`}
                       className="group w-full flex items-center gap-2 rounded-field hover:bg-muted/60 transition-colors p-1 -m-1 coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <ReminderChip occurrence={occ} title={title} detailed className="min-w-0 flex-1" />
@@ -231,7 +238,7 @@ export function DayPanel({ day, holiday, occurrences, titleOf, shift, shiftNote,
                       e.preventDefault();
                       onMoveByDays(occ, e.key === "ArrowRight" ? 1 : -1);
                     }}
-                    aria-label={`Edytuj termin: ${occ.allDay ? "cały dzień" : format(new Date(occ.at), "HH:mm")} ${title.trim() || "Bez tytułu"}${occ.repeat.kind !== "none" ? `, powtarza się: ${REPEAT_KIND_LABELS[occ.repeat.kind].toLowerCase()}` : ""}`}
+                    aria-label={`Edytuj termin: ${occ.allDay ? "cały dzień" : clockRange(occ.at, occ.duration)} ${title.trim() || "Bez tytułu"}${occ.repeat.kind !== "none" ? `, powtarza się: ${REPEAT_KIND_LABELS[occ.repeat.kind].toLowerCase()}` : ""}`}
                     aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
                     title="Shift+←/→ — przesuń o dzień"
                     className="group w-full flex items-center gap-2 rounded-field hover:bg-muted/60 transition-colors p-1 -m-1 coarse:min-h-11 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"

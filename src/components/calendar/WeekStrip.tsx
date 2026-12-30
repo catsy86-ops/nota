@@ -5,7 +5,7 @@ import { pl } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, HardHat } from "lucide-react";
 import { studySummary, type StudyDayMarks } from "@/lib/study/calendarMarks";
 import { dayKey, type Occurrence } from "@/lib/reminderOccurrences";
-import { holidayName, shiftInk, shiftLabel, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
+import { holidayName, shiftInk, shiftLabel, shiftTextOnCard, type DayShiftType, isWorkType } from "@/lib/shifts";
 import { addDaysToKey, parseDayKey, weekKeys, weekRangeLabel } from "@/lib/week";
 import { cn } from "@/lib/utils";
 import { calendarDayEdgeClass, dayCellClass, dayNumberClass } from "./dayCellStyles";
@@ -15,7 +15,7 @@ interface WeekStripProps {
   /** Wybrany dzień — jego tydzień pokazuje pasek. */
   day: Date;
   byDay: Map<string, Occurrence[]>;
-  shiftOf: (key: string) => ShiftType | undefined;
+  shiftOf: (key: string) => DayShiftType | undefined;
   /** Tytuł terminu: na komputerze pasek pokazuje tytuł pierwszego, nie samą liczbę (K3.1). */
   titleOf: (noteId: string) => string;
   /** Znaczniki Pracy (wizyty i dostawy) w dniu — jak w komórce miesiąca. */
@@ -107,7 +107,7 @@ export function WeekStrip({ day, byDay, shiftOf, titleOf, studyOf, onSelectDay }
                 {format(d, "EEEEEE", { locale: pl })}
               </span>
               <span aria-hidden className={dayNumberClass({ today: isToday, holiday: !!holiday, inMonth: true })}>{format(d, "d")}</span>
-              <span aria-hidden className="flex items-center gap-1 min-h-4">
+              <span aria-hidden className="flex flex-wrap items-center justify-center gap-1 min-h-4">
                 {shift && (
                   <span
                     className={cn("rounded px-1 font-display font-bold text-2xs leading-4", absence && "border")}
@@ -116,6 +116,11 @@ export function WeekStrip({ day, byDay, shiftOf, titleOf, studyOf, onSelectDay }
                       : { backgroundColor: shift.color, color: shiftInk(shift.color) }}
                   >
                     {shift.short}
+                  </span>
+                )}
+                {shift?.second && (
+                  <span className="rounded px-1 font-display font-bold text-2xs" style={{ backgroundColor: shift.second.color, color: shiftInk(shift.second.color) }}>
+                    {shift.second.short}
                   </span>
                 )}
                 {count > 0 && <span className="text-2xs font-medium tabular-nums text-primary-ink">{count}</span>}

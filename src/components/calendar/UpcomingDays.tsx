@@ -5,7 +5,7 @@ import { addDays, format, startOfDay } from "date-fns";
 import { pl } from "date-fns/locale";
 import { ReminderChip } from "./ReminderChip";
 import { expandOccurrences, groupByDay, dayKey } from "@/lib/reminderOccurrences";
-import { shiftInk, shiftLabel, shiftTextOnCard, type ShiftType, isWorkType } from "@/lib/shifts";
+import { shiftInk, shiftLabel, shiftTextOnCard, type DayShiftType, isWorkType } from "@/lib/shifts";
 import { HardHat } from "lucide-react";
 import { studySummary, type StudyDayMarks } from "@/lib/study/calendarMarks";
 import type { Note } from "@/hooks/useNotes";
@@ -16,7 +16,7 @@ const MAX_ITEMS = 3;
 interface UpcomingDaysProps {
   notes: Note[];
   titleOf: (noteId: string) => string;
-  shiftOf: (key: string) => ShiftType | undefined;
+  shiftOf: (key: string) => DayShiftType | undefined;
   /** Znaczniki Pracy (K3.1): wizyty i dostawy tego dnia. */
   studyOf?: (key: string) => StudyDayMarks | undefined;
   /** Klik w kartę: kalendarz skacze do tego dnia i pokazuje jego panel. */
@@ -83,7 +83,12 @@ export function UpcomingDays({ notes, titleOf, shiftOf, studyOf, onSelectDay }: 
                   >
                     {shift.short}
                   </span>
-                  <span className="min-w-0 truncate"><span className="sr-only">Zmiana w Grafiku: </span>{shiftLabel(shift)}</span>
+                  {shift.second && (
+                    <span aria-hidden className="rounded px-1.5 font-display font-bold text-xs py-0.5" style={{ backgroundColor: shift.second.color, color: shiftInk(shift.second.color) }}>
+                      {shift.second.short}
+                    </span>
+                  )}
+                  <span className={cn("min-w-0", shift.second ? "line-clamp-3" : "truncate")}><span className="sr-only">Zmiana w Grafiku: </span>{shiftLabel(shift)}</span>
                 </>
               ) : (
                 <span className="text-muted-foreground"><span className="sm:hidden">Bez zmiany</span><span className="max-sm:hidden">Bez zmiany w Grafiku</span></span>

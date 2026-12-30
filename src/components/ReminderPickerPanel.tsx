@@ -14,6 +14,8 @@ import { QuickReminderInput } from "@/components/QuickReminderInput";
 import { useShiftPresets } from "@/hooks/useShiftPresets";
 import { leadShort } from "@/lib/reminderLead";
 import { ReminderLeadChips } from "@/components/ReminderLeadChips";
+import { ReminderDurationField } from "@/components/ReminderDurationField";
+import { durationOf, endSuffix } from "@/lib/reminderDuration";
 import { ReminderUntilField } from "@/components/ReminderUntilField";
 import { NotificationReachHint } from "@/components/NotificationReachHint";
 import { exportChosenReminder } from "@/components/calendar/calendarExport";
@@ -34,8 +36,9 @@ export interface ReminderFields {
   /**
    * `until` — koniec serii (koniec dnia) albo `undefined` = bez końca. `allDay` tylko gdy włączony.
    * `lead` — minuty wcześniejszego sygnału albo `undefined` = bez niego.
+   * `duration` — czas trwania w minutach albo `undefined` = bez niego; do wyboru tylko przy zapisanej notatce (`note`).
    */
-  onSet: (timestamp: number | null, repeat: RepeatInput, until?: number, allDay?: boolean, lead?: number) => void;
+  onSet: (timestamp: number | null, repeat: RepeatInput, until?: number, allDay?: boolean, lead?: number, duration?: number) => void;
 }
 
 export interface ReminderPanelProps extends ReminderFields {
@@ -90,6 +93,8 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
   const [repeat, setRepeat] = useState<RepeatRule>(reminderRule ?? { kind: reminderRepeat ?? "none" });
   const [allDay, setAllDay] = useState(reminderAllDay === true);
   const [lead, setLead] = useState<number | undefined>(reminderLead);
+  const [length, setLength] = useState(note && durationOf(note));
+  const duration = allDay ? undefined : length;
   const [untilText, setUntilText] = useState(reminderRepeatUntil !== undefined ? dayInputValue(reminderRepeatUntil) : "");
   const shiftList = useShiftPresets(new Date());
   // F2.2: na telefonie kalendarz pokazuje się po „Wybierz…” albo gdy wybrano dzień spoza chipów.
@@ -137,16 +142,16 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
     if (timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
     if (!allDay) writeLastReminderTime(time);
-    onSet(timestamp, repeat, until, allDay || undefined, lead);
+    onSet(timestamp, repeat, until, allDay || undefined, lead, duration);
     onClose();
-  }, [saveAfterTyping, timestamp, untilTooEarly, repeat, until, allDay, lead, time, onSet, onClose]);
+  }, [saveAfterTyping, timestamp, untilTooEarly, repeat, until, allDay, lead, duration, time, onSet, onClose]);
 
   function handleSave(toCalendar = false) {
     if (timestamp === null || untilTooEarly) return;
     requestNotificationPermissionOnIntent();
     if (!allDay) writeLastReminderTime(time);
-    onSet(timestamp, repeat, until, allDay || undefined, lead);
-    if (toCalendar && note) exportChosenReminder(note, { at: timestamp, repeat, until, allDay, lead });
+    onSet(timestamp, repeat, until, allDay || undefined, lead, duration);
+    if (toCalendar && note) exportChosenReminder(note, { at: timestamp, repeat, until, allDay, lead, duration });
     onClose();
   }
 
@@ -226,6 +231,7 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
                 </Button>
               ))}
             </div>
+            {note && timestamp !== null && <ReminderDurationField id={`${uid}-duration`} start={time} value={length} onChange={setLength} />}
           </div>
         )}
         <div className="flex items-center gap-2">
@@ -249,7 +255,7 @@ export function ReminderPickerPanel({ reminder, reminderRepeat, reminderRule, re
         {/* Wynik przed zapisem: to samo co „Termin” wyżej, ale tuż nad przyciskiem, który to zapisze. */}
         <p aria-live="polite" data-testid="reminder-preview" className="rounded-field border border-dashed border-border/70 bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           {timestamp !== null
-            ? <>Termin: <span className="font-semibold text-foreground">{formatReminderShort(timestamp)}</span>{allDay ? " · cały dzień" : ""}{lead !== undefined ? ` · sygnał ${leadShort(lead)}` : ""}</>
+            ? <>Termin: <span className="font-semibold text-foreground">{formatReminderShort(timestamp)}{endSuffix(timestamp, duration)}</span>{allDay ? " · cały dzień" : ""}{lead !== undefined ? ` · sygnał ${leadShort(lead)}` : ""}</>
             : "Wybierz dzień i godzinę."}
         </p>
         <div className="flex gap-2">

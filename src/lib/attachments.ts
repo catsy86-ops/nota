@@ -1,3 +1,4 @@
+import { decimalText } from "@/lib/locale";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { isNativeShell } from "@/lib/native/platform";
 import { imageStore as defaultStore, isImageRef, type ImageStore } from "@/lib/imageStore";
@@ -53,7 +54,7 @@ export function formatFileSize(bytes: number): string {
   let i = 0;
   while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
   const rounded = Math.round(v * 10) / 10;
-  return `${String(rounded).replace(".", ",")} ${units[i]}`;
+  return `${decimalText(rounded)} ${units[i]}`;
 }
 
 /**

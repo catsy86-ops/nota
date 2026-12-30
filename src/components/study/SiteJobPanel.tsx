@@ -9,7 +9,7 @@ import { QuoteDocPanel } from "./QuoteDocPanel";
 import { QuoteTemplates } from "./QuoteTemplates";
 import { QuoteFromSite } from "./QuoteFromSite";
 import { SiteExtraWorksPanel } from "./SiteExtraWorksPanel";
-import { QuoteVsActualPanel } from "./QuoteVsActualPanel";
+import { JobProfitRow } from "./JobProfitRow";
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { LinkButton } from "@/components/ui/link-button";
@@ -141,7 +141,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
     if (job.doc?.depositPaid !== undefined) { toast.error("Waluty nie można zmienić po wpłacie zaliczki", { description: "Najpierw cofnij wpłatę w „Dokument wyceny”." }); return; }
     if (job.paidAmount !== undefined) { toast.error("Waluty nie można zmienić po wpłacie przy rozliczeniu", { description: "Najpierw wyczyść pole „Wpłacono przy rozliczeniu”." }); return; }
     if (invoiced || invoiceMoney) { toast.error("Waluty nie można zmienić, bo zlecenie ma fakturę w złotych"); return; }
-    const priced = job.items.some((i) => i.price > 0) || job.doc?.deposit !== undefined;
+    const priced = job.items.some((i) => i.price > 0) || job.doc?.deposit !== undefined || job.otherCosts !== undefined;
     const change = undoableQuoteChange(site.id, () => setQuoteDoc(site.id, { currency: next === "EUR" ? "EUR" : undefined }));
     if (!change.result) return;
     // Cena wpisana, ale jeszcze niedodana, mogła przyjść z cennika w złotych.
@@ -457,8 +457,7 @@ export function SiteJobPanel({ site, job, onSign }: { site: SiteInfo; job: Job; 
             )}
           </dl>
 
-          {/* Zużycie i stawka godzinowa są w złotych — z wyceną w euro nie ma czego porównać. */}
-          {!euro && <QuoteVsActualPanel site={site} job={job} />}
+          <JobProfitRow site={site} job={job} journal={journal} />
 
           <QuoteDocPanel siteId={site.id} job={job} signed={signed} onSign={onSign} optionsOpen={optionsOpen} onOptions={setOptionsOpen}
             lang={lang === "pl" ? undefined : DOC_LANG_LABEL[lang]}>

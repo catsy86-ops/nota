@@ -4,7 +4,7 @@ import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, C
 import { FINISH_SHIFT_NOW_EVENT } from "@/lib/shiftCommands";
 import { useShiftNow } from "@/lib/shifts/useShiftNow";
 import { finishShiftNow } from "@/lib/shifts/finishNow";
-import { Ruler, Inbox, StickyNote, Star, Archive, Bell, Trash, Plus, Settings, Calendar, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Dumbbell, RotateCcwClock, Bookmark, Copy, Heading, Hash, Pin, Clock, Camera, PackageSearch, FileText, Link2, FolderInput, Download, ArrowLeft, Folder as FolderIcon, UserRound } from "lucide-react";
+import { Ruler, Inbox, StickyNote, Star, Archive, Bell, Trash, Plus, Settings, Calendar, CalendarRange, BriefcaseBusiness, HardHat, HandCoins, Receipt, Dumbbell, RotateCcwClock, Bookmark, Copy, Heading, Hash, Pin, Clock, Camera, PackageSearch, FileText, Link2, FolderInput, Download, ArrowLeft, Folder as FolderIcon, UserRound } from "lucide-react";
 import type { Note } from "@/hooks/useNotes";
 import { searchNotes, useSearchVersion } from "@/lib/searchNotes";
 import { copyNoteAddress, copyWikiLink } from "@/lib/noteMarkdown";
@@ -25,6 +25,11 @@ import { siteCardUrl } from "@/lib/study/siteLink";
 import { clientUrl } from "@/lib/study/tab";
 import { searchClients } from "@/lib/clients/model";
 import { useClients } from "@/lib/clients/store";
+import { balances, searchPeople } from "@/lib/debts/model";
+import { useDebts } from "@/lib/debts/store";
+import { requestDebtPerson } from "@/lib/debts/focusPerson";
+import { searchInvoices } from "@/lib/ksef/invoiceSearch";
+import { useInvoices } from "@/lib/ksef/invoicesStore";
 import { useWorkSearch, type WorkHit } from "@/lib/study/workSearch";
 import { entrySiteId, foldName } from "@/lib/study/siteKey";
 import { isViewShown, useHiddenViews } from "@/lib/hiddenViews";
@@ -180,18 +185,25 @@ export function CommandPalette({
   // P4.2: pytania quizu bez polskich znaków — wynik otwiera quiz z tematu pytania.
   const studyLists = useStudyLists();
   const questionHits = useMemo(() => searchQuestions(studyLists.questions, search, 5), [studyLists.questions, search]);
+  const hiddenViews = useHiddenViews();
+  // Długi (osoba, opis wpisu) i faktury (numer, nabywca, NIP) — bez kwot; ukryty dział nie pokazuje swoich danych.
+  const debts = useDebts();
+  const debtsShown = isViewShown(hiddenViews, "debts");
+  const debtHits = useMemo(() => (debtsShown && search.trim() ? searchPeople(balances(debts), search).slice(0, 6) : []), [debtsShown, debts, search]);
+  const invoices = useInvoices();
+  const workShown = isViewShown(hiddenViews, "study");
+  const invoiceHits = useMemo(() => (workShown ? searchInvoices(invoices, search).slice(0, 6) : []), [workShown, invoices, search]);
   const shifts = useShifts();
   // G1 planu rozwoju: „Koniec zmiany teraz” z każdego widoku, gdy zmiana trwa albo właśnie się skończyła (jak na Dziś).
   const { current: shiftNowCurrent, ended: shiftNowEnded } = useShiftNow(shifts);
   const finishable = shiftNowCurrent ?? shiftNowEnded;
   const shiftHits = useMemo(() => {
     const types = new Map(shifts.types.map((x) => [x.id, x]));
-    return searchShiftDays(search, shifts.days, types);
+    return searchShiftDays(search, shifts.days, types, undefined, shifts.second);
   }, [shifts, search]);
   const hasForcedHits = matched.length > 0 || sections.length > 0 || settingsHits.length > 0 || shiftHits.length > 0;
 
   // Nawigacja jako dane: ta sama lista rysuje grupę i „Ostatnio użyte”.
-  const hiddenViews = useHiddenViews();
   const navKnown = NAV_ITEMS.map((n) => n.id);
   const [recentCmds, setRecentCmds] = useState<string[]>(() => loadRecentCommands(navKnown));
   const recentNav = recentCmds.map((id) => NAV_ITEMS.find((n) => n.id === id)).filter((n): n is NavItem => n !== undefined && isViewShown(hiddenViews, n.id));
@@ -383,6 +395,29 @@ export function CommandPalette({
                 <UserRound className="size-4 mr-2 text-muted-foreground" />
                 <span className="truncate">Klient: {c.name}</span>
                 {c.phone && <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">{c.phone}</span>}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {debtHits.length > 0 && (
+          <CommandGroup heading="Długi">
+            {debtHits.map(({ person, entry }) => (
+              // `value` z bieżącym zapytaniem, jak w „Pytaniach z Nauki”: trafienie jest już policzone.
+              <CommandItem key={`debt-${person.key}`} value={`dług ${person.key} ${search}`} onSelect={() => run(() => { requestDebtPerson(person.key); onGo("debts"); })}>
+                <HandCoins className="size-4 mr-2 text-muted-foreground" />
+                <span className="truncate">{person.name}</span>
+                {entry && <span className="ml-auto min-w-0 truncate pl-2 text-xs text-muted-foreground">{entry.note}</span>}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
+        {invoiceHits.length > 0 && (
+          <CommandGroup heading="Faktury">
+            {invoiceHits.map((r) => (
+              <CommandItem key={`invoice-${r.id}`} value={`faktura ${r.id} ${search}`} onSelect={() => run(() => navigate(siteDir.some((s) => s.id === r.siteId) ? siteCardUrl(r.siteId) : "/praca"))}>
+                <Receipt className="size-4 mr-2 text-muted-foreground" />
+                <span className="shrink-0">{r.number}</span>
+                <span className="ml-auto min-w-0 truncate pl-2 text-xs text-muted-foreground">{r.invoice.buyer.name}</span>
               </CommandItem>
             ))}
           </CommandGroup>

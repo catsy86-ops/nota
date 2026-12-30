@@ -1,3 +1,4 @@
+import { compareText } from "@/lib/locale";
 import type { Note } from "@/lib/types/note";
 
 export type GroupBy = "none" | "date" | "label" | "folder";
@@ -52,8 +53,6 @@ export function dateBucket(ts: number, now: number): string {
   return "older";
 }
 
-const collator = new Intl.Collator("pl", { sensitivity: "base" });
-
 function push<K, V>(map: Map<K, V[]>, key: K, value: V) {
   const list = map.get(key);
   if (list) list.push(value);
@@ -91,7 +90,7 @@ export function groupNotes(notes: Note[], groupBy: GroupBy, opts: GroupOptions):
     push(buckets, k, n);
   }
   const noneLabel = groupBy === "label" ? "Bez etykiety" : "Bez folderu";
-  const keys = [...buckets.keys()].filter((k) => k !== NONE).sort((a, b) => collator.compare(names.get(a)!, names.get(b)!));
+  const keys = [...buckets.keys()].filter((k) => k !== NONE).sort((a, b) => compareText(names.get(a)!, names.get(b)!, { sensitivity: "base" }));
   if (buckets.has(NONE)) keys.push(NONE);
   return keys.map((k) => ({
     key: k,

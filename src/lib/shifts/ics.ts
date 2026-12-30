@@ -1,5 +1,5 @@
 import { escapeText, foldLine, formatLocal } from "@/lib/icsExport";
-import { dayType, isAbsence, isDayOff, type ShiftData } from "./model";
+import { dayOfEntryKey, dayType, isAbsence, isDayOff, isSecondShiftKey, isWorkType, rawDays, type ShiftData } from "./model";
 import { shiftSpan } from "./time";
 import { MAIN_SCHEDULE_ID } from "./yShifts";
 import { GRAFIK } from "@/lib/storage/names";
@@ -32,7 +32,7 @@ const SEQUENCE_EPOCH = Date.UTC(2020, 0, 1);
 const pad = (n: number) => String(n).padStart(2, "0");
 
 function dateOnly(dayKey: string, plusDays = 0): string {
-  const [y, m, d] = dayKey.split("-").map(Number);
+  const [y, m, d] = dayOfEntryKey(dayKey).split("-").map(Number);
   const t = new Date(y, m - 1, d + plusDays);
   return `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}`;
 }
@@ -41,9 +41,9 @@ function utcStamp(ts: number): string {
   return new Date(ts).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
-/** Dni od `fromKey` włącznie (klucze „RRRR-MM-DD” sortują się jak daty). */
+/** Wpisy od `fromKey` włącznie (klucze „RRRR-MM-DD” sortują się jak daty; druga zmiana dnia ma `secondShiftKey`). */
 export function exportableShiftDays(data: ShiftData, fromKey: string): string[] {
-  return Object.keys(data.days).filter((k) => k >= fromKey).sort();
+  return Object.keys(rawDays(data)).filter((k) => k >= fromKey).sort();
 }
 
 /**
@@ -52,7 +52,8 @@ export function exportableShiftDays(data: ShiftData, fromKey: string): string[] 
  */
 export function cancelledShiftDays(data: ShiftData, exported: string[], fromKey: string): string[] {
   const typeIds = new Set(data.types.map((t) => t.id));
-  return exported.filter((k) => k >= fromKey && !typeIds.has(data.days[k]?.type)).sort();
+  const entries = rawDays(data);
+  return exported.filter((k) => k >= fromKey && !typeIds.has(entries[k]?.type)).sort();
 }
 
 /** Zbiór wyeksportowanych dni po eksporcie od `fromKey`: wcześniejsze zostają, reszta = to, co poszło teraz. */
@@ -62,16 +63,17 @@ export function exportedAfter(prev: string[], sent: string[], fromKey: string): 
 
 export function buildShiftsIcs(data: ShiftData, dayKeys: string[], { alarmMinutes = 60, now = Date.now(), cancelled = [] as string[], uidPrefix = "shift-" } = {}): string {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
+  const entries = rawDays(data);
   const events: string[] = [];
   const sequence = Math.max(0, Math.floor((now - SEQUENCE_EPOCH) / 60_000));
 
   for (const key of dayKeys) {
-    const entry = data.days[key];
+    const entry = entries[key];
     const base = entry && typesById.get(entry.type);
     if (!base) continue;
     const type = dayType(base, entry);
     // Dzień wolny to znacznik w grafiku, nie wydarzenie — kalendarz telefonu go nie dostaje.
-    if (isDayOff(type)) continue;
+    if (isDayOff(type) || (isSecondShiftKey(key) && !isWorkType(type))) continue;
     // SEQUENCE rośnie z każdym eksportem — kalendarze, które znają już ten UID,
     // traktują wpis jako nowszą wersję zamiast go pomijać.
     const lines = ["BEGIN:VEVENT", `UID:${uidPrefix}${key}@notatnik`, `DTSTAMP:${utcStamp(now)}`, `LAST-MODIFIED:${utcStamp(now)}`, `SEQUENCE:${sequence}`];
@@ -84,7 +86,7 @@ export function buildShiftsIcs(data: ShiftData, dayKeys: string[], { alarmMinute
     } else {
       const span = shiftSpan(type);
       if (!span) continue;
-      const [y, m, d] = key.split("-").map(Number);
+      const [y, m, d] = dayOfEntryKey(key).split("-").map(Number);
       const start = new Date(y, m - 1, d, 0, span.from).getTime();
       const end = new Date(y, m - 1, d, 0, span.to + (entry.extraMin ?? 0)).getTime();
       lines.push(`DTSTART:${formatLocal(start)}`, `DTEND:${formatLocal(Math.max(end, start + 60_000))}`, `SUMMARY:${escapeText(`Zmiana: ${type.name}`)}`);

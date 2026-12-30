@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { yjsStore } from "@/lib/yjsStore";
 import { logDiag } from "@/lib/diagnostics";
-import { BONUS_MAX_AMOUNT, MONTH_RE, absenceKindOf, isAbsence, migrate, type AbsenceKind, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftPattern, type ShiftType, type WorkSystem } from "./model";
+import { BONUS_MAX_AMOUNT, MONTH_RE, absenceKindOf, isAbsence, migrate, rawDays, secondShiftKey, type AbsenceKind, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftPattern, type ShiftType, type WorkSystem } from "./model";
 import { applyPattern, patternOverlap } from "./pattern";
 import { planMonthCopy, planPaste, planRangeCopy, planSwap, planTransfer, planWeekCopy, type TransferMode, type WeekCopyPlan } from "./move";
 import { createYShifts, MAIN_SCHEDULE_ID, SHIFTS_SYSTEM_ORIGIN, type DeletedShiftType, type YShifts } from "./yShifts";
@@ -137,7 +137,7 @@ export const useShiftsReady = () => useSyncExternalStore(
 export const setDayShift: YShifts["setDayShift"] = (...args) => yShifts.setDayShift(...args);
 export const setDayEntry: YShifts["setDayEntry"] = (...args) => yShifts.setDayEntry(...args);
 
-/** Poprzednie wartości zmienionych dni (`null` = dzień był pusty) — dla „Cofnij”. */
+/** Poprzednie wartości zmienionych wpisów (`null` = nie było wpisu) — dla „Cofnij”. Klucze jak w dokumencie, także `secondShiftKey`. */
 export type DaysBefore = Record<string, DayEntry | null>;
 
 /** Nakłada cykl; zwraca poprzednie wartości dni, które się zmieniły. */
@@ -153,42 +153,52 @@ function overlapClass(types: ShiftType[]): (entry: DayEntry) => PatternOverlapKi
   };
 }
 
+/** Jak `overlapClass`, ale notatka przy drugiej zmianie też chroni dzień. */
+function overlapClassOf(data: ShiftData): (entry: DayEntry) => PatternOverlapKind | undefined {
+  const classify = overlapClass(data.types);
+  const noted = new Set(Object.entries(data.second ?? {}).filter(([, e]) => e.note).map(([k]) => data.days[k]));
+  return (entry) => classify(entry) ?? (noted.has(entry) ? "note" : undefined);
+}
+
 /**
  * Nakłada cykl. `skipProtected` zostawia dni z nieobecnością i notatką (urlop, L4, notatka)
  * — wtedy cykl nie zjada ich po cichu.
  */
 export function applyPatternToStore(steps: (string | null)[], startKey: string, length: number, anchorKey?: string, skipProtected = false): DaysBefore {
-  const current = yShifts.get().days;
-  const classify = overlapClass(shiftStore.get().types);
+  const { days: current, second } = yShifts.get();
+  const classify = overlapClassOf(yShifts.get());
   const next = applyPattern(current, steps, startKey, length, anchorKey, skipProtected ? (entry) => classify(entry) !== undefined : undefined);
   const changed: DaysBefore = {};
   for (const k of new Set([...Object.keys(current), ...Object.keys(next)])) {
-    if (current[k] !== next[k]) changed[k] = next[k] ?? null;
+    if (current[k] === next[k]) continue;
+    changed[k] = next[k] ?? null;
+    // Cykl ustawia cały dzień: druga zmiana sprzed niego nie zostaje pod nową pierwszą.
+    if (second?.[k]) changed[secondShiftKey(k)] = null;
   }
   return yShifts.writeDays(changed);
 }
 
 /** Ile istniejących dni (urlop, L4, notatki) nałożenie cyklu by zmieniło — do podsumowania przed zatwierdzeniem. */
 export function patternOverlapInStore(steps: (string | null)[], startKey: string, length: number, anchorKey?: string): Partial<Record<PatternOverlapKind, number>> {
-  return patternOverlap(yShifts.get().days, steps, startKey, length, anchorKey ?? startKey, overlapClass(shiftStore.get().types));
+  return patternOverlap(yShifts.get().days, steps, startKey, length, anchorKey ?? startKey, overlapClassOf(yShifts.get()));
 }
 
 /** Kopiuje zmiany miesiąca `fromMonth` na `toMonth` po dniach tygodnia; `null`, gdy nie ma czego kopiować. */
 /** Zamienia dwa zajęte dni miejscami; `null`, gdy któregoś nie ma. */
 export function swapDays(from: string, to: string, todayKey: string): DaysBefore | null {
-  const plan = planSwap(yShifts.get().days, from, to, todayKey);
+  const plan = planSwap(rawDays(yShifts.get()), from, to, todayKey);
   return plan ? yShifts.writeDays(plan.changes) : null;
 }
 
 export function copyMonth(fromMonth: string, toMonth: string, todayKey: string): { before: DaysBefore; copied: number; overwritten: number } | null {
-  const plan = planMonthCopy(yShifts.get().days, fromMonth, toMonth, todayKey);
+  const plan = planMonthCopy(rawDays(yShifts.get()), fromMonth, toMonth, todayKey);
   if (!plan.copied) return null;
   return { before: yShifts.writeDays(plan.changes), copied: plan.copied, overwritten: plan.overwritten };
 }
 
 /** Kopiuje zakres dni od–do na początek `target`; `null`, gdy w zakresie nie ma zmian. */
 export function copyRange(from: string, to: string, target: string, todayKey: string): { before: DaysBefore; copied: number; overwritten: number } | null {
-  const plan = planRangeCopy(yShifts.get().days, from, to, target, todayKey);
+  const plan = planRangeCopy(rawDays(yShifts.get()), from, to, target, todayKey);
   if (!plan.copied) return null;
   return { before: yShifts.writeDays(plan.changes), copied: plan.copied, overwritten: plan.overwritten };
 }
@@ -216,19 +226,19 @@ export const useShiftUndoState = () => {
 
 /** Przenosi albo kopiuje wpis dnia; zwraca poprzednie wartości dni (do „Cofnij”) albo `null`, gdy nic się nie zmieniło. */
 export function transferDay(from: string, to: string, mode: TransferMode, todayKey: string): DaysBefore | null {
-  const plan = planTransfer(yShifts.get().days, from, to, mode, todayKey);
+  const plan = planTransfer(rawDays(yShifts.get()), from, to, mode, todayKey);
   return plan ? yShifts.writeDays(plan) : null;
 }
 
 /** Wkleja wpis ze schowka na dzień; zwraca poprzednie wartości dni albo `null`, gdy dzień ma już taki wpis. */
-export function pasteDay(entry: DayEntry, to: string, todayKey: string): DaysBefore | null {
-  const plan = planPaste(yShifts.get().days, entry, to, todayKey);
+export function pasteDay(entry: DayEntry, to: string, todayKey: string, second?: DayEntry): DaysBefore | null {
+  const plan = planPaste(rawDays(yShifts.get()), entry, to, todayKey, second);
   return plan ? yShifts.writeDays(plan) : null;
 }
 
 /** Kopiuje tydzień z dniem `weekOf` na następny (po potwierdzeniu nadpisań w UI). */
 export function copyWeekToNext(weekOf: string, todayKey: string): { before: DaysBefore; plan: WeekCopyPlan } | null {
-  const plan = planWeekCopy(yShifts.get().days, weekOf, todayKey);
+  const plan = planWeekCopy(rawDays(yShifts.get()), weekOf, todayKey);
   if (plan.copied === 0) return null;
   return { before: yShifts.writeDays(plan.changes), plan };
 }

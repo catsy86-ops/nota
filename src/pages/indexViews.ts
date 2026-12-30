@@ -29,6 +29,8 @@ export const FocusMode = lazyPart(() => import("@/components/FocusMode").then((m
 // Loadery wspólne z nawigacją (`preloadView` przy `pointerdown`), patrz lib/viewPreload.ts.
 export const StudyView = lazy(loadStudyView);
 export const DebtsView = lazy(() => import("@/components/debts/DebtsView").then((m) => ({ default: m.DebtsView })));
+/** Szukanie w treści notatek prywatnych — tylko w widoku „Prywatne”. */
+export const PrivateSearch = lazyPart(() => import("@/components/vault/PrivateSearch").then((m) => ({ default: m.PrivateSearch })));
 export const CanvasView = lazy(() => import("@/components/canvas/CanvasView").then((m) => ({ default: m.CanvasView })));
 export const CwiczeniaView = lazy(() => import("@/components/cwiczenia/CwiczeniaView").then((m) => ({ default: m.CwiczeniaView })));
 // Porządkowanie Skrzynki — okno ładuje się przy pierwszym otwarciu.

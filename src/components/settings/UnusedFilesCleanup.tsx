@@ -1,3 +1,4 @@
+import { decimalText } from "@/lib/locale";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -5,7 +6,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { pluralPl } from "@/lib/plural";
 import { Section } from "./SettingsShared";
 
-const sizeText = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+const sizeText = (bytes: number) => (bytes >= 1024 * 1024 ? `${decimalText((bytes / 1024 / 1024).toFixed(1))} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 const filesPl = (n: number) => `${n} ${pluralPl(n, ["plik", "pliki", "plików"])}`;
 
 /**

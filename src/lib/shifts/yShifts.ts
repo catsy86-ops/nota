@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { BONUS_MAX_PER_DATA, cleanBonus, cleanPaidGross, DEFAULT_LEAVE_DAYS, DEFAULT_PATTERNS, DEFAULT_SHIFT_TYPES, migrate, shiftHours, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftPattern, type ShiftType, type WorkSystem } from "./model";
+import { BONUS_MAX_PER_DATA, cleanBonus, cleanPaidGross, DEFAULT_LEAVE_DAYS, DEFAULT_PATTERNS, DEFAULT_SHIFT_TYPES, dayOfEntryKey, dayType, isWorkType, migrate, secondShiftKey, shiftHours, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftPattern, type ShiftType, type WorkSystem } from "./model";
 import { shiftMinutes } from "./time";
 import { mergeStored } from "@/lib/extraFields";
 
@@ -131,12 +131,28 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
 
   const nextOrder = <T extends { order?: number }>(m: Y.Map<T>) => Math.max(-1, ...objectValues(m).map(orderOf)) + 1;
 
+  /**
+   * Druga zmiana bez pierwszej (pierwszą usunęła starsza wersja) staje się pierwszą. Odczyt robi to samo w pamięci (`migrate`),
+   * a tu, w transakcji zapisu dnia, wyrównuje się dokument.
+   */
+  function settle(dayKey: string): void {
+    const other = secondShiftKey(dayKey);
+    const entry = days.get(other);
+    if (!entry || days.get(dayKey)) return;
+    days.set(dayKey, entry);
+    days.delete(other);
+  }
+
   /** Godziny zmiany, którą urlop zastępuje w tym dniu (`plannedMin`); `undefined`, gdy to nie urlop nad pracą. */
-  function plannedMinutesFor(typeId: string, prev: DayEntry | undefined): number | undefined {
+  function plannedMinutesFor(dayKey: string, typeId: string, prev: DayEntry | undefined): number | undefined {
     const types = get().types;
     if (types.find((t) => t.id === typeId)?.kind !== "absence" || !prev) return undefined;
     const base = types.find((t) => t.id === prev.type);
-    return base && base.kind !== "absence" ? shiftMinutes(base) : undefined;
+    if (!base || base.kind === "absence") return undefined;
+    // Urlop zastępuje cały dzień, więc także drugą zmianę (`setDayShift` ją zdejmuje).
+    const other = days.get(secondShiftKey(dayKey));
+    const otherBase = other && types.find((t) => t.id === other.type);
+    return shiftMinutes(base) + (otherBase && isWorkType(otherBase) ? shiftMinutes(dayType(otherBase, other)) : 0);
   }
 
   /**
@@ -144,40 +160,70 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
    * Zmiana rodzaju zachowuje notatkę i szczegóły dnia (`extraMin`, `offSchedule`, `inLieu`):
    * to, co użytkownik wpisał przy dniu, nie znika przy malowaniu innym pędzlem.
    * Własne godziny (`hours`, `customHours`) i `timeOff` zdejmowane — należą do starego rodzaju.
+   * Druga zmiana: `null` czyści cały dzień, inny rodzaj pracy ją zostawia, a nieobecność i dzień wolny w miejscu pracy
+   * zastępują obie (inaczej w dniu L4 liczyłyby się godziny).
    */
   function setDayShift(dayKey: string, typeId: string | null): void {
     transact(() => {
+      settle(dayKey);
+      const other = secondShiftKey(dayKey);
       const prev = days.get(dayKey);
-      if (!typeId) { if (prev) days.delete(dayKey); return; }
+      if (!typeId) { if (prev) days.delete(dayKey); if (days.has(other)) days.delete(other); return; }
       if (prev?.type === typeId) return;
       const next: DayEntry = { type: typeId };
       if (prev?.note) next.note = prev.note;
       if (prev?.extraMin) next.extraMin = prev.extraMin;
       if (prev?.offSchedule) next.offSchedule = true;
       if (prev?.inLieu) next.inLieu = true;
-      const planned = plannedMinutesFor(typeId, prev);
+      const planned = plannedMinutesFor(dayKey, typeId, prev);
       if (planned) next.plannedMin = planned;
+      const works = (id: string | undefined) => { const t = get().types.find((x) => x.id === id); return !!t && isWorkType(t); };
+      if (days.has(other) && works(prev?.type) && !works(typeId)) days.delete(other);
       days.set(dayKey, mergeStored(next, days.get(dayKey), DAY_KNOWN) as DayEntry);
     });
   }
 
-  /** Zapisuje pełny wpis dnia (rodzaj, notatka, odchylenie); `null` czyści dzień. */
-  function setDayEntry(dayKey: string, entry: DayEntry | null): void {
-    transact(() => { if (entry) days.set(dayKey, mergeStored(entry, days.get(dayKey), DAY_KNOWN) as DayEntry); else days.delete(dayKey); });
+  /**
+   * Zapisuje pełny wpis (rodzaj, notatka, odchylenie); `null` go usuwa. Klucz dnia to pierwsza zmiana, `secondShiftKey` — druga.
+   * `second` zapisuje obie jednym krokiem; bez niego druga zostaje nietknięta, a po usunięciu pierwszej wchodzi na jej miejsce.
+   */
+  function setDayEntry(entryKey: string, entry: DayEntry | null, second?: DayEntry | null): void {
+    const day = dayOfEntryKey(entryKey);
+    const put = (key: string, e: DayEntry | null) => {
+      if (e) days.set(key, mergeStored(e, days.get(key), DAY_KNOWN) as DayEntry);
+      else if (days.has(key)) days.delete(key);
+    };
+    transact(() => {
+      settle(day);
+      put(entryKey, entry);
+      if (second !== undefined) put(secondShiftKey(day), second);
+      settle(day);
+    });
   }
 
   /**
    * Zapisuje zmienione dni z `next` (`null` = wyczyść). Zwraca ich poprzednie
    * wartości — „Cofnij” przywraca tylko te dni, a nie cały grafik, więc nie
-   * kasuje tego, co w międzyczasie przyszło z innego urządzenia.
+   * kasuje tego, co w międzyczasie przyszło z innego urządzenia. Klucze jak w dokumencie: drugą zmianę dnia
+   * podaje się osobno (`secondShiftKey`).
    */
   function writeDays(next: Record<string, DayEntry | null>, origin: string = SHIFTS_ORIGIN): Record<string, DayEntry | null> {
     const before: Record<string, DayEntry | null> = {};
     transact(() => {
+      const touched = new Set(Object.keys(next).map(dayOfEntryKey));
+      touched.forEach(settle);
       for (const [k, entry] of Object.entries(next)) {
         before[k] = days.get(k) ?? null;
         if (entry) days.set(k, entry);
         else days.delete(k);
+      }
+      // Została sama druga zmiana: wchodzi na miejsce pierwszej, a „Cofnij” musi znać oba wpisy.
+      for (const day of touched) {
+        const other = secondShiftKey(day);
+        if (days.get(day) || !days.get(other)) continue;
+        if (!(day in before)) before[day] = null;
+        if (!(other in before)) before[other] = days.get(other) ?? null;
+        settle(day);
       }
     }, origin);
     return before;
@@ -332,6 +378,7 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       data.patterns.forEach((p, i) => patterns.set(p.id, { ...p, order: i }));
       for (const b of data.bonuses ?? []) if (cleanBonus(b)) bonuses.set(b.id, cleanBonus(b) as ShiftBonus);
       for (const [k, e] of Object.entries(data.days)) days.set(k, e);
+      for (const [k, e] of Object.entries(data.second ?? {})) days.set(secondShiftKey(k), e);
       meta.set("hourlyRate", data.hourlyRate);
       meta.set("nightRate", data.nightRate ?? 0);
       meta.set("workSystem", data.workSystem);
@@ -375,7 +422,13 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
         let order = nextOrder(patterns);
         for (const p of data.patterns) if (!patterns.has(p.id)) patterns.set(p.id, { ...p, order: order++ });
       }
-      for (const [k, e] of Object.entries(data.days)) if (!days.has(k)) days.set(k, e);
+      // Druga zmiana wchodzi tylko do dnia wziętego w całości ze źródła albo z tą samą pierwszą — nie do cudzego dnia.
+      const sameDay = new Set<string>();
+      for (const [k, e] of Object.entries(data.days)) {
+        settle(k);
+        if (!days.has(k)) { days.set(k, e); sameDay.add(k); } else if (days.get(k)?.type === e.type) sameDay.add(k);
+      }
+      for (const [k, e] of Object.entries(data.second ?? {})) if (sameDay.has(k) && !days.has(secondShiftKey(k))) days.set(secondShiftKey(k), e);
       for (const b of data.bonuses ?? []) {
         const clean = cleanBonus(b);
         if (clean && !bonuses.has(clean.id) && bonuses.size < BONUS_MAX_PER_DATA) bonuses.set(clean.id, clean);

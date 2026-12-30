@@ -1,5 +1,6 @@
 import type { Note } from "@/lib/types/note";
 import { ruleOf, seriesDay, weekdaysOf, type RepeatRule } from "@/lib/reminderRepeat";
+import { durationOf } from "@/lib/reminderDuration";
 import { isLeadMinutes, leadPhrase } from "@/lib/reminderLead";
 
 /**
@@ -24,8 +25,8 @@ const RRULE: Record<string, string> = {
   biweekly: "FREQ=WEEKLY;INTERVAL=2",
 };
 
-/** Przypomnienie to punkt w czasie; kalendarze źle znoszą zdarzenia zerowej długości. */
-const EVENT_MINUTES = 15;
+/** Termin bez czasu trwania to punkt; kalendarze źle znoszą zdarzenia zerowej długości. */
+export const EVENT_MINUTES = 15;
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
@@ -131,6 +132,7 @@ function dayTrigger(ts: number, lead = 0): string {
 function vevent(note: Note, now: number, start: number, opts: { allDay: boolean; withSeries: boolean; recurrenceId?: number }): string[] {
   const repeat = ruleOf(note);
   const series = opts.withSeries && exportsSeries(note);
+  const duration = durationOf(note);
   const lines = [
     "BEGIN:VEVENT",
     `UID:${note.id}@notatnik`,
@@ -139,9 +141,11 @@ function vevent(note: Note, now: number, start: number, opts: { allDay: boolean;
   if (opts.recurrenceId !== undefined) lines.push(timeProp("RECURRENCE-ID", opts.recurrenceId, opts.allDay));
   lines.push(
     timeProp("DTSTART", start, opts.allDay),
-    timeProp("DTEND", opts.allDay ? endOfAllDay(start) : start + EVENT_MINUTES * 60_000, opts.allDay),
+    timeProp("DTEND", opts.allDay ? endOfAllDay(start) : start + (duration ?? EVENT_MINUTES) * 60_000, opts.allDay),
     `SUMMARY:${escapeText(titleOf(note))}`,
   );
+  // Znacznik wybranego czasu: bez niego import nie odróżni 15 minut z wyboru od zastępczych (`icsImport.ts`).
+  if (duration) lines.push(`X-NOTATNIK-DURATION:${duration}`);
   if (series) {
     // UNTIL musi mieć ten sam typ co DTSTART (RFC 5545): data dla „cały dzień”, lokalny czas inaczej.
     const untilValue = note.reminderRepeatUntil === undefined

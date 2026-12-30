@@ -1,3 +1,4 @@
+import { compareText } from "@/lib/locale";
 import type { Note } from "@/lib/types/note";
 import { comparePropsForSort, type PropDef } from "@/lib/noteProps";
 import { fold, parseSearchQuery, tokenize } from "@/lib/searchQuery";
@@ -89,7 +90,7 @@ function sortRows(rows: Note[], spec: QueryBlockSpec, defs: PropDef[], hasText: 
   const key = fold(spec.sortKey);
   const alias = SORT_ALIASES[key];
   const dir = spec.dir;
-  if (alias === "title") return { rows: [...rows].sort((a, b) => a.title.localeCompare(b.title, "pl", { numeric: true, sensitivity: "base" }) * dir), unknownSort: null };
+  if (alias === "title") return { rows: [...rows].sort((a, b) => compareText(a.title, b.title, { numeric: true, sensitivity: "base" }) * dir), unknownSort: null };
   if (alias === "updated") return { rows: [...rows].sort((a, b) => (a.updatedAt - b.updatedAt) * dir), unknownSort: null };
   if (alias === "created") return { rows: [...rows].sort((a, b) => (a.createdAt - b.createdAt) * dir), unknownSort: null };
   if (alias === "reminder") {

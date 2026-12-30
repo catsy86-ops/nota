@@ -1,3 +1,5 @@
+import { monthLong } from "@/lib/dateFormat";
+import { decimalText } from "@/lib/locale";
 import { bestKg, byTrainingTime, type TrainingEntry } from "@/lib/training/model";
 import type { Meal } from "@/lib/diet/model";
 import type { WeightEntry } from "@/lib/weight/model";
@@ -53,13 +55,12 @@ export function monthFitness(training: readonly TrainingEntry[], meals: readonly
   };
 }
 
-const MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
-const kg = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+const kg = (n: number) => decimalText(Math.round(n * 10) / 10);
 
 /** Tekst do wiadomości; puste części (np. bez diety) pomijane. */
 export function monthFitnessText(m: MonthFitness): string {
   const [y, mm] = m.month.split("-");
-  const name = MONTHS[Number(mm) - 1] ?? m.month;
+  const name = Number(mm) >= 1 && Number(mm) <= 12 ? monthLong(new Date(2000, Number(mm) - 1, 1)) : m.month;
   const lines = [`Ćwiczenia — ${name} ${y}`, `Treningi: ${m.trainingDays} ${m.trainingDays === 1 ? "dzień" : "dni"}`];
   if (m.records > 0) lines.push(`Nowe rekordy: ${m.records}`);
   if (m.dietDays > 0) {

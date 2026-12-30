@@ -1,6 +1,8 @@
 import { readTextFile } from "./readTextFile";
 import type { Note } from "@/lib/types/note";
 import { yjsStore } from "@/lib/yjsStore";
+import { EVENT_MINUTES } from "@/lib/icsExport";
+import { isDurationMinutes } from "@/lib/reminderDuration";
 import { DEFAULT_REMINDER_TIME } from "@/lib/reminderTime";
 import { endOfDay, getNextReminderTime, repeatUpdate, type RepeatKind, type RepeatRule } from "@/lib/reminderRepeat";
 
@@ -25,6 +27,8 @@ export interface IcsEvent {
   /** Surowa reguła RRULE (E3 rozwija wystąpienia w imporcie Grafiku); brak = zdarzenie jednorazowe. */
   rrule?: string;
   allDay: boolean;
+  /** Czas trwania w minutach (`DTEND` albo `DURATION`), krótszy niż doba. */
+  duration?: number;
 }
 
 interface IcsParseResult {
@@ -63,6 +67,28 @@ function parseStart(line: string): { ms: number; allDay: boolean } | null {
   void params;
   if (z) return { ms: Date.UTC(year, month, day, H, M, S), allDay: false };
   return { ms: new Date(year, month, day, H, M, S).getTime(), allDay: false };
+}
+
+/** `DURATION` (RFC 5545) w minutach: „PT1H30M”, „P1DT2H”. */
+function parseDuration(value: string): number | undefined {
+  const m = /^\+?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/i.exec(value.trim());
+  if (!m) return undefined;
+  const [w, d, h, min, s] = m.slice(1).map((v) => Number(v ?? 0));
+  return ((w * 7 + d) * 24 + h) * 60 + min + s / 60;
+}
+
+/**
+ * Czas trwania zdarzenia z godziną. Dłuższe niż doba i zerowe zostaje samym początkiem. Własny plik (`@notatnik`) bez
+ * znacznika ma 15 minut zastępczo, więc to nie jest wybrany czas.
+ */
+function eventDuration(ev: Record<string, string>, endLine: string | null, start: { ms: number; allDay: boolean }): number | undefined {
+  if (start.allDay) return undefined;
+  const end = endLine ? parseStart(endLine) : null;
+  const min = end ? (end.allDay ? undefined : (end.ms - start.ms) / 60_000) : ev.DURATION ? parseDuration(ev.DURATION) : undefined;
+  const rounded = min === undefined ? undefined : Math.round(min);
+  if (!isDurationMinutes(rounded)) return undefined;
+  if (rounded === EVENT_MINUTES && ev.UID?.trim().endsWith("@notatnik") && !ev["X-NOTATNIK-DURATION"]) return undefined;
+  return rounded;
 }
 
 const DAY_CODES = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
@@ -156,8 +182,9 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
   let current: Record<string, string> | null = null;
   let inAlarm = false;
   let startLine: string | null = null;
+  let endLine: string | null = null;
   for (const line of unfold(text)) {
-    if (line === "BEGIN:VEVENT") { current = {}; startLine = null; continue; }
+    if (line === "BEGIN:VEVENT") { current = {}; startLine = null; endLine = null; continue; }
     if (line === "END:VEVENT") {
       if (current) {
         const start = startLine ? parseStart(startLine) : null;
@@ -167,6 +194,7 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
           const rule = parseRepeat(current.RRULE, start.ms);
           const series = opts.keepPast ? { reminder: start.ms } : rule.kind === "none" ? (start.ms >= now ? { reminder: start.ms } : null) : seriesFrom(current.RRULE, rule, start.ms, now);
           if (!series) { current = null; continue; }
+          const duration = eventDuration(current, endLine, start);
           const title = unescapeText(current.SUMMARY ?? "").trim().slice(0, ICS_TITLE_MAX) || "Przypomnienie z kalendarza";
           events.push({
             title,
@@ -177,6 +205,7 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
             ...(rule.kind === "monthly" || rule.kind === "yearly" ? { day: new Date(start.ms).getDate() } : {}),
             rrule: current.RRULE,
             allDay: start.allDay,
+            ...(duration ? { duration } : {}),
           });
         }
       }
@@ -189,8 +218,9 @@ export function parseIcs(text: string, now: number = Date.now(), opts: { keepPas
     if (inAlarm) { if (/^END:VALARM/i.test(line)) inAlarm = false; continue; }
     const name = line.split(/[;:]/)[0].toUpperCase();
     if (name === "DTSTART") { startLine = line; continue; }
+    if (name === "DTEND") { endLine = line; continue; }
     const idx = line.indexOf(":");
-    if (idx > 0 && ["SUMMARY", "DESCRIPTION", "RRULE"].includes(name)) current[name] = line.slice(idx + 1);
+    if (idx > 0 && ["SUMMARY", "DESCRIPTION", "RRULE", "DURATION", "UID", "X-NOTATNIK-DURATION"].includes(name)) current[name] = line.slice(idx + 1);
   }
   return { events, skipped };
 }
@@ -221,6 +251,7 @@ function importIcsEvents(events: IcsEvent[], existing: readonly Note[]): number 
       ...(ev.day !== undefined ? { reminderDay: ev.day } : {}),
       ...(ev.until !== undefined ? { reminderRepeatUntil: ev.until } : {}),
       ...(ev.allDay ? { reminderAllDay: true } : {}),
+      ...(ev.duration ? { reminderDuration: ev.duration } : {}),
       priority: "none",
       images: [],
       checklist: [],

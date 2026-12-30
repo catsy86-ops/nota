@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { format, formatDistanceToNow } from "date-fns";
-import { pl } from "date-fns/locale";
+import { dateDmHm } from "@/lib/dateFormat";
+import { fromNow } from "@/lib/dateFnsLocale";
 import { disablePush, enablePush, pushSupport, sendTestPush } from "@/lib/push/client";
 import { cleanPushToken, DEFAULT_MORNING, DEFAULT_QUIET_HOURS, normalizePushServer, pushPrefs, pushToken, PUSH_TOKEN_MAX, setMorningPlain, setMorningSummary, setPushCategory, setQuietHours, setSnoozeChoice } from "@/lib/push/prefs";
 import { PUSH_CATEGORIES } from "@/lib/push/schedule";
@@ -28,7 +28,7 @@ import { cardVariant } from "@/components/ui/card";
  */
 function droppedText(s: PushSummary): string {
   const cats = PUSH_CATEGORIES.filter((c) => (s.droppedBy?.[c.id] ?? 0) > 0).map((c) => `${c.label.toLowerCase()} (${s.droppedBy?.[c.id]})`);
-  const until = s.horizonEnd ? `Zaplanowane do ${format(s.horizonEnd, "dd.MM HH:mm")}; ` : "";
+  const until = s.horizonEnd ? `Zaplanowane do ${dateDmHm(s.horizonEnd)}; ` : "";
   return `${until}dalsze terminy (${s.dropped}${cats.length ? `: ${cats.join(", ")}` : ""}) dojdą przy kolejnym otwarciu aplikacji.`;
 }
 
@@ -88,7 +88,7 @@ function WebPushSettings() {
     : !last
       ? "Włączone — harmonogram wyśle się za chwilę."
       : last.ok
-        ? `Włączone — zaplanowane terminy: ${last.count ?? 0}, wysłane na serwer ${formatDistanceToNow(last.at, { locale: pl, addSuffix: true })}.`
+        ? `Włączone — zaplanowane terminy: ${last.count ?? 0}, wysłane na serwer ${fromNow(last.at)}.`
         : `Nie udało się wysłać harmonogramu: ${last.error ?? "błąd serwera"}`;
 
   return (
@@ -225,7 +225,7 @@ function NativeAlarmSettings() {
     : !last
       ? "Włączone — alarmy zaplanują się za chwilę."
       : last.ok
-        ? `Włączone — zaplanowane terminy: ${last.count ?? 0}, ${formatDistanceToNow(last.at, { locale: pl, addSuffix: true })}.`
+        ? `Włączone — zaplanowane terminy: ${last.count ?? 0}, ${fromNow(last.at)}.`
         : last.error ?? "Nie udało się zaplanować alarmów.";
 
   return (

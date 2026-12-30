@@ -1,6 +1,6 @@
 import { dayKey } from "@/lib/dayKey";
-import { addDays, format, isSameDay } from "date-fns";
-import { pl } from "date-fns/locale";
+import { addDays, isSameDay } from "date-fns";
+import { dateDMon, timeHm } from "@/lib/dateFormat";
 import { DZIEN } from "@/lib/storage/names";
 /**
  * Składanie terminu przypomnienia z daty i godziny „HH:mm”.
@@ -71,11 +71,11 @@ export function toTimeInputValue(timestamp: number): string {
  */
 export function formatReminderShort(timestamp: number, now: Date = new Date()): string {
   const d = new Date(timestamp);
-  const time = format(d, "HH:mm");
+  const time = timeHm(d);
   if (isSameDay(d, now)) return `dziś, ${time}`;
   if (isSameDay(d, addDays(now, 1))) return `jutro, ${time}`;
   if (isSameDay(d, addDays(now, -1))) return `wczoraj, ${time}`;
-  return format(d, "d MMM, HH:mm", { locale: pl });
+  return `${dateDMon(d)}, ${time}`;
 }
 
 /** Kiedy wraca odłożona notatka: „jutro”, „26 gru”, a przy własnej godzinie „jutro, 08:00”. Odłożenie na dzień to północ. */

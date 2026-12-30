@@ -1,6 +1,6 @@
 import { dayKey } from "@/lib/dayKey";
 import { addDays } from "date-fns";
-import { dayType, isWorkType, type DayEntry, type ShiftType } from "./model";
+import { dayShifts, dayShiftType, isWorkType, type DayEntry, type ShiftType } from "./model";
 import { GRAFIK } from "@/lib/storage/names";
 
 /**
@@ -18,10 +18,17 @@ const TIME = /^(\d{1,2}):(\d{2})$/;
 
 const keyOf = (d: Date) => dayKey(d);
 
-/** Zmiana jako tekst: nazwa nieobecności lub dnia wolnego albo nazwa z godzinami. */
-export function shiftLabel(shift: Pick<ShiftType, "kind" | "dayOff" | "name" | "start" | "end">): string {
-  return !isWorkType(shift) ? shift.name : `${shift.name} ${shift.start}–${shift.end}`;
+type LabelFields = Pick<ShiftType, "kind" | "dayOff" | "name" | "start" | "end">;
+
+/** Zmiana jako tekst: nazwa nieobecności lub dnia wolnego albo nazwa z godzinami. Dzień z dwiema (`dayShiftType`) podaje obie. */
+export function shiftLabel(shift: LabelFields & { second?: LabelFields }): string {
+  const own = !isWorkType(shift) ? shift.name : `${shift.name} ${shift.start}–${shift.end}`;
+  return shift.second ? `${own} i ${shiftLabel(shift.second)}` : own;
 }
+
+/** Notatki obu zmian dnia w jednym tekście. */
+export const dayShiftNotes = (shifts: readonly { entry: Pick<DayEntry, "note"> }[]): string =>
+  shifts.map((s) => s.entry.note?.trim()).filter(Boolean).join(" · ");
 
 export function readEveningNudgeTime(): string | null {
   try {
@@ -54,6 +61,7 @@ export function eveningNudgeFor(
   lastNudgedFor: string | null,
   days: Record<string, DayEntry>,
   typesById: Map<string, ShiftType>,
+  second?: Record<string, DayEntry>,
 ): EveningNudge | null {
   const m = time ? TIME.exec(time) : null;
   if (!m) return null;
@@ -62,13 +70,12 @@ export function eveningNudgeFor(
   const forKey = keyOf(addDays(now, 1));
   if (lastNudgedFor === forKey) return null;
 
-  const entry = days[forKey];
-  const base = entry && typesById.get(entry.type);
-  if (!base) return null;
-  const type = dayType(base, entry);
+  const shifts = dayShifts({ days, second }, typesById, forKey);
+  const type = dayShiftType(shifts);
+  if (!type) return null;
   return {
     forKey,
     title: `Jutro: ${shiftLabel(type)}`,
-    description: entry.note || undefined,
+    description: dayShiftNotes(shifts) || undefined,
   };
 }

@@ -1,6 +1,6 @@
 import { dateMonthYear } from "@/lib/dateFormat";
 import { formatDayKey } from "@/lib/week";
-import type { ShiftData } from "./model";
+import { dayShifts, type ShiftData } from "./model";
 import { monthSummary } from "./summary";
 import { formatMoney } from "./time";
 
@@ -16,6 +16,8 @@ export interface MonthImageCell {
   label: string;
   /** Kolor rodzaju zmiany; `null` gdy brak. */
   color: string | null;
+  /** Druga zmiana tego dnia: obraz dzieli kafelek na dwie połowy. */
+  second?: { label: string; color: string };
   /** Dzisiejszy dzień — obraz stawia na nim znacznik (G4.7). */
   today: boolean;
 }
@@ -57,11 +59,12 @@ export function monthImageLayout(data: ShiftData, year: number, month: number, t
   const isThisMonth = today.getFullYear() === year && today.getMonth() === month;
   const cells: MonthImageCell[] = Array.from({ length: lead }, () => ({ day: null, label: "", color: null, today: false }));
   const usedTypes = new Set<string>();
+  const typesById = new Map(data.types.map((t) => [t.id, t]));
   for (let d = 1; d <= count; d++) {
-    const entry = data.days[formatDayKey(new Date(year, month, d))];
-    const type = entry ? data.types.find((t) => t.id === entry.type) : undefined;
-    if (type) usedTypes.add(type.id);
-    cells.push({ day: d, label: type?.short ?? "", color: type?.color ?? null, today: isThisMonth && d === today.getDate() });
+    const [first, other] = dayShifts(data, typesById, formatDayKey(new Date(year, month, d))).map((s) => s.type);
+    if (first) usedTypes.add(first.id);
+    if (other) usedTypes.add(other.id);
+    cells.push({ day: d, label: first?.short ?? "", color: first?.color ?? null, ...(other ? { second: { label: other.short, color: other.color } } : {}), today: isThisMonth && d === today.getDate() });
   }
   while (cells.length % 7) cells.push({ day: null, label: "", color: null, today: false });
   const weeks: MonthImageCell[][] = [];

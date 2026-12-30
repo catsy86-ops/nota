@@ -11,7 +11,8 @@ import { REMINDER_FIELDS } from "@/lib/reminderSpec";
  */
 
 /** Wszystkie pola przypomnienia — migawka do cofnięcia musi objąć każde, które akcja może zmienić lub wyczyścić. */
-export type ReminderFields = Pick<Note, (typeof REMINDER_FIELDS)[number]>;
+const SNAPSHOT_FIELDS = [...REMINDER_FIELDS, "reminderDuration"] as const;
+export type ReminderFields = Pick<Note, (typeof SNAPSHOT_FIELDS)[number]>;
 
 import type { SnoozeKind } from "@/lib/snoozeChoice";
 
@@ -27,7 +28,7 @@ interface ReminderUpdate {
 export function reminderFields(note: Note): ReminderFields {
   // Jawne `undefined` też trafia do migawki: przy cofnięciu czyści pole, które akcja dodała (`mergeSpec`).
   const out: Record<string, unknown> = {};
-  for (const f of REMINDER_FIELDS) out[f] = note[f];
+  for (const f of SNAPSHOT_FIELDS) out[f] = note[f];
   return out as ReminderFields;
 }
 

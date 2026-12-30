@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { setDayEntry, shiftStore, useShifts, type DayEntry, type ShiftType } from "@/lib/shifts";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { secondShiftKey, setDayEntry, shiftStore, useShifts, type DayEntry, type ShiftType } from "@/lib/shifts";
+import { toastWithUndo } from "@/lib/undoToast";
 import { yjsStore } from "@/lib/yjsStore";
 import { DayDialog } from "./DayDialog";
+
+vi.mock("@/lib/undoToast", () => ({ toastWithUndo: vi.fn() }));
 
 const TYPES: ShiftType[] = [
   { id: "e", name: "Dniówka", short: "8", color: "#ec4899", start: "08:00", end: "16:00", breakMin: 0, kind: "work" },
@@ -15,8 +18,8 @@ const BOZE_NARODZENIE = "2030-12-25";
 
 /** Okno na prawdziwym magazynie Grafiku — tak jak w widoku: wpis dnia przychodzi z `useShifts`. */
 function Okno({ day, onOpenChange }: { day: string | null; onOpenChange: (open: boolean) => void }) {
-  const { days } = useShifts();
-  return <DayDialog dayKey={day} entry={day ? days[day] : undefined} types={TYPES} onOpenChange={onOpenChange} />;
+  const { days, second } = useShifts();
+  return <DayDialog dayKey={day} entry={day ? days[day] : undefined} second={day ? second?.[day] : undefined} types={TYPES} onOpenChange={onOpenChange} />;
 }
 
 function otworz(day: string, entry?: DayEntry) {
@@ -177,5 +180,70 @@ describe("DayDialog — okno dnia w Grafiku", () => {
     fireEvent.change(screen.getByLabelText("Notatka"), { target: { value: "piszę" } });
     act(() => setDayEntry(PONIEDZIALEK, { type: "e", note: "zdalna" }));
     expect(screen.getByLabelText("Notatka")).toHaveValue("piszę");
+  });
+});
+
+describe("DayDialog — druga zmiana", () => {
+  const druga = () => within(screen.getByRole("region", { name: "Druga zmiana" }));
+  const drugaZapisana = () => shiftStore.get().second?.[PONIEDZIALEK];
+  const dodaj = () => fireEvent.click(screen.getByRole("button", { name: "Dodaj drugą zmianę" }));
+
+  it("wolny dzień nie ma przycisku; po wybraniu zmiany można dodać drugą i zapisać obie", () => {
+    otworz(PONIEDZIALEK);
+    expect(screen.queryByRole("button", { name: "Dodaj drugą zmianę" })).toBeNull();
+    wybierz("Dniówka");
+    dodaj();
+    // Tylko rodzaje pracy, a fokus przechodzi do nowych pól.
+    expect(druga().queryByRole("radio", { name: "Urlop" })).toBeNull();
+    expect(druga().getByRole("radio", { checked: true })).toHaveFocus();
+    fireEvent.change(druga().getByLabelText("Od"), { target: { value: "17:00" } });
+    fireEvent.change(druga().getByLabelText("Do"), { target: { value: "20:00" } });
+    fireEvent.change(druga().getByLabelText("Notatka do drugiej zmiany"), { target: { value: "zlecenie" } });
+    expect(screen.queryByText(/Zmiany nakładają się/)).toBeNull();
+    expect(screen.getByText("11 h")).toBeInTheDocument();
+    zapisz();
+    expect(zapisany(PONIEDZIALEK)).toEqual({ type: "e" });
+    expect(drugaZapisana()).toEqual({ type: "b", note: "zlecenie", hours: { start: "17:00", end: "20:00", breakMin: 0 }, customHours: true });
+    expect(screen.queryByRole("button", { name: "Dodaj drugą zmianę" })).toBeNull();
+  });
+
+  it("nakładające się godziny ostrzegają, ale dają się zapisać", () => {
+    otworz(PONIEDZIALEK, { type: "e" });
+    dodaj();
+    expect(screen.getByText(/Zmiany nakładają się w godzinach 0?8:00–16:00/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zapisz dzień" })).toBeEnabled();
+    zapisz();
+    expect(drugaZapisana()).toEqual({ type: "b" });
+  });
+
+  it("usunięcie zapisuje się od razu, a „Cofnij” oddaje drugą zmianę i jej pola", () => {
+    setDayEntry(PONIEDZIALEK, { type: "e" }, { type: "b", note: "zlecenie" });
+    otworz(PONIEDZIALEK);
+    fireEvent.click(screen.getByRole("button", { name: "Usuń drugą zmianę" }));
+    expect(drugaZapisana()).toBeUndefined();
+    expect(zapisany(PONIEDZIALEK)).toEqual({ type: "e" });
+    expect(screen.queryByRole("region", { name: "Druga zmiana" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Dodaj drugą zmianę" })).toHaveFocus();
+    act(() => vi.mocked(toastWithUndo).mock.lastCall![1]());
+    expect(drugaZapisana()).toEqual({ type: "b", note: "zlecenie" });
+    expect(druga().getByLabelText("Notatka do drugiej zmiany")).toHaveValue("zlecenie");
+  });
+
+  it("zapis okna otwartego bez drugiej zmiany nie kasuje tej, która doszła z innego urządzenia", () => {
+    otworz(PONIEDZIALEK, { type: "e" });
+    act(() => setDayEntry(secondShiftKey(PONIEDZIALEK), { type: "b" }));
+    fireEvent.change(screen.getByLabelText("Notatka"), { target: { value: "ok" } });
+    zapisz();
+    expect(zapisany(PONIEDZIALEK)).toEqual({ type: "e", note: "ok" });
+    expect(drugaZapisana()).toEqual({ type: "b" });
+  });
+
+  it("„Wolne” przy pierwszej zostawia drugą jako jedyną zmianę dnia", () => {
+    setDayEntry(PONIEDZIALEK, { type: "e" }, { type: "b" });
+    otworz(PONIEDZIALEK);
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "Zmiana" })).getByRole("radio", { name: "Wolne" }));
+    zapisz();
+    expect(zapisany(PONIEDZIALEK)).toEqual({ type: "b" });
+    expect(drugaZapisana()).toBeUndefined();
   });
 });

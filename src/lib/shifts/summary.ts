@@ -1,4 +1,4 @@
-import { dayType, hourlyRateIn, isAbsence, isDayOff, isWorkType, replacedMinutes, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftType } from "./model";
+import { allEntries, dayOfEntryKey, dayShifts, dayType, hourlyRateIn, isAbsence, isDayOff, isSecondShiftKey, isWorkType, replacedMinutes, type DayEntry, type SettlementMonths, type ShiftBonus, type ShiftData, type ShiftType } from "./model";
 import { settlementPeriod } from "./settlement";
 export { settlementPeriod };
 import { dstShiftMinutes, entryMinutesOn, isNightHour, nightMinutes, shiftMinutes, shiftSpan, wallToWork, workToWall } from "./time";
@@ -106,11 +106,14 @@ interface OvertimeSpan {
  * dobie nie liczą się już w następnej. Nadwyżka własnej zmiany to jej
  * koniec, a wniesiona do cudzej doby — początek następnej zmiany. Przerwa
  * z godziną (`breakAt`) rozcina zmianę; bez godziny skraca jej koniec.
+ * Dwie zmiany jednego dnia to jedna doba: zaczyna ją wcześniejsza z nich (art. 128 § 3 KP), a dłuższa norma
+ * dobowa w systemie równoważnym patrzy na sumę ich godzin z grafiku.
  */
 function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const spans: (WorkSpan & { rate: number })[] = [];
-  for (const [key, entry] of Object.entries(data.days)) {
+  const plannedOn = new Map<string, number>();
+  for (const { key, entry } of allEntries(data)) {
     const base = typesById.get(entry.type);
     if (!base || !isWorkType(base)) continue;
     const type = dayType(base, entry);
@@ -119,10 +122,16 @@ function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
     const [y, m, d] = key.split("-").map(Number);
     const planned = shiftMinutes(type);
     // Równoważny: norma dobowa to godziny z grafiku, najwyżej 12 h; podstawowy: 8 h.
-    const limit = data.workSystem === "equivalent" ? Math.min(12 * 60, Math.max(8 * 60, planned)) : 8 * 60;
+    const dayPlanned = (plannedOn.get(key) ?? 0) + planned;
+    plannedOn.set(key, dayPlanned);
+    const limit = data.workSystem === "equivalent" ? Math.min(12 * 60, Math.max(8 * 60, dayPlanned)) : 8 * 60;
     spans.push({ key, start: new Date(y, m - 1, d, 0, span.from).getTime(), len: entryMinutesOn(type, entry, key), limit, type, rate: type.rate ?? hourlyRateIn(data, key.slice(0, 7)) });
   }
   spans.sort((a, b) => a.start - b.start);
+  // Limit dnia z dwiema zmianami zna dopiero druga z nich.
+  const limitOn = new Map<string, number>();
+  for (const s of spans) limitOn.set(s.key, Math.max(limitOn.get(s.key) ?? 0, s.limit));
+  const started = new Set<string>();
 
   // Minuty od początku zmiany, które już poszły jako nadgodziny poprzedniej doby.
   const headOt = new Array<number>(spans.length).fill(0);
@@ -134,6 +143,9 @@ function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
     }
   };
   for (let i = 0; i < spans.length; i++) {
+    if (started.has(spans[i].key)) continue;
+    started.add(spans[i].key);
+    const limit = limitOn.get(spans[i].key)!;
     const own = Math.max(0, spans[i].len - headOt[i]);
     const dobaEnd = spans[i].start + DAY_MS;
     const later: { j: number; counted: number }[] = [];
@@ -141,10 +153,10 @@ function dailyOvertimeSpans(data: ShiftData): OvertimeSpan[] {
       const inDoba = Math.min(spans[j].len, wallToWork(spans[j].type, (dobaEnd - spans[j].start) / 60_000));
       later.push({ j, counted: Math.max(0, inDoba - headOt[j]) });
     }
-    let over = own + later.reduce((sum, l) => sum + l.counted, 0) - spans[i].limit;
+    let over = own + later.reduce((sum, l) => sum + l.counted, 0) - limit;
     if (over <= 0) continue;
     // Nadwyżka własnej zmiany ponad limit, potem to, co następne zmiany wniosły do tej doby.
-    const ownOver = Math.min(over, Math.max(0, own - spans[i].limit));
+    const ownOver = Math.min(over, Math.max(0, own - limit));
     if (ownOver > 0) push(i, spans[i].len - ownOver, ownOver);
     over -= ownOver;
     for (const { j, counted } of later) {
@@ -176,7 +188,7 @@ function premiumRules(data: ShiftData): PremiumRules {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const scheduled = new Set<string>();
   const inLieu = new Set<string>();
-  for (const [key, entry] of Object.entries(data.days)) {
+  for (const { key, entry } of allEntries(data)) {
     const type = typesById.get(entry.type);
     if (!type || !isWorkType(type)) continue;
     if (entry.inLieu) inLieu.add(key);
@@ -206,16 +218,11 @@ function premium100Minutes({ from, to }: Pick<OvertimeSpan, "from" | "to">, days
   return total;
 }
 
-/**
- * Zmiany, przed którymi od końca poprzedniej (z odchyleniem) minęło mniej
- * niż 11 h. Uproszczenie: art. 132 KP liczy odpoczynek w dobie pracowniczej,
- * ale przy jednej zmianie na dzień to ta sama przerwa między zmianami.
- */
 /** Przedziały czasu pracy (ms, czas lokalny), posortowane wg początku; bez nieobecności. */
 export function shiftSpansMs(data: ShiftData): { key: string; start: number; end: number }[] {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const spans: { key: string; start: number; end: number }[] = [];
-  for (const [key, entry] of Object.entries(data.days)) {
+  for (const { key, entry } of allEntries(data)) {
     const base = typesById.get(entry.type);
     if (!base || !isWorkType(base)) continue;
     const type = dayType(base, entry);
@@ -227,8 +234,20 @@ export function shiftSpansMs(data: ShiftData): { key: string; start: number; end
   return spans.sort((a, b) => a.start - b.start);
 }
 
+/**
+ * Dni, przed którymi od końca poprzedniego dnia pracy (z odchyleniem) minęło mniej
+ * niż 11 h. Uproszczenie: art. 132 KP liczy odpoczynek w dobie pracowniczej,
+ * ale to ta sama przerwa między dniami pracy. Przerwa między dwiema zmianami jednego dnia
+ * nie jest odpoczynkiem dobowym: liczy się od końca późniejszej z nich.
+ */
 export function shortRests(data: ShiftData): ShortRest[] {
-  const spans = shiftSpansMs(data);
+  const byDay = new Map<string, { key: string; start: number; end: number }>();
+  for (const s of shiftSpansMs(data)) {
+    const day = byDay.get(s.key);
+    if (day) day.end = Math.max(day.end, s.end);
+    else byDay.set(s.key, { ...s });
+  }
+  const spans = [...byDay.values()];
   const out: ShortRest[] = [];
   for (let i = 1; i < spans.length; i++) {
     const rest = Math.round((spans[i].start - spans[i - 1].end) / 60_000);
@@ -263,11 +282,12 @@ function monthCore(data: ShiftData, year: number, month: number, otSpans: Overti
   let absenceMinutes = 0;
   const rate = hourlyRateIn(data, prefix.slice(0, -1));
 
-  for (const [key, entry] of Object.entries(data.days)) {
+  const workedDays = new Set<string>();
+  for (const { key, entry, second } of allEntries(data)) {
     if (!key.startsWith(prefix)) continue;
     const base = typesById.get(entry.type);
     // Dzień wolny to tylko znacznik w grafiku: bez godzin, bez dnia pracy, bez zmiany normy.
-    if (!base || isDayOff(base)) continue;
+    if (!base || isDayOff(base) || (second && !isWorkType(base))) continue;
     const type = dayType(base, entry);
     const m = entryMinutesOn(type, entry, key);
     const t = c.totals.get(base.id) ?? { type: base, count: 0, minutes: 0 };
@@ -282,13 +302,15 @@ function monthCore(data: ShiftData, year: number, month: number, otSpans: Overti
       absenceMinutes += replacedMinutes(data, entry) ?? (isNormDay(key) ? m : 0);
       continue;
     }
-    c.daysWorked += 1;
+    workedDays.add(key);
     c.minutes += m;
     const nightPlan = nightMinutes(type, data.nightFrom, entry.extraMin);
     // Zmiana czasu wypada o 2–3 w nocy, więc dodatkowa/brakująca godzina jest godziną nocną.
     c.night += nightPlan > 0 ? Math.max(0, nightPlan + dstShiftMinutes(type, key, entry.extraMin ?? 0)) : 0;
     c.base += (m / 60) * (type.rate ?? rate);
   }
+
+  c.daysWorked = workedDays.size;
 
   // Niepełny etat: norma proporcjonalna (art. 130 KP), nieobecność zdejmuje swoje godziny z obu.
   const full = workNormMinutes(year, month);
@@ -443,24 +465,37 @@ export interface ShiftOccurrence {
   entry: DayEntry;
   start: Date;
   end: Date;
+  /** Druga zmiana dnia: zapis idzie pod `secondShiftKey(dayKey)`. */
+  second?: true;
 }
 
-/** Zmiana z dnia `dayKey` albo `null` (dzień bez zmiany, urlop). Akcja „Koniec zmiany” z powiadomienia (G4.1). */
-export function shiftOccurrenceOn(data: ShiftData, dayKey: string): ShiftOccurrence | null {
-  return occurrence(data, dayKey, new Map(data.types.map((t) => [t.id, t])));
+/**
+ * Zmiana spod klucza wpisu (dzień albo `secondShiftKey`); `null` = bez zmiany albo urlop. Akcja „Koniec zmiany” z powiadomienia
+ * (G4.1). Druga, która po usunięciu pierwszej została jedyną, znajduje się też pod dawnym kluczem.
+ */
+export function shiftOccurrenceOn(data: ShiftData, entryKey: string): ShiftOccurrence | null {
+  const day = dayOfEntryKey(entryKey);
+  const all = shiftOccurrencesOn(data, day);
+  if (!isSecondShiftKey(entryKey)) return all.find((o) => !o.second) ?? null;
+  return all.find((o) => o.second) ?? (all.length === 1 ? all[0] : null);
 }
 
-function occurrence(data: ShiftData, dayKey: string, typesById: Map<string, ShiftType>): ShiftOccurrence | null {
-  const entry = data.days[dayKey];
-  const base = entry && typesById.get(entry.type);
-  if (!base || !isWorkType(base)) return null;
-  const type = dayType(base, entry);
-  const span = shiftSpan(type);
-  if (!span) return null;
+/** Zmiany pracy dnia (najwyżej dwie), od wcześniejszej. */
+export function shiftOccurrencesOn(data: ShiftData, dayKey: string): ShiftOccurrence[] {
+  return occurrences(data, dayKey, new Map(data.types.map((t) => [t.id, t])));
+}
+
+function occurrences(data: ShiftData, dayKey: string, typesById: Map<string, ShiftType>): ShiftOccurrence[] {
   const [y, m, d] = dayKey.split("-").map(Number);
-  const start = new Date(y, m - 1, d, 0, span.from);
-  const end = new Date(y, m - 1, d, 0, span.to + (entry.extraMin ?? 0));
-  return { dayKey, type, entry, start, end };
+  const out: ShiftOccurrence[] = [];
+  for (const { type, entry, second } of dayShifts(data, typesById, dayKey)) {
+    const span = isWorkType(type) ? shiftSpan(type) : null;
+    if (!span) continue;
+    const start = new Date(y, m - 1, d, 0, span.from);
+    const end = new Date(y, m - 1, d, 0, span.to + (entry.extraMin ?? 0));
+    out.push({ dayKey, type, entry, start, end, ...(second ? { second } : {}) });
+  }
+  return out;
 }
 
 /**
@@ -474,10 +509,10 @@ export function currentAndNextShift(data: ShiftData, now: Date, horizonDays = 60
   for (let i = -1; i <= horizonDays && !next; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
     const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const occ = occurrence(data, k, typesById);
-    if (!occ) continue;
-    if (occ.start <= now && now < occ.end) current = occ;
-    else if (occ.start > now) next = occ;
+    for (const occ of occurrences(data, k, typesById)) {
+      if (occ.start <= now && now < occ.end) current = occ;
+      else if (occ.start > now) next ??= occ;
+    }
   }
   return { current, next };
 }
@@ -495,19 +530,19 @@ export function recentlyEndedShift(data: ShiftData, now: Date, graceMs = FINISH_
   for (let i = -1; i <= 0; i++) {
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
     const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    const occ = occurrence(data, k, typesById);
-    if (!occ) continue;
-    const end = occ.end.getTime();
-    if (end <= now.getTime() && now.getTime() - end < graceMs && (!found || end > found.end.getTime())) found = occ;
+    for (const occ of occurrences(data, k, typesById)) {
+      const end = occ.end.getTime();
+      if (end <= now.getTime() && now.getTime() - end < graceMs && (!found || end > found.end.getTime())) found = occ;
+    }
   }
   return found;
 }
 
-/** Czy zmiana wpisana na dziś już się skończyła. Nocka z wczoraj się nie liczy: po niej może być jeszcze dzisiejsza zmiana. */
+/** Czy zmiana wpisana na dziś (przy dwóch: każda) już się skończyła. Nocka z wczoraj się nie liczy: po niej może być jeszcze dzisiejsza zmiana. */
 export function todayShiftDone(data: ShiftData, now: Date): boolean {
   const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const occ = occurrence(data, key, new Map(data.types.map((t) => [t.id, t])));
-  return !!occ && occ.end.getTime() <= now.getTime();
+  const all = shiftOccurrencesOn(data, key);
+  return all.length > 0 && all.every((o) => o.end.getTime() <= now.getTime());
 }
 
 /**
@@ -515,8 +550,8 @@ export function todayShiftDone(data: ShiftData, now: Date): boolean {
  * Premie pomijamy (są miesięczne i wchodzą do prognozy na koniec miesiąca).
  */
 export function monthSummaryToDate(data: ShiftData, year: number, month: number, todayKey: string): MonthSummary {
-  const days = Object.fromEntries(Object.entries(data.days).filter(([k]) => k <= todayKey));
-  return monthSummary({ ...data, days, bonuses: [] }, year, month);
+  const upTo = (entries: Record<string, DayEntry>) => Object.fromEntries(Object.entries(entries).filter(([k]) => k <= todayKey));
+  return monthSummary({ ...data, days: upTo(data.days), second: data.second && upTo(data.second), bonuses: [] }, year, month);
 }
 
 /** Tygodniowy odpoczynek ciągły — art. 133 § 1 KP (35 h w każdym 7-dniowym okresie). */

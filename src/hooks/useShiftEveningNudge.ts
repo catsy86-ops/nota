@@ -18,7 +18,7 @@ export function useShiftEveningNudge(onOpenShifts: () => void) {
   const data = useShifts();
   const typesById = useMemo(() => new Map(data.types.map((t) => [t.id, t])), [data.types]);
   // Dane i callback z refów: edycja dnia w Grafiku nie może co chwilę restartować timerów.
-  const daysRef = useLatestRef(data.days);
+  const dataRef = useLatestRef(data);
   const typesRef = useLatestRef(typesById);
   const openRef = useLatestRef(onOpenShifts);
 
@@ -28,7 +28,7 @@ export function useShiftEveningNudge(onOpenShifts: () => void) {
     function check() {
       let last: string | null = null;
       try { last = localStorage.getItem(EVENING_NUDGED_KEY); } catch { /* bez localStorage */ }
-      const nudge = eveningNudgeFor(new Date(), readEveningNudgeTime(), last, daysRef.current, typesRef.current);
+      const nudge = eveningNudgeFor(new Date(), readEveningNudgeTime(), last, dataRef.current.days, typesRef.current, dataRef.current.second);
       if (!nudge) return;
       try { localStorage.setItem(EVENING_NUDGED_KEY, nudge.forKey); } catch { /* ignore */ }
 
@@ -45,5 +45,5 @@ export function useShiftEveningNudge(onOpenShifts: () => void) {
     const first = window.setTimeout(check, 7000);
     const poll = window.setInterval(check, 60_000);
     return () => { clearTimeout(first); clearInterval(poll); };
-  }, [ready, daysRef, typesRef, openRef]);
+  }, [ready, dataRef, typesRef, openRef]);
 }

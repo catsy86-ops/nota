@@ -188,7 +188,9 @@ export function useNotes() {
     // (podaje `reminderDay`) zostawia kotwicę, a krok przesunięty przez zmianę czasu i odłożone wystąpienie jej nie zmieniają.
     if (typeof updates.reminder === "number" && !("reminderTime" in updates)) {
       const anchor = yjsStore.projectNotes().find((n) => n.id === id)?.reminderTime;
-      const reminderTime = anchorAfterWrite(anchor, updates.reminder, { snoozed: typeof updates.reminderBase === "number", seriesStep: "reminderDay" in updates });
+      // Zapis odłożonego wystąpienia niesie termin serii w `reminderBase`: z niego jest kotwica, więc „Cofnij” oddaje też starą godzinę.
+      const base = updates.reminderBase;
+      const reminderTime = anchorAfterWrite(anchor, base ?? updates.reminder, { snoozed: base !== undefined && anchor === undefined, seriesStep: "reminderDay" in updates });
       if (reminderTime !== undefined) updates = { ...updates, reminderTime };
     }
     // Ręczne ustawienie terminu wyznacza dzień serii. Przesunięcie serii

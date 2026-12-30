@@ -1,5 +1,5 @@
 import { csvFixed2 } from "@/lib/format/money";
-import { dayType, isWorkType, type ShiftData } from "./model";
+import { dayShifts, isWorkType, type ShiftData } from "./model";
 import { entryMinutesOn, nightMinutes, parseHm } from "./time";
 import { monthSummary } from "./summary";
 
@@ -33,18 +33,14 @@ export interface TimesheetDay {
   note: string;
 }
 
-/** Dni miesiąca z wpisem, po kolei — wspólne dla karty czasu CSV i wydruku (K4). */
+/** Zmiany miesiąca, po kolei (dzień z dwiema zmianami to dwa wiersze) — wspólne dla karty czasu CSV i wydruku (K4). */
 export function timesheetDays(data: ShiftData, year: number, month: number): TimesheetDay[] {
   const typesById = new Map(data.types.map((t) => [t.id, t]));
   const out: TimesheetDay[] = [];
   const last = new Date(year, month + 1, 0).getDate();
   for (let d = 1; d <= last; d++) {
     const key = `${year}-${pad(month + 1)}-${pad(d)}`;
-    const entry = data.days[key];
-    const base = entry && typesById.get(entry.type);
-    if (!base) continue;
-    const t = dayType(base, entry);
-    out.push({
+    for (const { type: t, entry } of dayShifts(data, typesById, key)) out.push({
       key, name: t.name, work: isWorkType(t), start: t.start, end: clock(parseHm(t.end) + (entry.extraMin ?? 0)), plannedEnd: t.end,
       breakMin: t.breakMin, minutes: entryMinutesOn(t, entry, key), nightMinutes: nightMinutes(t, data.nightFrom, entry.extraMin),
       extraMin: entry.extraMin ?? 0, note: entry.note ?? "",

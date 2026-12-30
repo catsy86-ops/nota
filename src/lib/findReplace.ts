@@ -7,9 +7,9 @@ interface FindOptions {
 /** Początki wszystkich nienakładających się wystąpień `query` w `text`. */
 export function findMatches(text: string, query: string, { caseSensitive = false }: FindOptions = {}): number[] {
   if (!query) return [];
-  const hay = caseSensitive ? text : text.toLocaleLowerCase("pl");
-  const needle = caseSensitive ? query : query.toLocaleLowerCase("pl");
-  // `toLocaleLowerCase` może zmienić długość (np. „İ”) — wtedy indeksy nie pasują do tekstu.
+  const hay = caseSensitive ? text : text.toLowerCase();
+  const needle = caseSensitive ? query : query.toLowerCase();
+  // `toLowerCase` może zmienić długość (np. „İ”) — wtedy indeksy nie pasują do tekstu.
   if (hay.length !== text.length) return findMatches(text, query, { caseSensitive: true });
   const out: number[] = [];
   for (let i = hay.indexOf(needle); i !== -1; i = hay.indexOf(needle, i + needle.length)) out.push(i);

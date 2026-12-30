@@ -148,8 +148,8 @@ self.addEventListener("push", (event) => {
     }
     // Przypomnienie z notatki (`n:<id>:<termin>`) dostaje te same przyciski co powiadomienie ze strony.
     const noteId = key.startsWith("n:") ? key.split(":")[1] || "" : "";
-    // Koniec zmiany (G4.1): klucz `s:<dzień>` dostaje „Koniec zmiany”, które zapisze godzinę końca tego dnia.
-    const shiftDay = /^s:\d{4}-\d{2}-\d{2}$/.test(key) ? key.slice(2) : "";
+    // Koniec zmiany (G4.1): klucz `s:<dzień>` (druga zmiana dnia: `s:<dzień>#2`) dostaje „Koniec zmiany”, które zapisze godzinę końca tego dnia.
+    const shiftDay = /^s:\d{4}-\d{2}-\d{2}(?:#2)?$/.test(key) ? key.slice(2) : "";
     const actions = noteId
       ? [...(d.snooze === true ? [{ action: "snooze10", title: await snoozeLabel() }] : []), { action: "done", title: "Gotowe" }]
       : shiftDay ? [{ action: "shift-done", title: "Koniec zmiany" }] : [];

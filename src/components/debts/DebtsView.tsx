@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { ChevronDown, Download, Eye, EyeOff, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { localDayKey } from "@/lib/dayDone";
 import { useDayClock } from "@/lib/dayClock";
 import { useDebtPlans, useDebts } from "@/lib/debts/store";
 import { overdueByPerson } from "@/lib/debts/overdue";
+import { subscribeDebtPerson, takeDebtPerson } from "@/lib/debts/focusPerson";
 import { downloadBlob } from "@/lib/downloadBlob";
 import { setHideAmounts, useHideAmounts } from "@/lib/debts/hideAmounts";
 import { PageActions } from "@/components/PageActions";
@@ -45,6 +46,15 @@ export function DebtsView({ addReminderNote, reminders }: { addReminderNote?: Ad
   const thisMonth = today.slice(0, 7);
   const month = useMemo(() => monthNumbers(entries, thisMonth), [entries, thisMonth]);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // Osoba wybrana w palecie poleceń. Prośba mogła przyjść przed załadowaniem widoku, więc odbieramy ją też przy montowaniu.
+  useEffect(() => {
+    const take = () => {
+      const key = takeDebtPerson();
+      if (key) setOpenKey(key);
+    };
+    take();
+    return subscribeDebtPerson(take);
+  }, []);
   const openPerson = people.find((p) => p.key === openKey) ?? null;
   const hidden = useHideAmounts();
   const formOpen = formOpenStore.use();

@@ -1,5 +1,5 @@
 import { dayKey } from "@/lib/dayKey";
-import { currentAndNextShift } from "@/lib/shifts/summary";
+import { currentAndNextShift, shiftOccurrencesOn } from "@/lib/shifts/summary";
 import type { ShiftData } from "@/lib/shifts/model";
 import { shiftStore } from "@/lib/shifts/store";
 
@@ -14,9 +14,10 @@ export function shiftPresets(data: ShiftData, now: Date): { label: string; at: D
   const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const out: { label: string; at: Date }[] = [];
   const today = currentAndNextShift(data, startOfToday).next;
-  if (today && today.dayKey === dayKeyOf(startOfToday) && today.end.getTime() > now.getTime()) {
-    out.push({ label: "Po dzisiejszej zmianie", at: today.end });
-  }
+  // Przy dwóch zmianach dnia: po późniejszej.
+  const ends = today && today.dayKey === dayKeyOf(startOfToday) ? shiftOccurrencesOn(data, today.dayKey).map((o) => o.end.getTime()) : [];
+  const end = Math.max(0, ...ends);
+  if (end > now.getTime()) out.push({ label: "Po dzisiejszej zmianie", at: new Date(end) });
   const tomorrow = currentAndNextShift(data, startOfTomorrow).next;
   if (tomorrow && tomorrow.dayKey === dayKeyOf(startOfTomorrow)) {
     out.push({ label: "30 min przed jutrzejszą zmianą", at: new Date(tomorrow.start.getTime() - 30 * 60_000) });

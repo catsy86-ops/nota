@@ -20,6 +20,8 @@ interface PendingTransfer {
 export function useShiftTransfer(onAsk: (pending: PendingTransfer) => void) {
   const [clip, setClip] = useState<DayEntry | null>(null);
   const clipRef = useRef<DayEntry | null>(null);
+  /** Druga zmiana skopiowanego dnia. */
+  const clipSecond = useRef<DayEntry | undefined>(undefined);
 
   const transfer = useCallback((from: string, to: string, mode: DropChoice) => {
     if (mode === "swap") {
@@ -46,6 +48,7 @@ export function useShiftTransfer(onAsk: (pending: PendingTransfer) => void) {
       const entry = shiftStore.get().days[key];
       if (!entry) { toast("Ten dzień nie ma zmiany do skopiowania"); return; }
       clipRef.current = entry;
+      clipSecond.current = shiftStore.get().second?.[key];
       setClip(entry);
       const name = shiftStore.get().types.find((t) => t.id === entry.type)?.name ?? "Zmiana";
       toast(`Skopiowano wpis: ${name}, ${shortDate(key)}`, { description: `${modShortcut("V")} na innym dniu go wklei.` });
@@ -53,7 +56,7 @@ export function useShiftTransfer(onAsk: (pending: PendingTransfer) => void) {
     paste: (key) => {
       const entry = clipRef.current;
       if (!entry) { toast("Schowek jest pusty", { description: `Na dniu ze zmianą naciśnij ${modShortcut("C")}.` }); return; }
-      const before = pasteDay(entry, key, dayKey(new Date()));
+      const before = pasteDay(entry, key, dayKey(new Date()), clipSecond.current);
       if (!before) { toast("Bez zmian", { description: "Ten dzień ma już taki wpis." }); return; }
       const name = shiftStore.get().types.find((t) => t.id === entry.type)?.name ?? "Zmiana";
       toastWithUndo(`Wklejono ${name}: ${shortDate(key)}`, () => restoreDays(before));

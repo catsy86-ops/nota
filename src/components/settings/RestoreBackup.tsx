@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { dateTimeFull } from "@/lib/dateFormat";
 import { BACKUP_TOAST } from "@/lib/backupReminder";
 import { Input } from "@/components/ui/input";
 import { Database } from "lucide-react";
@@ -39,7 +40,7 @@ export function RestoreBackup() {
             <AlertDialogTitle>Przywrócić tę kopię?</AlertDialogTitle>
             <AlertDialogDescription>
               {backup && <span data-testid="restore-preview">
-                Z {new Date(backup.exportedAt).toLocaleString("pl-PL")}{backup.appVersion ? ` (wersja aplikacji ${backup.appVersion})` : ""}: {describeBackupPreview(backupPreview(backup))}.{" "}
+                Z {dateTimeFull(backup.exportedAt)}{backup.appVersion ? ` (wersja aplikacji ${backup.appVersion})` : ""}: {describeBackupPreview(backupPreview(backup))}.{" "}
               </span>}
               {backup && (() => {
                 const { replaced, merged } = restoreScope(backup as never, opts);

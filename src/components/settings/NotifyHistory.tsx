@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { format } from "date-fns";
+import { dateDmHm } from "@/lib/dateFormat";
 import { Button } from "@/components/ui/button";
 import { clearNotifyLog, NOTIFY_EVENT_LABEL, NOTIFY_SOURCE_LABEL, readNotifyLog, type NotifyLogEntry } from "@/lib/push/history";
 import { requestSettingsOpenPath } from "@/lib/settingsOpenPath";
@@ -30,7 +30,7 @@ export function NotifyHistory() {
         {rows.length > 0 && (
           <ul className="divide-y divide-border/50">
             {rows.map((e, i) => {
-              const meta = `${format(e.at, "dd.MM HH:mm")} · ${NOTIFY_EVENT_LABEL[e.ev]} · ${NOTIFY_SOURCE_LABEL[e.src]}`;
+              const meta = `${dateDmHm(e.at)} · ${NOTIFY_EVENT_LABEL[e.ev]} · ${NOTIFY_SOURCE_LABEL[e.src]}`;
               return (
                 <li key={`${e.at}-${i}`}>
                   {e.url ? (

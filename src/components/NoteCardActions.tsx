@@ -102,7 +102,7 @@ export function PrimaryActions({
           reminderRepeatUntil={note.reminderRepeatUntil}
           reminderAllDay={note.reminderAllDay}
           reminderLead={note.reminderLead}
-          onSet={(r, repeat, until, allDay, lead) => onUpdate?.(note.id, { reminder: r, ...repeatUpdate(repeat), reminderRepeatUntil: until, reminderAllDay: allDay, reminderLead: lead })}
+          onSet={(r, repeat, until, allDay, lead, duration) => onUpdate?.(note.id, { reminder: r, ...repeatUpdate(repeat), reminderRepeatUntil: until, reminderAllDay: allDay, reminderLead: lead, reminderDuration: duration })}
         />
       )}
       {!isArchived && (

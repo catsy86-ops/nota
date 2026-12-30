@@ -10,6 +10,7 @@ import { ReminderPicker } from "@/components/ReminderPicker";
 import { Button } from "@/components/ui/button";
 import { cardVariant } from "@/components/ui/card";
 import { noteListTitle } from "@/lib/noteListTitle";
+import { clockRange, durationOf } from "@/lib/reminderDuration";
 import { leadShort } from "@/lib/reminderLead";
 import { REPEAT_KIND_LABELS, repeatUpdate, ruleOf } from "@/lib/reminderRepeat";
 import { cn } from "@/lib/utils";
@@ -44,7 +45,7 @@ export function ReminderDetail({ note, group, alert, onOpen, onUpdate }: Reminde
       {at !== null && (
         <p className="mt-1 flex flex-wrap items-baseline gap-x-2.5">
           <span className={cn("text-3xl text-foreground", note.reminderAllDay ? "font-display" : "font-mono tabular-nums tracking-tight")}>
-            {note.reminderAllDay ? "Cały dzień" : format(at, "HH:mm")}
+            {note.reminderAllDay ? "Cały dzień" : clockRange(at, durationOf(note))}
           </span>
           <span className="text-sm text-muted-foreground">{dayLine(at, new Date())}</span>
         </p>
@@ -90,7 +91,7 @@ export function ReminderDetail({ note, group, alert, onOpen, onUpdate }: Reminde
             reminderRepeatUntil={note.reminderRepeatUntil}
             reminderAllDay={note.reminderAllDay}
             reminderLead={note.reminderLead}
-            onSet={(r, repeat, end, allDay, lead) => onUpdate(note.id, { reminder: r, ...repeatUpdate(repeat), reminderRepeatUntil: end, reminderAllDay: allDay, reminderLead: lead })}
+            onSet={(r, repeat, end, allDay, lead, duration) => onUpdate(note.id, { reminder: r, ...repeatUpdate(repeat), reminderRepeatUntil: end, reminderAllDay: allDay, reminderLead: lead, reminderDuration: duration })}
             trigger={<Button variant="outline" size="sm" className="gap-1.5 coarse:h-11"><CalendarClock className="size-4" aria-hidden />Zmień termin</Button>}
           />
         )}

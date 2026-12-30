@@ -73,7 +73,7 @@ function actionsOf(item: PushItem): Pick<NativeAlarm, "actions" | "noteId" | "sh
     const noteId = item.key.split(":")[1] ?? "";
     return noteId ? { actions: item.snooze ? "note-snooze" : "note", noteId } : { actions: undefined };
   }
-  if (/^s:\d{4}-\d{2}-\d{2}$/.test(item.key)) return { actions: "shift-end", shiftDay: item.key.slice(2) };
+  if (/^s:\d{4}-\d{2}-\d{2}(?:#2)?$/.test(item.key)) return { actions: "shift-end", shiftDay: item.key.slice(2) };
   if (item.key.startsWith("m:")) return { actions: "capture" };
   return { actions: undefined };
 }
