@@ -73,12 +73,12 @@ export function ShiftFields({ draft, id, dayKey, types, second = false }: { draf
       {type && stored && isWorkType(type) && (
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium mb-1.5">{second ? "Godziny drugiej zmiany" : "Godziny tego dnia"}</legend>
-          <div className="grid grid-cols-2 gap-x-2 gap-y-2">
+          <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-x-2 gap-y-2">
             <TimeStepper id={`${id}-start`} label="Od" value={custom?.start ?? stored.start}
               invalid={!!custom && (!HM.test(custom.start) || custom.end === custom.start)} onChange={(v) => editHours({ start: v })} />
             <TimeStepper id={`${id}-end`} label="Do" value={custom?.end ?? stored.end}
               invalid={!!custom && (!HM.test(custom.end) || custom.end === custom.start)} onChange={(v) => editHours({ end: v })} />
-            <div className="space-y-1 col-span-2">
+            <div className="space-y-1 col-span-full">
               <Label htmlFor={`${id}-break`} className="text-xs text-muted-foreground">Przerwa (min)</Label>
               <Input id={`${id}-break`} type="number" min={0} step={5} inputMode="numeric" value={custom?.breakMin ?? String(stored.breakMin)}
                 aria-invalid={!!custom && custom.breakMin === ""} onChange={(e) => editHours({ breakMin: e.target.value })} />

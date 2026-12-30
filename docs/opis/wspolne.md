@@ -1208,4 +1208,4 @@ Plan: `docs-zrobione/plan-ui-motywy-2026-10-27.md`. Faza 0 porządkuje, jak skó
   - Od języka aplikacji nie mogą zależeć klucze danych, nazwy plików ani CSV. Klucze dni i identyfikatory porównuj zwykłym `localeCompare` albo `<`, a klucze nazw twórz przez `toLowerCase()`.
   - Kwoty (`src/lib/format/money.ts`), rozpoznawanie dat w tekście (`parseNaturalDate`, `dateInText`, `parseRepeat`), dyktowanie i czytanie na głos są na stałe po polsku.
 - **Testy.** `src/lib/locale.test.ts` porównuje nowy wynik z dawnym kodem dla ponad 700 dat, liczb i par słów, co do znaku. `src/test/localeGuard.test.ts` nie przepuszcza w przeniesionych plikach `toLocale*`, `Intl`, `date-fns/locale`, `format` z `date-fns`, `localeCompare` z językiem ani ręcznej zamiany kropki na przecinek. Następny przeniesiony dział dopisz tam do `MOVED`.
-- **Commit.** zob. `git log` (2026-12-30).
+- **Commit.** `94194a6e` (2026-12-30).

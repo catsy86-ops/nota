@@ -70,7 +70,7 @@ export function TimeStepper({ id, label, value, onChange, invalid }: TimeStepper
           <Minus className="size-4" />
         </button>
         <Input id={id} type="time" step={60 * STEP} value={value} aria-invalid={invalid || undefined}
-          onChange={(e) => onChange(e.target.value)} className="min-w-0 text-center tabular-nums" />
+          onChange={(e) => onChange(e.target.value)} className="min-w-0 px-1 text-center tabular-nums" />
         <button type="button" className={btn} aria-label={`${label}: ${STEP} minut później`}
           onPointerDown={(e) => { e.preventDefault(); press(1); }} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bump(1); } }}>

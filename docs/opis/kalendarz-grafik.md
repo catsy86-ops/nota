@@ -172,7 +172,9 @@ Dział opisany w jednym miejscu: rdzeń (dotąd nieopisany) i dodatki z 2026-10-
 
 **Testy.** `src/lib/shifts/secondShift.test.ts` (zapis, zgodność ze starszą wersją, sumy, przenoszenie, eksporty), `src/components/shifts/DayDialog.test.tsx` (dodanie, usunięcie z „Cofnij”, nakładanie), `src/components/shifts/ShiftMonthGrid.test.tsx` (siatka i tydzień).
 
-**Commit.** Jeszcze bez commita (2026-12-30).
+**Pola godzin na wąskim ekranie.** Poniżej 400 px „Od” i „Do” w oknie dnia stoją jedno pod drugim, a pole godziny (`TimeStepper`) ma mniejsze marginesy — w dwóch kolumnach przyciski − i + ucinały ostatnią cyfrę.
+
+**Commit.** `94194a6e` (2026-12-30).
 
 ## Kalendarz — mniej treści nad siatką na telefonie (G-2, 2026-12-11)
 
@@ -437,4 +439,4 @@ Dział opisany w jednym miejscu. Kalendarz pokazuje terminy przypomnień (`remin
   - Klik w prognozę serii całodniowej w osi tygodnia prowadzi do zapisanego terminu, jak przy terminach z godziną.
 - **Ograniczenia.** Termin przez północ rysuje się do 24:00; dalszy ciąg nie pokazuje się na osi następnego dnia, ale godziny końca są w opisie. Komórka miesiąca pokazuje sam początek (zakres jest w podpowiedzi). Czasu trwania nie zmienia się przeciąganiem krawędzi. W widoku „Lista” panelu dnia terminy całodniowe dalej stoją między innymi, przy 9:00.
 - **Testy.** `WeekTimeline.test.tsx`, `DayTimeline.test.tsx`, `src/lib/reminderDuration.test.ts`.
-- **Commit.** Niezacommitowane (2026-12-30).
+- **Commit.** `94194a6e` (2026-12-30).
