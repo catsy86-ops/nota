@@ -256,9 +256,9 @@ export const deleteBonus = (id: string): ShiftBonus | null => yShifts.deleteBonu
 
 const positive = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 
-/** Nowa stawka od bieżącego miesiąca; minione zostają ze swoją (T2). */
-export function setHourlyRate(rate: number, now: Date = new Date()): void {
-  yShifts.changeRate(positive(rate), `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+/** Nowa stawka od bieżącego miesiąca; minione zostają ze swoją (T2). `before` = stawka sprzed pisania w polu. */
+export function setHourlyRate(rate: number, before?: number, now: Date = new Date()): void {
+  yShifts.changeRate(positive(rate), `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`, before);
 }
 
 /** Koniec poprzedniej stawki: inny miesiąc albo `null`, gdy ma zniknąć. */

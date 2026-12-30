@@ -242,10 +242,12 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
  * Stawka zapisywana na bieżąco, ale też odświeżana, gdy zmieni się z zewnątrz
  * (inna karta, przywrócona kopia) — o ile użytkownik akurat w niej nie pisze.
  */
-function RateField({ value, label = "Stawka za godzinę", hint = "Puste pole — zarobek nie jest liczony.", onSave = setHourlyRate }: { value: number; label?: string; hint?: string; onSave?: (rate: number) => void }) {
+function RateField({ value, label = "Stawka za godzinę", hint = "Puste pole — zarobek nie jest liczony.", onSave = setHourlyRate }: { value: number; label?: string; hint?: string; onSave?: (rate: number, before: number) => void }) {
   const shown = (v: number) => (v === 0 ? "" : String(v));
   const [text, setText] = useState(() => shown(value));
   const [editing, setEditing] = useState(false);
+  // Stawka z chwili wejścia w pole: zapis idzie po każdym znaku, a do historii ma trafić tylko ona.
+  const [before, setBefore] = useState(value);
   // Błędny tekst nie zapisuje się — zostaje poprzednia stawka, a pod polem komunikat.
   const [error, setError] = useState<string | null>(null);
   const errorId = useId();
@@ -257,13 +259,13 @@ function RateField({ value, label = "Stawka za godzinę", hint = "Puste pole —
       <div className="relative">
         <input type="text" inputMode="decimal" value={text} placeholder="0" autoComplete="off"
           aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
-          onFocus={() => setEditing(true)} onBlur={() => setEditing(false)}
+          onFocus={() => { setEditing(true); setBefore(value); }} onBlur={() => setEditing(false)}
           onChange={(e) => {
             setText(e.target.value);
             const amount = parseMoney(e.target.value);
             if (amount === null) { setError("Wpisz kwotę, np. 32,50"); return; }
             setError(null);
-            onSave(amount);
+            onSave(amount, before);
           }}
           className={`${CONTROL} pr-10 tabular-nums`} />
         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">zł</span>

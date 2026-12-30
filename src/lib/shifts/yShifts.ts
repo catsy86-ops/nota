@@ -294,17 +294,18 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
   /**
    * Nowa stawka obowiązuje od miesiąca `month` (`YYYY-MM`). Poprzednia zostaje przy wcześniejszych miesiącach, jeśli są
    * w nich jakieś dni i nie mają już swojej. Pole zapisuje się przy każdym znaku, więc zapamiętuje się tylko stawka sprzed
-   * pisania, a powrót do niej zdejmuje wpis.
+   * pisania (`before`; bez niej pierwsza cyfra „45” zostawała w minionych miesiącach jako 4 zł), a powrót do niej zdejmuje wpis.
    */
-  function changeRate(rate: number, month: string): void {
-    const { hourlyRate: prev, rateUntil = {}, days: worked } = get();
-    if (prev === rate) return;
+  function changeRate(rate: number, month: string, before?: number): void {
+    const { hourlyRate: current, rateUntil = {}, days: worked } = get();
+    if (current === rate) return;
+    const prev = before ?? current;
     const [y, m] = month.split("-").map(Number);
     const last = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
     const covered = Object.keys(rateUntil).filter((k) => k >= last);
     transact(() => {
       if (covered.length === 1 && rateUntil[last] === rate) meta.delete(RATE_UNTIL_PREFIX + last);
-      else if (covered.length === 0 && prev > 0 && Object.keys(worked).some((day) => day < month)) meta.set(RATE_UNTIL_PREFIX + last, prev);
+      else if (covered.length === 0 && prev > 0 && prev !== rate && Object.keys(worked).some((day) => day < month)) meta.set(RATE_UNTIL_PREFIX + last, prev);
       meta.set("hourlyRate", rate);
     });
   }
@@ -379,7 +380,9 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
         const clean = cleanBonus(b);
         if (clean && !bonuses.has(clean.id) && bonuses.size < BONUS_MAX_PER_DATA) bonuses.set(clean.id, clean);
       }
-      if (!meta.has("hourlyRate") && data.hourlyRate) meta.set("hourlyRate", data.hourlyRate);
+      // Własna stawka = własna historia: dawne granice z kopii policzyłyby miesiące po podwyżce ze starej stawki.
+      const ownRate = meta.has("hourlyRate");
+      if (!ownRate && data.hourlyRate) meta.set("hourlyRate", data.hourlyRate);
       if (!meta.has("nightRate") && data.nightRate) meta.set("nightRate", data.nightRate);
       if (!meta.has("workSystem")) meta.set("workSystem", data.workSystem);
       if (!meta.has("settlementMonths") && data.settlementMonths !== 1) meta.set("settlementMonths", data.settlementMonths);
@@ -393,7 +396,7 @@ export function createYShifts(doc: Y.Doc, scheduleId: string = MAIN_SCHEDULE_ID)
       for (const [month, v] of Object.entries(cleanPaidGross(data.paidGross))) {
         if (!meta.has(PAID_GROSS_PREFIX + month)) meta.set(PAID_GROSS_PREFIX + month, v);
       }
-      for (const [month, v] of Object.entries(cleanPaidGross(data.rateUntil))) {
+      if (!ownRate) for (const [month, v] of Object.entries(cleanPaidGross(data.rateUntil))) {
         if (!meta.has(RATE_UNTIL_PREFIX + month)) meta.set(RATE_UNTIL_PREFIX + month, v);
       }
     }, "shifts-migration");

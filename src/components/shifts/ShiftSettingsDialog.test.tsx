@@ -53,6 +53,17 @@ describe("ShiftSettingsDialog — ustawienia zapisują się od razu", () => {
     expect(shiftStore.get().rateUntil).toBeUndefined();
   });
 
+  it("pierwsza stawka nie zostawia w minionych miesiącach samej pierwszej cyfry", () => {
+    const now = new Date();
+    setDayShift(format(new Date(now.getFullYear(), now.getMonth() - 1, 10), "yyyy-MM-dd"), "e");
+    setHourlyRate(0);
+    render(<Okno />);
+    fireEvent.focus(screen.getByLabelText(/^Stawka za godzinę/));
+    for (const v of ["4", "45"]) wpisz(/^Stawka za godzinę/, v);
+    expect(shiftStore.get().hourlyRate).toBe(45);
+    expect(shiftStore.get().rateUntil).toBeUndefined();
+  });
+
   it("dodatek nocny to osobna kwota", () => {
     render(<Okno />);
     fireEvent.focus(screen.getByLabelText(/^Dodatek nocny/));

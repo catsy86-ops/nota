@@ -45,6 +45,14 @@ describe("stawka od wybranego miesiąca (T2)", () => {
     expect(y.get()).toMatchObject({ hourlyRate: 46, rateUntil: { "2026-11": 30 } });
   });
 
+  it("kopia nie dokłada dawnych granic do grafiku z własną stawką", () => {
+    const { y } = phone();
+    y.changeRate(45, "2026-10");
+    y.mergeIn(data({ hourlyRate: 40, rateUntil: { "2026-11": 40 } }));
+    expect(y.get()).toMatchObject({ hourlyRate: 45 });
+    expect(y.get().rateUntil).toBeUndefined();
+  });
+
   it("bez wcześniejszych dni nie ma czego zostawiać", () => {
     const { y } = phone();
     y.changeRate(45, "2026-10");
