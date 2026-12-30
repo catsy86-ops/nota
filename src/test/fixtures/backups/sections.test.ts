@@ -56,7 +56,7 @@ describe("wzorzec działów: Grafik, drugi grafik, elektryk, pomiary (0.4)", () 
   it.each(files)("%s: czysty telefon dostaje wszystko, a ponowny eksport niczego nie gubi", async (f) => {
     const raw = read(f);
     const result = await restoreFullBackup(await parseFullBackup(JSON.stringify(raw)), ALL);
-    expect(result).toEqual({ studyDropped: 0, schedulesSkipped: 0, failed: [] });
+    expect(result).toEqual({ studyDropped: 0, schedulesSkipped: 0, failed: [], withheld: 0 });
 
     const main = mainShiftData();
     expect(main.days[SEED.day]?.type).toBe("d");

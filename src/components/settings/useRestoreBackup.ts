@@ -42,7 +42,7 @@ export function skippedInBackup(s: { tooLarge?: number; missing?: number; journa
   return byKind || n(s.tooLarge) + n(s.missing);
 }
 
-export function restoreSummary(noteCount: number, res: { studyDropped: number; schedulesSkipped: number; failed: string[] }, skippedFiles = 0): {
+export function restoreSummary(noteCount: number, res: { studyDropped: number; schedulesSkipped: number; failed: string[]; withheld?: number }, skippedFiles = 0): {
   level: "success" | "warning"; title: string; description?: string; reloadMs: number;
 } {
   const notes: string[] = [];
@@ -122,7 +122,7 @@ export function useRestoreBackup(reload: () => void = () => window.location.relo
         signal: ctrl.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       });
-      const s = restoreSummary(backup.notes.length, res, skippedInBackup(backup.skipped));
+      const s = restoreSummary(backup.notes.length - (res.withheld ?? 0), res, skippedInBackup(backup.skipped));
       toast[s.level](s.title, s.description ? { description: s.description, duration: 8000 } : undefined);
       setTimeout(reload, s.reloadMs);
     } catch (err) {

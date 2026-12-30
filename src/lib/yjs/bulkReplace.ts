@@ -48,13 +48,15 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
    * zamknięta karta) niczego nie usuwa, a przerwanie przez `signal` oddaje też dawną treść notatkom,
    * które porcje zdążyły podmienić (nagłówek skarbca jeszcze się nie zmienił, więc prywatne też muszą wrócić). `final` wykonuje się w transakcji końcowej — tam idą metadane skarbca (P1).
    *
+   * `keep`: notatki, które zostają, choć nie ma ich w `notes` (prywatne, w kopii jawne).
+   *
    * `budgetMs` to czas całej porcji razem z zamknięciem transakcji (kodowanie aktualizacji dla IndexedDB i kart,
    * obserwatorzy) — według pomiaru to ok. dwa razy więcej niż samo wstawianie. Czas wstawiania jest więc dobierany
    * po każdej porcji tak, żeby całość mieściła się w budżecie.
    */
   async function replaceAllChunked(
     notes: Note[], folders: Folder[], labels: string[], propDefs: PropDef[] = [],
-    opts: { onProgress?: (done: number, total: number) => void; signal?: AbortSignal; final?: () => void; budgetMs?: number } = {},
+    opts: { onProgress?: (done: number, total: number) => void; signal?: AbortSignal; final?: () => void; budgetMs?: number; keep?: ReadonlySet<string> } = {},
   ): Promise<void> {
     const budget = opts.budgetMs ?? 20;
     const before = new Set(notesMap.keys());
@@ -106,7 +108,7 @@ export function createBulkReplaceApi(ctx: StoreCtx) {
       const defIds = new Set(defs.map((d) => d.id));
       doc.transact(() => {
         opts.final?.();
-        for (const id of before) if (!keepNotes.has(id)) notesMap.delete(id);
+        for (const id of before) if (!keepNotes.has(id) && !opts.keep?.has(id)) notesMap.delete(id);
         for (const k of [...foldersMap.keys()]) if (!folderIds.has(k)) foldersMap.delete(k);
         for (const k of [...labelsMap.keys()]) if (!labelSet.has(k)) labelsMap.delete(k);
         for (const k of [...propDefsMap.keys()]) if (!defIds.has(k)) propDefsMap.delete(k);

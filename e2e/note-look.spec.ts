@@ -24,7 +24,9 @@ test("ikona, okładka i ulubione: widoczne na kaflu i w pasku bocznym, przeżywa
   await card.getByRole("button", { name: "Dodaj do ulubionych" }).click();
 
   await expect(card.locator("h3").getByText("🚀")).toBeVisible();
-  await page.getByRole("button", { name: "Pokaż panel" }).click();
+  // Esc zamyka tylko okno, więc pasek boczny zwykle jest już otwarty.
+  const openPanel = page.getByRole("button", { name: "Pokaż panel" });
+  if (await openPanel.isVisible()) await openPanel.click();
   const favorites = page.locator("[data-favorites]");
   await expect(favorites.getByText(title)).toBeVisible();
   await expect(favorites.getByText("🚀")).toBeVisible();

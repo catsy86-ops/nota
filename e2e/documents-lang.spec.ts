@@ -43,7 +43,10 @@ test("raport po niemiecku: podgląd, PDF i zapamiętany język; zamówienie w ty
   const file = await download;
   expect(file.suggestedFilename()).toBe("Baustellenbericht - Musterweg 5 — 14. Oktober 2026.pdf");
   await file.saveAs(info.outputPath("raport.pdf"));
+  // Esc w trakcie znikania menu „Więcej” trafia w menu, a okno raportu zostaje otwarte.
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(report).toHaveCount(0);
 
   await page.getByTestId("study-journal").getByRole("button", { name: "Musterweg 5: karta budowy" }).click();
   const card = page.getByTestId("site-card");

@@ -14,6 +14,7 @@ import { withExclusiveLock, MIGRATION_LOCK } from "@/lib/tabLock";
 import { clearRestoreMarker, setRestoreMarker } from "@/lib/restoreMarker";
 import { yieldToMain } from "@/lib/yieldToMain";
 import { ACHIEVEMENTS_SECTION, MERGE_SECTIONS, SETTINGS_SECTION, SHIFTS_SECTION, STUDY_SECTION, type Merge, type MergeKey } from "./sections";
+import { privatePlan } from "./privatePlan";
 import { ACHIEVEMENTS_KEY, SETTINGS_KEYS, SETTING_VALUE_MAX, withStoredImages } from "./build";
 
 const PUSH_RESTORE_KEY = PUSH_PREFS_KEY;
@@ -71,7 +72,15 @@ interface RestoreRun {
   signal?: AbortSignal;
 }
 
-export async function restoreFullBackup(backup: FullBackup, opts: RestoreOptions, run: RestoreRun = {}): Promise<{ studyDropped: number; schedulesSkipped: number; failed: string[] }> {
+interface RestoreResult {
+  studyDropped: number;
+  schedulesSkipped: number;
+  failed: string[];
+  /** Notatki z kopii, które nie weszły, żeby nie odsłonić prywatnych (`privatePlan`). */
+  withheld: number;
+}
+
+export async function restoreFullBackup(backup: FullBackup, opts: RestoreOptions, run: RestoreRun = {}): Promise<RestoreResult> {
   // `ready()` samo bierze blokadę migracji — wołane w jej środku zakleszczyłoby się.
   await yjsStore.ready();
   return withExclusiveLock(MIGRATION_LOCK, () => restoreFullBackupLocked(backup, opts, run));
@@ -87,7 +96,7 @@ export async function restoreFullBackup(backup: FullBackup, opts: RestoreOptions
  *    Pełną atomowość da dopiero ścieżka awaryjna Q1.4; znacznik zamienia przerwanie w komunikat.
  * 3. **Zapisy asynchroniczne** na końcu — wersje, `localStorage`; potem zdjęcie znacznika.
  */
-async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions, run: RestoreRun): Promise<{ studyDropped: number; schedulesSkipped: number; failed: string[] }> {
+async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions, run: RestoreRun): Promise<RestoreResult> {
   const skip = new Set(opts.skip ?? []);
   /** Sekcje, których nie udało się przywrócić (W8): wołający pokazuje je zamiast „Przywrócono”. */
   const failed: string[] = [];
@@ -181,7 +190,8 @@ async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions,
   if (broken.length) throw new RestoreCheckError(broken);
 
   // Obrazy i załączniki: tylko dokładają do magazynu; błąd zapisu (brak miejsca) przerywa przed wymianą notatek.
-  const notes = await withStoredImages(backup.notes);
+  const early = privatePlan(backup).withheld;
+  const stored = await withStoredImages(backup.notes.filter((n) => !early.has(n.id)));
   if (backup.attachmentBlobs) await imageStore.ingest(Object.values(backup.attachmentBlobs));
 
   // ── 2. zapis ──
@@ -189,12 +199,16 @@ async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions,
   const vault = backup.vault;
   // K3: łańcuch z kopii opakowany kluczem z tego nagłówka — zastępuje bieżący razem z nagłówkiem.
   const retired = await retiredFromBackup(vault, backup.vaultRetired);
+  // Drugi raz, bez `await` przed zapisem: notatka mogła stać się prywatna w trakcie zapisywania zdjęć.
+  const plan = privatePlan(backup);
+  const notes = stored.filter((n) => !plan.withheld.has(n.id));
   try {
     await yjsStore.replaceAllChunked(notes, backup.folders, backup.labels, backup.propDefs ?? [], {
       onProgress: run.onProgress,
       signal: run.signal,
       // Metadane skarbca w transakcji końcowej, razem z usunięciem starych notatek (Z-16.2, uwaga do P1).
-      final: isValidMeta(vault) ? () => { yjsStore.setVaultMeta(vault); yjsStore.replaceRetired(retired); } : undefined,
+      keep: plan.keep,
+      final: isValidMeta(vault) && !plan.keepVault ? () => { yjsStore.setVaultMeta(vault); yjsStore.replaceRetired(retired); } : undefined,
     });
   } catch (err) {
     // „Przerwij”: zostaje nadzbiór (stare notatki i część z kopii), nic nie usunięto — to świadomy stan, nie przerwanie.
@@ -213,7 +227,8 @@ async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions,
 
   // ── 3. zapisy asynchroniczne ──
   if (opts.versions && backup.versions) {
-    versionsStore.replaceAll(backup.versions);
+    // Historia wersji jest jawna: bez wersji notatek, które są albo były prywatne.
+    versionsStore.replaceAll(backup.versions.filter((v) => !plan.withheld.has(v.noteId) && !yjsStore.isLocked(v.noteId)));
     await versionsStore.flush();
   }
   // P7: nieudany zapis (brak miejsca, tryb prywatny) to część kopii, która nie wróciła — do raportu, raz na sekcję.
@@ -229,5 +244,5 @@ async function restoreFullBackupLocked(backup: FullBackup, opts: RestoreOptions,
     await import("@/lib/study/pricingStore").then((m) => m.importLegacyPricing()).catch((err) => fail("Cenniki", err));
   }
   clearRestoreMarker();
-  return { studyDropped, schedulesSkipped, failed };
+  return { studyDropped, schedulesSkipped, failed, withheld: plan.withheld.size };
 }

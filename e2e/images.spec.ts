@@ -15,20 +15,32 @@ async function open(page: Page) {
   await page.goto("/");
 }
 
+const isPhone = (page: Page) => (page.viewportSize()?.width ?? 1280) < 640;
+
+async function openSettings(page: Page) {
+  // Na telefonie pasek boczny jest schowany, a Ustawienia leżą pod „Więcej” na dolnym pasku.
+  if (isPhone(page)) {
+    await page.getByRole("button", { name: "Więcej", exact: true }).click();
+    await page.getByRole("button", { name: "Ustawienia" }).last().click();
+  } else await page.getByRole("button", { name: "Ustawienia" }).first().click();
+}
+
 async function openSyncTab(page: Page) {
-  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await openSettings(page);
   await page.getByRole("tab", { name: "Sync" }).click();
 }
 
 async function openDataTab(page: Page) {
-  await page.getByRole("button", { name: "Ustawienia" }).first().click();
+  await openSettings(page);
   await page.getByRole("tab", { name: "Dane" }).click();
 }
 
 const DOT = { name: "kropka.png", mimeType: "image/png", buffer: Buffer.from(PNG_B64, "base64") };
 
 async function addNoteWithImage(page: Page, title: string, file = DOT) {
-  await page.getByText("Zapisz notatkę...").click();
+  // Na telefonie pasek dodawania jest schowany; notatkę zaczyna okrągły przycisk „Nowa notatka”.
+  if (isPhone(page)) await page.getByRole("button", { name: "Nowa notatka", exact: true }).click();
+  else await page.getByText("Zapisz notatkę...").click();
   await page.getByPlaceholder("Tytuł").fill(title);
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser"),
@@ -39,7 +51,7 @@ async function addNoteWithImage(page: Page, title: string, file = DOT) {
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   // Rozwinięty pasek wygasa z animacją, wciąż z polem „Tytuł” i starym tytułem —
   // bez czekania następne `getByPlaceholder("Tytuł")` trafia czasem na dwa pola.
-  await expect(page.getByText("Zapisz notatkę...")).toBeVisible();
+  await expect(page.getByPlaceholder("Tytuł")).toHaveCount(0);
 }
 
 const cardImage = (page: Page, title: string) =>
@@ -146,7 +158,12 @@ test("kopia zdjęć: część ZIP uzupełnia zdjęcie, którego zabrakło w peł
   const [chooser] = await Promise.all([b.waitForEvent("filechooser"), b.getByRole("button", { name: "Przywróć z pliku kopii" }).click()]);
   await chooser.setFiles(file);
   await b.getByRole("alertdialog").getByRole("button", { name: "Przywróć kopię" }).click();
-  await expect(b.getByText(/Przywrócono kopię/)).toBeVisible();
+  // Bez miejsca na kopię w przeglądarce (WebKit w Playwright) aplikacja pyta, czy plik z obecnymi danymi się zapisał.
+  const restored = b.getByText(/Przywrócono kopię/);
+  const saved = b.getByRole("button", { name: "Tak, przywróć" });
+  await expect(restored.or(saved).first()).toBeVisible();
+  if (await saved.isVisible()) await saved.click();
+  await expect(restored).toBeVisible();
   await b.waitForEvent("load");
   await expect(b.locator("[data-note-id]").filter({ hasText: title })).toBeVisible();
   await expect(cardImage(b, title)).toHaveCount(0);

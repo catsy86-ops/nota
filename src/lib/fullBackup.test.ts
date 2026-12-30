@@ -6,6 +6,8 @@ import { MERGE_SECTIONS } from "@/lib/backup/sections";
 import { buildFullBackup, buildFullBackupWithReport, describeSkippedAttachments, SETTINGS_KEYS, SETTING_VALUE_MAX, ACHIEVEMENTS_KEY } from "@/lib/backup/build";
 import { isBackupOversize, parseFullBackup, MAX_BACKUP_VERSION } from "@/lib/backup/parse";
 import { restoreFullBackup } from "@/lib/backup/merge";
+import { describePrivatePlan, privatePlan } from "@/lib/backup/privatePlan";
+import { sweepPrivateTraces } from "@/lib/private/traces";
 import { setDayShift, shiftStore } from "./shifts/store";
 import { yjsStore } from "./yjsStore";
 import { versionsStore } from "./versionsStore";
@@ -226,6 +228,64 @@ describe("pełny backup v2", () => {
     const text = JSON.stringify({ version: MAX_BACKUP_VERSION + 1, exportedAt: 1, notes: [], labels: [], folders: [] });
     await expect(parseFullBackup(text)).rejects.toThrow(/nowszej wersji/);
     await expect(parseFullBackup(JSON.stringify({ version: MAX_BACKUP_VERSION, exportedAt: 1, notes: [], labels: [], folders: [] }))).resolves.toBeDefined();
+  });
+});
+
+describe("D2: notatka dziś prywatna nie wraca z kopii jawnie", () => {
+  const TOKEN = "v1.AAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBB";
+  const vaultWith = async (pw: string) => (await (await import("./vault")).createVault(pw, { iterations: 1000, withRecovery: false })).meta;
+  const plainBackup = async (extra: object = {}) => {
+    yjsStore.upsertNote(makeNote({ id: "tajna", title: "PIN", content: "1234" }));
+    yjsStore.upsertNote(makeNote({ id: "zwykla", title: "Zakupy" }));
+    const versions = ["tajna", "zwykla"].map((noteId) => ({ id: `w-${noteId}`, noteId, title: noteId, content: "1234", timestamp: 1 }));
+    return parseFullBackup(JSON.stringify({ ...(await buildFullBackup()), versions, ...extra }));
+  };
+  const byId = () => new Map(yjsStore.projectNotes().map((n) => [n.id, n]));
+
+  it("zostaje obecny szyfrogram, bez jawnej treści i bez historii wersji; reszta wraca", async () => {
+    const backup = await plainBackup();
+    const meta = await vaultWith("haslo-teraz-1234");
+    yjsStore.setVaultMeta(meta);
+    yjsStore.lockNote("tajna", TOKEN);
+    yjsStore.upsertNote(makeNote({ id: "zwykla", title: "Zmieniona" }));
+    expect(describePrivatePlan(privatePlan(backup))).toEqual(["1 notatka jest dziś prywatna, a w kopii zwykła. Zostanie w skarbcu w obecnej wersji."]);
+    const res = await restoreFullBackup(backup, ALL);
+    expect(res.withheld).toBe(1);
+    expect(byId().get("tajna")).toMatchObject({ locked: true, vault: TOKEN, title: "", content: "" });
+    expect(byId().get("zwykla")!.title).toBe("Zakupy");
+    expect(versionsStore.all().map((v) => v.noteId)).toEqual(["zwykla"]);
+    expect(yjsStore.getVaultMeta()).toEqual(meta);
+  });
+
+  it("skarbiec z innym hasłem w kopii: zostaje obecny ze wszystkimi notatkami prywatnymi", async () => {
+    yjsStore.upsertNote(makeNote({ id: "z-kopii", title: "", content: "", locked: true, vault: TOKEN }));
+    const backup = await plainBackup({ vault: await vaultWith("haslo-kopii-1234") });
+    const now = await vaultWith("inne-haslo-5678");
+    yjsStore.setVaultMeta(now);
+    yjsStore.notesMap.delete("z-kopii");
+    yjsStore.lockNote("tajna", TOKEN);
+    yjsStore.upsertNote(makeNote({ id: "nowa", title: "", content: "", locked: true, vault: TOKEN }));
+    expect(privatePlan(backup)).toMatchObject({ keepVault: true, stay: 1, gone: 0, unreadable: 1 });
+    await restoreFullBackup(backup, ALL);
+    expect(yjsStore.getVaultMeta()).toEqual(now);
+    expect([...byId().keys()].sort()).toEqual(["nowa", "tajna", "zwykla"]);
+    expect(byId().get("tajna")!.locked).toBe(true);
+  });
+
+  it("prywatna i usunięta po dniu kopii nie wraca; na nowym urządzeniu kopia wchodzi cała", async () => {
+    const backup = await plainBackup();
+    yjsStore.setVaultMeta(await vaultWith("haslo-teraz-1234"));
+    yjsStore.lockNote("tajna", TOKEN);
+    await sweepPrivateTraces(yjsStore, versionsStore);
+    yjsStore.notesMap.delete("tajna");
+    expect(privatePlan(backup)).toMatchObject({ stay: 0, gone: 1 });
+    await restoreFullBackup(backup, ALL);
+    expect([...byId().keys()]).toEqual(["zwykla"]);
+
+    localStorage.clear();
+    await yjsStore.resetForTests();
+    expect((await restoreFullBackup(backup, ALL)).withheld).toBe(0);
+    expect(byId().get("tajna")!.content).toBe("1234");
   });
 });
 

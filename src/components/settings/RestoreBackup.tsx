@@ -7,6 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { backupIssues, describeBackupIssues } from "@/lib/backup/parse";
 import { restoreScope } from "@/lib/backup/merge";
 import { backupPreview, describeBackupPreview } from "@/lib/backup/preview";
+import { describePrivatePlan, privatePlan } from "@/lib/backup/privatePlan";
 import { describeBackupSkipped } from "@/lib/backupSkipped";
 import { restoreSections, useRestoreBackup } from "./useRestoreBackup";
 
@@ -51,6 +52,9 @@ export function RestoreBackup() {
             )}
             {backup && describeBackupIssues(backupIssues(backup)).map((line) => (
               <p key={line} className="text-sm text-warning-ink" data-testid="restore-issues">{line}</p>
+            ))}
+            {backup && describePrivatePlan(privatePlan(backup)).map((line) => (
+              <p key={line} className="text-sm text-foreground" data-testid="restore-private">{line}</p>
             ))}
             {sections.map((sec) => (
               <label key={sec.key} className="flex items-center gap-2 text-sm text-foreground">
