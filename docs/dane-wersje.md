@@ -48,6 +48,8 @@ Godziny na budowach osobno dla każdej osoby (2026-12-29), bez zmiany `SCHEMA_VE
 
 Waluta euro (2026-12-29), bez zmiany `SCHEMA_VERSION`; w każdym miejscu jedyną wartością jest „EUR”, a brak pola to złote. Klucz `q␁budowa␁currency` w mapie `studyJobs`: starsza wersja go nie rusza, ale pokazuje i wystawia taką wycenę z tą samą liczbą w złotych, dlatego wycen w euro nie otwierać na urządzeniu bez aktualizacji. Pole `workCurrency` we wpisie robót dodatkowych (`studyJournal`): starsza wersja zachowuje je przy edycji i pokazuje kwotę w złotych. Pole `currency` w szablonie wyceny (`studyPricing`): starsza wersja zachowuje je, ale wstawi ceny jako złote. Kopia nie zmienia waluty zlecenia, które już jest w aplikacji.
 
+Wpisy objęte zamówieniem (2026-12-30), bez zmiany `SCHEMA_VERSION`. Pole `ordered` (ms) we wpisie `studyJournal`: chwila zamówienia, które objęło jego materiał. Pole `orderCut` (`{ at, cut }`) w karcie `studySites`: do chwili `cut` wpis bez `ordered` liczy się jako zamówiony; ważne tylko, gdy `at` równa się `orderedAt`. Starsza wersja obu pól nie rusza i liczy zamówienie po samym `orderedAt`, jak dotąd. Gdy sama zaznaczy zamówienie, `orderedAt` przestaje się zgadzać z `at`, więc nowsza też liczy je po czasie. Jej kopia JSON gubi oba pola naraz, a wtedy działa dawna reguła. Paczka `.budowa` pola `ordered` nie niesie, bo zamówienie dotyczy tylko telefonu, który je zrobił.
+
 ### Kopia zapasowa i pliki wymiany
 
 | Plik | Pole wersji | Wersje | Reguła |

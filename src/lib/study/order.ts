@@ -1,7 +1,7 @@
 import { dateLocal } from "@/lib/dateFormat";
 import { pluralPl } from "@/lib/plural";
 import type { JournalEntry } from "./journalEntry";
-import { entrySiteId } from "./sites";
+import { entrySiteId, type SiteCard } from "./sites";
 import { sumFittings, type Fitting } from "./fittings";
 import { sumPipes, type Pipe } from "./pipes";
 import { normalizePhone } from "./boss";
@@ -12,8 +12,10 @@ import { PL_WORDS, type DocWords } from "./docWords";
 
 /**
  * Zamówienie kształtek dla budowy (punkt „Do zamówienia” w karcie budowy). Liczy kształtki
- * zużyte od ostatniego zamówienia (`orderedAt` karty; wpis liczy się od chwili zapisu `added`, więc wpis z datą wsteczną, dodany po zamówieniu, nie ginie), a nie od początku budowy — inaczej lista
- * rosłaby bez końca i nie mówiłaby, czego jeszcze brakuje. Czysta funkcja, bez Yjs i bez UI.
+ * jeszcze niezamówione, a nie od początku budowy — inaczej lista
+ * rosłaby bez końca i nie mówiłaby, czego jeszcze brakuje.
+ * Zamówienie oznacza wpisy, które objęło (`ordered`), więc wpis z drugiego telefonu, który dotarł po zamówieniu, zostaje na liście.
+ * Wpisy bez oznaczenia sprzed `orderCutoff` (zamówienia ze starszych wersji) liczą się jako zamówione według chwili zapisu `added`. Czysta funkcja, bez Yjs i bez UI.
  */
 
 export interface SiteOrder {
@@ -29,14 +31,27 @@ export interface SiteOrder {
 
 const hasMaterial = (e: JournalEntry) => (e.fittings?.length ?? 0) > 0 || (e.pipes?.length ?? 0) > 0;
 
-export function siteOrder(journal: readonly JournalEntry[], siteId: string, orderedAt?: number): SiteOrder {
-  const after = orderedAt ?? -Infinity;
-  const picked = journal.filter((e) => entrySiteId(e) === siteId && (e.added ?? e.at) > after && hasMaterial(e));
+/** Pola karty, od których zależy, co już zamówiono. */
+export type OrderedCard = Pick<SiteCard, "orderedAt" | "orderCut">;
+
+/** Do tej chwili wpis bez `ordered` liczy się jako zamówiony; `undefined` = takich zamówień nie było. */
+export function orderCutoff({ orderedAt, orderCut }: OrderedCard): number | undefined {
+  return orderCut && orderCut.at === orderedAt ? orderCut.cut : orderedAt;
+}
+
+/** Wpisy budowy z materiałem, którego nie objęło żadne zamówienie. */
+export function entriesToOrder(journal: readonly JournalEntry[], siteId: string, card: OrderedCard = {}): JournalEntry[] {
+  const after = orderCutoff(card) ?? -Infinity;
+  return journal.filter((e) => entrySiteId(e) === siteId && e.ordered === undefined && (e.added ?? e.at) > after && hasMaterial(e));
+}
+
+export function siteOrder(journal: readonly JournalEntry[], siteId: string, card: OrderedCard = {}): SiteOrder {
+  const picked = entriesToOrder(journal, siteId, card);
   return {
     items: sumFittings(picked.map((e) => e.fittings)),
     pipes: sumPipes(picked.map((e) => e.pipes)),
     entries: picked.length,
-    since: orderedAt ?? null,
+    since: card.orderedAt ?? null,
   };
 }
 
@@ -105,7 +120,7 @@ export interface WholesaleGroup {
  */
 export function wholesaleGroups(
   journal: readonly JournalEntry[],
-  sites: readonly { id: string; name: string; archived?: number; orderedAt?: number; shortages?: readonly Shortage[] }[],
+  sites: readonly { id: string; name: string; archived?: number; orderedAt?: number; orderCut?: SiteCard["orderCut"]; shortages?: readonly Shortage[] }[],
 ): WholesaleGroup[] {
   // Wpisy z materiałem pogrupowane raz: `siteOrder` budowy nie przechodzi całego dziennika.
   const bySite = new Map<string, JournalEntry[]>();
@@ -117,7 +132,7 @@ export function wholesaleGroups(
   }
   return sites.flatMap((s) => {
     if (s.archived !== undefined) return [];
-    const order = siteOrder(bySite.get(s.id) ?? [], s.id, s.orderedAt);
+    const order = siteOrder(bySite.get(s.id) ?? [], s.id, s);
     const missing = (s.shortages ?? []).filter((x) => x.status === "missing");
     return order.items.length || order.pipes.length || missing.length ? [{ siteId: s.id, siteName: s.name, order, missing }] : [];
   });

@@ -46,6 +46,11 @@ export interface SiteCard {
    * (`order.ts`). Brak = nigdy nie zamawiano, liczy się cała historia budowy.
    */
   orderedAt?: number;
+  /**
+   * Granica czasu dla wpisów bez `ordered` (`order.ts` → `orderCutoff`). Ważna tylko, gdy `at` = `orderedAt`;
+   * inaczej ostatnie zamówienie zrobiła starsza wersja, która wpisów nie oznacza, i liczy się sam `orderedAt`.
+   */
+  orderCut?: { at: number; cut: number };
   /** Etapy budowy (`stages.ts`); brak = lista domyślna, jeszcze nieruszana. */
   stages?: SiteStage[];
   /** Braki materiału ze statusem (`shortages.ts`); brak = lista pusta, jeszcze nieruszana. */
@@ -82,7 +87,7 @@ export interface SiteCard {
  */
 export const SITE_CARD_KEYS: ReadonlySet<string> = new Set(Object.keys({
   id: 1, name: 1, address: 1, investor: 1, geo: 1, phone: 1, manager: 1, managerPhone: 1, supplierPhone: 1,
-  access: 1, created: 1, archived: 1, orderedAt: 1, stages: 1, shortages: 1, orders: 1, hours: 1, docs: 1,
+  access: 1, created: 1, archived: 1, orderedAt: 1, orderCut: 1, stages: 1, shortages: 1, orders: 1, hours: 1, docs: 1,
   service: 1, plan: 1, warranty: 1, rate: 1, signature: 1, trade: 1, docLang: 1,
 } satisfies Record<keyof SiteCard, 1>));
 
@@ -106,6 +111,11 @@ const optionalText = <K extends string>(k: K, v: unknown, max: number) => option
 
 const withGeo = (geo: GeoPoint | undefined) => (geo ? { geo } : {});
 
+function cleanOrderCut(v: unknown): SiteCard["orderCut"] {
+  const c = v as Partial<NonNullable<SiteCard["orderCut"]>> | null | undefined;
+  return c && Number.isFinite(c.at) && Number.isFinite(c.cut) ? { at: c.at!, cut: c.cut! } : undefined;
+}
+
 export function cleanSite(raw: unknown): SiteCard | null {
   const s = raw as Partial<SiteCard> | null;
   if (!s || typeof s !== "object" || typeof s.id !== "string" || !s.id || s.id.length > 64) return null;
@@ -123,6 +133,7 @@ export function cleanSite(raw: unknown): SiteCard | null {
     created: typeof s.created === "number" && Number.isFinite(s.created) ? s.created : 0,
     ...(typeof s.archived === "number" && Number.isFinite(s.archived) ? { archived: s.archived } : {}),
     ...(typeof s.orderedAt === "number" && Number.isFinite(s.orderedAt) ? { orderedAt: s.orderedAt } : {}),
+    ...optional("orderCut", cleanOrderCut(s.orderCut)),
     ...withStages(cleanStages(s.stages)),
     ...optional("shortages", cleanShortages(s.shortages)),
     ...optional("orders", cleanOrderLog(s.orders)),

@@ -180,6 +180,8 @@ export function updateJournalEntry(id: string, input: JournalEdit, now: number =
     by: prev?.by,
     // Moment zapisu zostaje pierwotny (zamówienie liczy od niego, nie od daty wpisu).
     added: prev?.added,
+    // Poprawka nie wraca zamówionego materiału na listę „Do zamówienia”.
+    ordered: prev?.ordered,
     ...(fields.kind === "problem" && prev ? { solution: prev.solution, owner: prev.owner, due: prev.due, after: prev.after, faultStage: prev.faultStage, faultStageAt: prev.faultStageAt } : {}),
     // P2.1 / P2.2: decyzja i roboty dodatkowe nie są w formularzu arkusza — zostają, dopóki wpis jest notatką.
     ...(prev ? cleanNoteMarks({ ...prev, kind: fields.kind }) : {}),

@@ -27,6 +27,8 @@ export interface JournalEntry {
   at: number;
   /** Kiedy wpis faktycznie zapisano (ms) — nie zmienia się przy cofnięciu `at`; brak = wpis sprzed tego pola (zamówienie liczy wtedy od `at`). */
   added?: number;
+  /** Zamówienie, które objęło materiał z wpisu (ms, `orderedAt` karty z tamtej chwili); brak = nieobjęty albo zamówiony starszą wersją (`order.ts`). */
+  ordered?: number;
   kind: JournalKind;
   /** Temat z materiału, którego dotyczy wpis; `null` = ogólny. */
   topic: string | null;
@@ -216,6 +218,7 @@ export function cleanEntry(raw: unknown): JournalEntry | null {
   return {
     id: e.id, at: e.at, kind: e.kind as JournalKind,
     ...(typeof e.added === "number" && Number.isFinite(e.added) && e.added >= 0 ? { added: e.added } : {}),
+    ...(timeInRange(e.ordered) ? { ordered: e.ordered } : {}),
     topic: typeof e.topic === "string" && e.topic.length <= 64 ? e.topic : null,
     text,
     site: typeof e.site === "string" ? e.site.slice(0, SITE_MAX) : "",
@@ -321,7 +324,7 @@ export const KEYED_ENTRY_MAPS = new Set<string>(["captions", "drawnFrom", "dimen
  * pola z nowszej wersji (nieznane tutaj) zostają, żeby stara edycja ich nie wycinała.
  */
 export const JOURNAL_ENTRY_KEYS: ReadonlySet<string> = new Set([
-  "id", "at", "added", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
+  "id", "at", "added", "ordered", "kind", "topic", "text", "site", "siteId", "checked", "images", "captions", "drawnFrom", "dimensions", "level", "barcode", "summary", "recordings",
   "resolved", "solution", "test", "fittings", "pipes", "stage", "geo", "owner", "due", "after", "faultStage", "faultStageAt", "point", "room", "wall", "by", "supply",
   "decidedBy", "extraWork", "workAmount", "workCurrency", "workAccepted", "workAcceptVia", "workSignature", "workPrint", "wTemp", "wRain",
   "testSystem", "testPhoto", "testSigner", "testSigned", "testSignature", "testPrint",

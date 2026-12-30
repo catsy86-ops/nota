@@ -14,13 +14,13 @@ export interface SiteTally {
   order: number;
 }
 
-export function siteTally(site: Pick<SiteInfo, "id" | "stages" | "shortages" | "orderedAt">, journal: readonly JournalEntry[]): SiteTally {
+export function siteTally(site: Pick<SiteInfo, "id" | "stages" | "shortages" | "orderedAt" | "orderCut">, journal: readonly JournalEntry[]): SiteTally {
   const { done, total } = stageProgress(siteStages(site));
   const list = site.shortages ?? [];
   return {
     stages: { done, total },
     missing: list.filter((s) => s.status === "missing").length,
     ordered: list.filter((s) => s.status === "ordered").length,
-    order: ((o) => o.items.length + o.pipes.length)(siteOrder(journal, site.id, site.orderedAt)),
+    order: ((o) => o.items.length + o.pipes.length)(siteOrder(journal, site.id, site)),
   };
 }

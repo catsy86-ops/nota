@@ -49,6 +49,18 @@ describe("Praca na dwóch telefonach (Z-11)", () => {
     expect(find(yb, "w1")!.images).toEqual(find(ya, "w1")!.images);
   });
 
+  it("B3: zamówienie na A i poprawka tego wpisu na B — zostaje i oznaczenie, i poprawka; „Cofnij” nie rusza cudzego", () => {
+    const { ya, yb, sync } = twoPhones((y) => y.addEntry(entry()));
+    ya.setEntriesOrdered(["w1"], 5000);
+    yb.updateEntry({ ...find(yb, "w1")!, text: "cieknie złączka 16" });
+    sync();
+    for (const y of [ya, yb]) expect(find(y, "w1")).toMatchObject({ ordered: 5000, text: "cieknie złączka 16" });
+    yb.setEntriesOrdered(["w1"], undefined, 4000);
+    expect(find(yb, "w1")!.ordered).toBe(5000);
+    yb.setEntriesOrdered(["w1"], undefined, 5000);
+    expect(find(yb, "w1")!.ordered).toBeUndefined();
+  });
+
   it("2a. równoległe odhaczenie dwóch różnych punktów listy — oba odhaczone", () => {
     const { ya, yb, sync } = twoPhones((y) => y.addEntry(entry()));
     ya.updateEntry({ ...find(ya, "w1")!, checked: ["p1"] });

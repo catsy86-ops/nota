@@ -31,7 +31,7 @@ export interface ReportOptions {
   /** Id budowy (`entrySiteId`); `null` = wszystkie, `""` = wpisy bez budowy. */
   siteId: string | null;
   /** Karta wybranej budowy: nazwa, adres i inwestor w nagłówku raportu. */
-  siteCard?: Pick<SiteCard, "name" | "address" | "investor" | "orderedAt" | "stages" | "shortages" | "hours" | "plan" | "trade"> | null;
+  siteCard?: Pick<SiteCard, "name" | "address" | "investor" | "orderedAt" | "orderCut" | "stages" | "shortages" | "hours" | "plan" | "trade"> | null;
   /**
    * Wszystkie karty budów — do podziału godzin dnia między budowy (`siteHours.ts`). Bez nich liczy się
    * tylko karta wybranej budowy (dzień z kilkoma budowami wyjdzie wtedy jako „nierozdzielony”).
@@ -348,7 +348,7 @@ export function buildJournalReport(journal: readonly JournalEntry[], opts: Repor
     material: materialTitles(picked.filter((e) => e.fittings?.length || e.pipes?.length).map(tradeAt)),
     fittings: sumFittings(picked.map((e) => e.fittings)),
     pipes: sumPipes(picked.map((e) => e.pipes)),
-    toOrder: opts.siteId && opts.siteCard?.orderedAt !== undefined ? siteOrder(journal, opts.siteId, opts.siteCard.orderedAt).items : [],
+    toOrder: opts.siteId && opts.siteCard?.orderedAt !== undefined ? siteOrder(journal, opts.siteId, opts.siteCard).items : [],
     stages: opts.siteId && opts.siteCard?.stages ? opts.siteCard.stages.map((s) => ({ ...s })) : null,
     shortages: opts.siteId === null
       ? Object.values(opts.sites ?? {}).filter((c) => c.archived === undefined).flatMap((c) => openShortages(c.shortages ?? []).map((s) => ({ ...s, site: c.name })))

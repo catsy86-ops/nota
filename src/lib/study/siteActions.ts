@@ -5,7 +5,7 @@ import { cleanStages, missingStages, siteStages, stagesForTrade, type SiteStage 
 import { BASE_TRADE, cleanTrade, tradeOf } from "./trades/registry";
 import type { TradeId } from "./trades/types";
 import { cleanShortages, logOrder, markMissingOrdered, type OrderLogEntry, type Shortage } from "./shortages";
-import { siteOrder } from "./order";
+import { entriesToOrder, orderCutoff, siteOrder, type OrderedCard } from "./order";
 import { currentAuthor } from "./companyPrefs";
 import { cleanSiteHours, hoursId, type SiteHours } from "./siteHours";
 import { cleanSiteDocs, type SiteDoc } from "./siteDocs";
@@ -78,14 +78,14 @@ export function saveSiteCard(id: string, input: SiteCardInput, now: number = Dat
  * Zmienia pola karty budowy, zachowując resztę. Budowa znana tylko z nazw we wpisach dostaje
  * przy tym kartę w dokumencie. Nieznana budowa — nic.
  */
-function patchSiteCard(id: string, patch: Partial<Pick<SiteCard, "orderedAt">>) {
+function patchSiteCard(id: string, patch: OrderedCard) {
   const s = getStudy();
   const prev = findSite(s, id);
   if (!prev) return;
   const { stored: _s, count: _c, open: _o, first: _f, last: _l, ...card } = prev;
   const next: SiteCard = { ...card, ...patch };
-  // `orderedAt: undefined` (cofnięcie pierwszego zamówienia) zdejmuje pole, zamiast zapisywać pusty klucz.
-  if ("orderedAt" in patch && patch.orderedAt === undefined) delete next.orderedAt;
+  // `undefined` (cofnięcie pierwszego zamówienia) zdejmuje pole, zamiast zapisywać pusty klucz.
+  for (const k of ["orderedAt", "orderCut"] as const) if (next[k] === undefined) delete next[k];
   yStudy.saveSite(next);
 }
 
@@ -104,11 +104,14 @@ function siteListBase<T>(id: string, field: "stages" | "shortages" | "orders" | 
   return uiBase ?? stored;
 }
 
-/** Zaznacza zamówienie kształtek na teraz: od tej chwili lista „do zamówienia” zaczyna się od zera. */
 /** Stan sprzed „Oznacz jako zamówione” — do „Cofnij” w toaście (`undoSiteOrdered`). */
 interface SiteOrderUndo {
   id: string;
+  /** Chwila tego zamówienia i wpisy, które objęło. */
+  at: number;
+  entries: string[];
   orderedAt?: number;
+  orderCut?: SiteCard["orderCut"];
   ordersBefore: OrderLogEntry[];
   ordersAfter: OrderLogEntry[];
   shortagesBefore: Shortage[];
@@ -124,21 +127,25 @@ export function markSiteOrdered(id: string, now: number = Date.now()): SiteOrder
   const prev = findSite(s, id);
   if (!prev) return null;
   // Co właśnie zamówiono — do historii zamówień w karcie.
-  const items = siteOrder(s.journal, id, prev.orderedAt).items;
+  const items = siteOrder(s.journal, id, prev).items;
+  const entries = entriesToOrder(s.journal, id, prev).map((e) => e.id);
   const ordersBefore = prev.orders ?? [];
   const ordersAfter = logOrder(prev.orders, items, now);
   const shortagesBefore = prev.shortages ?? [];
   const shortagesAfter = markMissingOrdered(shortagesBefore, now);
-  patchSiteCard(id, { orderedAt: now });
+  yStudy.setEntriesOrdered(entries, now);
+  // Granica zostaje sprzed tego zamówienia: późniejszy wpis z drugiego telefonu nie może wpaść pod nową datę.
+  patchSiteCard(id, { orderedAt: now, orderCut: { at: now, cut: orderCutoff(prev) ?? 0 } });
   const base = siteListBase<OrderLogEntry>(id, "orders", undefined) ?? [];
   yStudy.setSiteList(id, "order", ordersAfter, base);
   if (shortagesBefore.some((x) => x.status === "missing")) setSiteShortages(id, shortagesAfter, shortagesBefore);
-  return { id, ...(prev.orderedAt !== undefined ? { orderedAt: prev.orderedAt } : {}), ordersBefore, ordersAfter, shortagesBefore, shortagesAfter };
+  return { id, at: now, entries, orderedAt: prev.orderedAt, orderCut: prev.orderCut, ordersBefore, ordersAfter, shortagesBefore, shortagesAfter };
 }
 
 /** „Cofnij” po zamówieniu: poprzednia data zamówienia, historia i statusy braków (zapis różnicy — zmiany z drugiego telefonu w innych pozycjach zostają). */
 export function undoSiteOrdered(u: SiteOrderUndo) {
-  patchSiteCard(u.id, { orderedAt: u.orderedAt });
+  yStudy.setEntriesOrdered(u.entries, undefined, u.at);
+  patchSiteCard(u.id, { orderedAt: u.orderedAt, orderCut: u.orderCut });
   yStudy.setSiteList(u.id, "order", u.ordersBefore, u.ordersAfter);
   if (u.shortagesBefore.some((x) => x.status === "missing")) setSiteShortages(u.id, u.shortagesBefore, u.shortagesAfter);
 }

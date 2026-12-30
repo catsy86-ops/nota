@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
  */
 export function SiteOrderPanel({ site }: { site: SiteInfo }) {
   const journal = useStudyJournal();
-  const order = useMemo(() => siteOrder(journal, site.id, site.orderedAt), [journal, site.id, site.orderedAt]);
+  const order = useMemo(() => siteOrder(journal, site.id, site), [journal, site]);
   const missing = (site.shortages ?? []).filter((x) => x.status === "missing").length;
   const empty = order.items.length === 0 && order.pipes.length === 0 && missing === 0;
   const { pieces, lengths } = sitePack(site).material;

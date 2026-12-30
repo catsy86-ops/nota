@@ -1,3 +1,4 @@
+import { siteOrder } from "./order";
 import { siteStages, toggleStage } from "./stages";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { CHECKLIST, QUESTIONS, TOPICS, type Question } from "./content";
@@ -765,6 +766,48 @@ describe("„Oznacz jako zamówione” z brakami i „Cofnij” (1.7 planu Praca
     expect(site().orderedAt).toBeUndefined();
     expect(site().orders ?? []).toHaveLength(0);
     expect(site().shortages?.map((x) => [x.id, x.status])).toEqual([["b1", "missing"], ["b2", "delivered"]]);
+  });
+});
+
+describe("zamówienie a wpis z drugiego telefonu (B3)", () => {
+  beforeEach(freshStudy);
+  const site = (id: string) => siteDirectoryOf(getStudy()).find((x) => x.id === id)!;
+  const toOrder = (id: string) => siteOrder(getStudy().journal, id, site(id)).items;
+  const add = (qty: number, at: number) => addJournalEntry({ kind: "ok", topic: null, text: "montaż", fittings: [{ name: "Kolano 16", qty }] }, at)!;
+
+  it("wpis zapisany przed zamówieniem, który dotarł po nim, trafia do następnego; „Cofnij” oddaje objęte", () => {
+    setSite("Lipowa 9");
+    const e = add(4, 1000);
+    const id = e.siteId!;
+    const undo = markSiteOrdered(id, 5000)!;
+    expect(toOrder(id)).toEqual([]);
+    yStudy.restoreEntry({ ...e, id: "z-drugiego", added: 2000, at: 2000, fittings: [{ name: "Kolano 16", qty: 3 }] });
+    expect(toOrder(id)).toEqual([{ name: "Kolano 16", qty: 3 }]);
+    undoSiteOrdered(undo);
+    expect(toOrder(id)).toEqual([{ name: "Kolano 16", qty: 7 }]);
+    expect(site(id).orderCut).toBeUndefined();
+  });
+
+  it("dawne zamówienie bez oznaczeń zostaje zamówione także po następnym", () => {
+    setSite("Lipowa 9");
+    const e = add(4, 1000);
+    const id = e.siteId!;
+    const { stored: _s, count: _c, open: _o, first: _f, last: _l, ...card } = site(id);
+    yStudy.saveSite({ ...card, orderedAt: 1500 });
+    expect(toOrder(id)).toEqual([]);
+    add(2, 2000);
+    markSiteOrdered(id, 5000);
+    expect(toOrder(id)).toEqual([]);
+    expect(site(id).orderCut).toEqual({ at: 5000, cut: 1500 });
+  });
+
+  it("poprawka zamówionego wpisu nie wraca go na listę", () => {
+    setSite("Lipowa 9");
+    const e = add(4, 1000);
+    markSiteOrdered(e.siteId!, 5000);
+    updateJournalEntry(e.id, { kind: "ok", topic: null, text: "poprawiony", at: e.at, site: e.site, checked: [], images: [], fittings: e.fittings, resolved: null } as Parameters<typeof updateJournalEntry>[1], 6000);
+    expect(getStudy().journal.find((x) => x.id === e.id)).toMatchObject({ text: "poprawiony", ordered: 5000 });
+    expect(toOrder(e.siteId!)).toEqual([]);
   });
 });
 

@@ -66,27 +66,29 @@ test("do zamówienia: suma budowy, kopia listy, oznaczenie zamówienia zeruje li
 
 test("raport z karty budowy: sekcja „Do zamówienia” na ekranie i w kopiowanym tekście", async ({ page }) => {
   // Sekcja jest dopiero po pierwszym oznaczonym zamówieniu: wcześniej nie wiadomo, co jest już kupione.
-  await page.addInitScript(() => {
-    const s = JSON.parse(localStorage.getItem("kaczy.study.v1") ?? "null");
-    if (!s) return;
-    // Zapisane po zamówieniu, które test oznacza niżej (zegar stoi na 14.10), więc zostają na liście.
-    for (const e of s.journal) e.added = new Date(2026, 9, 14, 13).getTime();
-    localStorage.setItem("kaczy.study.v1", JSON.stringify(s));
-  });
   await page.goto("/praca");
   await page.getByRole("tab", { name: "Dziennik" }).click();
   await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).click();
   const card = page.getByTestId("site-card");
   await (await inCard(card, "site-order")).getByRole("button", { name: "Oznacz jako zamówione" }).click();
+  // Materiał wpisany po zamówieniu; zegar testu stoi, więc wpis ma tę samą chwilę co zamówienie i nie może przez to zginąć.
+  await card.getByRole("button", { name: "Wpis tutaj" }).click();
+  const sheet = page.getByTestId("journal-entry-sheet");
+  await sheet.getByRole("button", { name: /^(\+ |✓ )?Kształtki$/ }).click();
+  await sheet.getByTestId("fittings").getByRole("button", { name: "Inna" }).click();
+  await sheet.getByTestId("fittings").getByLabel("Kształtka 1: nazwa").fill("Mufa 32");
+  await sheet.getByRole("button", { name: "Zapisz wpis" }).click();
+  await expect(sheet).toBeHidden();
+  await page.getByTestId("study-journal").getByRole("button", { name: "Lipowa 5: karta budowy" }).first().click();
   await card.getByRole("button", { name: "Raport", exact: true }).click();
 
   const dialog = page.getByTestId("journal-report");
   const toOrder = dialog.locator("[data-report-to-order]");
-  await expect(toOrder.getByRole("row", { name: /Kolano 16/ })).toContainText("5 szt.");
-  await expect(toOrder.getByRole("row", { name: /Trójnik 16/ })).toContainText("1 szt.");
+  await expect(toOrder.getByRole("row")).toHaveCount(1);
+  await expect(toOrder.getByRole("row", { name: /Mufa 32/ })).toContainText("1 szt.");
 
   await dialog.getByRole("button", { name: "Więcej" }).click();
   await page.getByRole("menuitem", { name: "Kopiuj tekst" }).click();
   const copied = await page.evaluate(() => (window as unknown as { __copied: string }).__copied);
-  expect(copied).toContain("## Do zamówienia\n- Kolano 16: 5 szt.\n- Trójnik 16: 1 szt.");
+  expect(copied).toContain("## Do zamówienia\n- Mufa 32: 1 szt.");
 });

@@ -472,6 +472,16 @@ export function createYStudy(doc: Y.Doc) {
     });
   }
 
+  /** Oznacza wpisy jako objęte zamówieniem z chwili `at`; `undefined` zdejmuje oznaczenie, ale tylko to z chwili `was`. */
+  function setEntriesOrdered(ids: readonly string[], at: number | undefined, was?: number): void {
+    transact(() => {
+      for (const id of ids) {
+        const e = readEntry(id);
+        if (e && (at !== undefined || e.ordered === was)) writeEntry(id, { ...e, ordered: at });
+      }
+    });
+  }
+
   /** Problem rozwiązany (`at`) albo z powrotem otwarty (`null`). */
   function setResolved(id: string, at: number | null): void {
     const e = readEntry(id);
@@ -726,7 +736,7 @@ export function createYStudy(doc: Y.Doc) {
   return {
     get, dump, subscribe, isMerged,
     setColumn, setChecked, clearChecked, restoreChecked, recordRound, recordAnswers, recordExam,
-    addEntry, updateEntry, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, seedStages, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
+    addEntry, updateEntry, setEntriesOrdered, setResolved, setSolution, setFault, restoreEntry, removeEntry, setSite, saveSite, setSiteList, seedStages, removeSite, restoreSite, entryVersions, subscribeVersions, setBoss, setGroup,
     addCustom, updateCustom, removeCustom, restoreCustom,
     replaceAll, mergeIn,
   };

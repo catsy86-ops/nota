@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JournalEntry } from "./yStudy";
-import { orderText, sharedSupplierPhone, siteOrder, supplierOrderText, whatsappOrderUrl, wholesaleGroups, wholesaleText } from "./order";
+import { orderCutoff, orderText, sharedSupplierPhone, siteOrder, supplierOrderText, whatsappOrderUrl, wholesaleGroups, wholesaleText } from "./order";
 import { markMissingOrdered, type Shortage } from "./shortages";
 import { cleanSite, siteKey } from "./sites";
 
@@ -30,7 +30,7 @@ describe("siteOrder — kształtki do zamówienia", () => {
       { ...entry("przed", day(8), [{ name: "Kolano 16", qty: 7 }]), added: day(9) }, // naprawdę sprzed zamówienia
       entry("stary-bez-added", day(8), [{ name: "Kolano 16", qty: 1 }]), // wpis sprzed pola: liczony od daty
     ];
-    const o = siteOrder(journal, SITE, ordered);
+    const o = siteOrder(journal, SITE, { orderedAt: ordered });
     expect(o.items).toEqual([{ name: "Kolano 16", qty: 5 }]);
   });
 
@@ -39,14 +39,30 @@ describe("siteOrder — kształtki do zamówienia", () => {
       entry("stary", day(1), [{ name: "Kolano 16", qty: 10 }]),
       entry("nowy", day(5), [{ name: "Kolano 16", qty: 3 }]),
     ];
-    const o = siteOrder(journal, SITE, day(3));
+    const o = siteOrder(journal, SITE, { orderedAt: day(3) });
     expect(o.items).toEqual([{ name: "Kolano 16", qty: 3 }]);
     expect(o.entries).toBe(1);
     expect(o.since).toBe(day(3));
   });
 
+  it("wpis z drugiego telefonu sprzed zamówienia, którego ono nie objęło, zostaje na liście (B3)", () => {
+    const journal = [
+      { ...entry("objęty", day(8), [{ name: "Kolano 16", qty: 7 }]), added: day(8), ordered: day(10) },
+      { ...entry("spóźniony", day(9), [{ name: "Kolano 16", qty: 4 }]), added: day(9) },
+      { ...entry("dawne zamówienie", day(4), [{ name: "Kolano 16", qty: 1 }]), added: day(4) },
+    ];
+    const card = { orderedAt: day(10), orderCut: { at: day(10), cut: day(5) } };
+    expect(siteOrder(journal, SITE, card).items).toEqual([{ name: "Kolano 16", qty: 4 }]);
+  });
+
+  it("zamówienie zrobione potem starszą wersją (inna data niż w granicy) liczy się według czasu (B3)", () => {
+    expect(orderCutoff({ orderedAt: day(12), orderCut: { at: day(10), cut: day(5) } })).toBe(day(12));
+    expect(orderCutoff({ orderedAt: day(10) })).toBe(day(10));
+    expect(orderCutoff({})).toBeUndefined();
+  });
+
   it("wpis dokładnie w chwili zamówienia już jest zamówiony (liczymy tylko nowsze)", () => {
-    const o = siteOrder([entry("x", day(3), [{ name: "Kolano 16", qty: 2 }])], SITE, day(3));
+    const o = siteOrder([entry("x", day(3), [{ name: "Kolano 16", qty: 2 }])], SITE, { orderedAt: day(3) });
     expect(o.items).toEqual([]);
     expect(o.entries).toBe(0);
   });
@@ -150,7 +166,7 @@ describe("rury w zamówieniu (H1.1)", () => {
       { ...entry("b", day(12), [{ name: "Kolano 16", qty: 2 }]), pipes: [{ name: "rura pex 16×2", cm: 450 }] },
       { ...entry("c", day(5), undefined), pipes: [{ name: "Rura PVC 110", cm: 300 }] },
     ];
-    const order = siteOrder(journal, SITE, day(8));
+    const order = siteOrder(journal, SITE, { orderedAt: day(8) });
     expect(order.pipes).toEqual([{ name: "Rura PEX 16×2", cm: 2450 }]);
     expect(order.entries).toBe(2);
   });
@@ -188,7 +204,7 @@ describe("H1.4 — jedna lista do hurtowni", () => {
       ...(i % 5 ? {} : { pipes: [{ name: "PEX 16", cm: 100 + i }] }),
     }));
     const sites = [{ id: SITE, name: "Dom Kowalski", orderedAt: day(3) }, { id: siteKey("Lipowa 5"), name: "Lipowa 5" }, { id: "karta", name: "Karta" }];
-    expect(wholesaleGroups(journal, sites).map((g) => g.order)).toEqual(sites.map((s) => siteOrder(journal, s.id, s.orderedAt)));
+    expect(wholesaleGroups(journal, sites).map((g) => g.order)).toEqual(sites.map((s) => siteOrder(journal, s.id, s)));
   });
 
   it("numer hurtowni: wspólny dla budów albo żaden", () => {
